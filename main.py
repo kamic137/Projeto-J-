@@ -1930,6 +1930,17 @@ def detectar_retrato():
     return False
 
 
+def avisar_que_carregou():
+    """Some com a tela de carregamento do site (carregamento.tmpl) - chamado
+    depois que o primeiro quadro da animacao ja esta desenhado."""
+    if not NO_NAVEGADOR:
+        return
+    try:
+        _janela().eval("window.cartaPronta && window.cartaPronta()")
+    except Exception:
+        pass
+
+
 def linhas_extras_retrato():
     """Linhas a acrescentar no retrato para a animacao ter a mesma proporcao
     da tela do celular (com --extras=N da para testar no computador)."""
@@ -1974,6 +1985,7 @@ async def main():
     animacao = Animacao(detectar_toque())
 
     espera_giro = 0.0
+    avisou = False
     rodando = True
     while rodando:
         # delta time (limitado: num celular lento a animacao segue no tempo certo,
@@ -2005,6 +2017,9 @@ async def main():
         animacao.atualizar(dt)
         animacao.desenhar(tela)
         pygame.display.flip()
+        if not avisou:               # 1o quadro pronto: tira a tela de carregamento
+            avisar_que_carregou()
+            avisou = True
         await asyncio.sleep(0)       # devolve o controle ao navegador (pygbag)
 
     pygame.quit()
