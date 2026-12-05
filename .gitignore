@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.pyc
+*.egg-info
+.venv/
+venv/
+
+# pygbag (versao web gerada)
+/build
+/dist
+*-pygbag.???
+
+# Sistema
+.DS_Store
+Thumbs.db
