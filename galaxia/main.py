@@ -1,22 +1,30 @@
 # -*- coding: utf-8 -*-
 # =============================================================================
-#  UMA GALAXIA DE AMOR PARA A JULIA  -  pixel art feita de "eu te amo"
+#  UMA GALAXIA DE AMOR  -  para voce, my Darling  -  pixel art de "eu te amo"
 # -----------------------------------------------------------------------------
 #  Instalacao:   pip install pygame
 #  Execucao:     python main.py            (dentro da pasta galaxia/)
 #  Celular:      python main.py --retrato --toque --extras=16   (para testar)
 #
-#  Roteiro (4 atos):
-#    1. Convite ........ cartao "Uma galaxia de amor" + botao COMECAR
-#    2. Chuva .......... chuva de letras "eu te amo", contagem 3-2-1 e o nome
-#    3. Galaxia ........ galaxia espiral, coracao de estrelas, frases em orbita,
-#                        lua, planeta, estrelas cadentes e 6 estrelas que abrem
-#                        cartinhas; juntas formam a "Constelacao Julia"
-#    4. Buque .......... buque de tulipas brancas crescendo dentro de um
-#                        coracao de coracoezinhos, com "TE AMO, JULIA"
+#  Roteiro:
+#    1. Convite ........ cartao "Uma galaxia de amor" + botao COMECAR (com as
+#                        espadinhas do Kirito e da Asuna)
+#    2. Chuva .......... chuva de letras "eu te amo": 3, 2, 1, LINK START! e
+#                        DARLING acesos na grade
+#    3. Galaxia ........ galaxia espiral com coracao no nucleo, frases em orbita
+#                        (Your Name, akai ito, Sword Art Online), lua, planeta,
+#                        estrelas cadentes e 6 estrelas que abrem cartinhas;
+#                        o fio vermelho do destino liga as estrelas e forma a
+#                        "Constelacao Darling"
+#    4. Buque .......... tulipas brancas crescendo dentro de um coracao de
+#                        coracoezinhos, com "TE AMO, DARLING"
+#    5. Carta .......... um cometa (como o de Your Name) cruza o ceu e vira a
+#                        carta: o envelope abre, o bilhete sobe, a mensagem e
+#                        datilografada e aparece o botao ACEITAR
+#    6. Pedido ......... "QUER NAMORAR COMIGO?" sobre o buque
 #
-#  Como a carta, tudo e desenhado numa grade de celulas em que cada celula e
-#  uma letra de "eu te amo": as formas surgem so da cor de cada letra.
+#  Tudo e desenhado numa grade de celulas em que cada celula e uma letra de
+#  "eu te amo": as formas surgem so da cor de cada letra.
 #  Bibliotecas: so a biblioteca padrao (asyncio, math, random, sys) + pygame.
 # =============================================================================
 
@@ -31,25 +39,46 @@ import pygame
 # =============================================================================
 # TEXTOS (edite a vontade)
 # =============================================================================
-NOME = "JÚLIA"
-SUBTITULO = "para você, Júlia"
-FRASES_ORBITA = ["TE AMO", "MEU UNIVERSO", "MINHA ESTRELA", "AMOR ETERNO", "VOCÊ É MAGIA"]
+NOME = "DARLING"
+SUBTITULO = "Para você, my Darling"
+TITULO_JANELA = "Uma galáxia de amor - para você, my Darling"
+# frases que giram em volta da galaxia (Sword Art Online, Your Name, akai ito);
+# aparecem 3 por vez, sempre 3 seguidas desta lista
+FRASES_ORBITA = ["LINK START!", "KIMI NO NA WA", "AKAI ITO ♥", "MINHA ASUNA", "SUKI DA ♥",
+                 "FIO VERMELHO", "PARTY DE DOIS", "MUSUBI", "O FIO NOS UNE"]
 # uma cartinha para cada estrela da constelacao: (titulo, mensagem)
 ESTRELAS = [
-    ("O COMEÇO", "De todas as estrelas do céu, foi você que fez a minha noite brilhar."),
-    ("GRAVIDADE", "Não importa a distância: existe uma força que sempre me puxa de volta "
-                  "pra você."),
-    ("ÓRBITA", "Desde que você chegou, a minha vida passou a girar em torno do seu "
-               "sorriso."),
-    ("LUZ", "A luz de algumas estrelas leva anos para chegar até a Terra. A sua chegou "
-            "na hora certa."),
-    ("ETERNIDADE", "Estrelas brilham por bilhões de anos. É mais ou menos esse o tempo que "
-                   "eu quero passar do seu lado."),
-    ("INFINITO", "Se o universo é infinito, ainda é pouco para caber tudo o que eu sinto "
-                 "por você."),
+    ("O COMEÇO", "Como o cometa que cruza o céu a cada mil anos, você chegou e mudou o "
+                 "meu mundo inteiro."),
+    ("AKAI ITO", "Dizem que um fio vermelho invisível liga quem nasceu para se encontrar. "
+                 "O meu sempre levou até você."),
+    ("LINK START", "Se a vida fosse Aincrad, eu subiria os 100 andares só para te "
+                   "encontrar no final."),
+    ("SEU NOME", "Mesmo que um dia eu esquecesse tudo, eu escreveria na sua mão: "
+                 "eu te amo."),
+    ("MUSUBI", "Os fios se entrelaçam, se desfazem e se unem de novo. O tempo pode "
+               "girar: eu sempre volto pra você."),
+    ("PARTY DE DOIS", "No meu mundo não existe game over: só você e eu, numa party de "
+                      "dois, para sempre."),
 ]
-TITULO_FINAL_RETRATO = ("TE AMO,", "JÚLIA")
-TITULO_FINAL_PAISAGEM = ("TE AMO, JÚLIA",)
+DICA_CONSTELACAO = ("unidas pelo akai ito,", "o fio vermelho do destino")
+TITULO_FINAL_RETRATO = ("TE AMO,", "DARLING")
+TITULO_FINAL_PAISAGEM = ("TE AMO, DARLING",)
+
+# --- a carta (a mesma do site da carta) ---
+MENSAGEM = (
+    "Eu te amo muito minha princesa, a melhor coisa que me aconteceu foi ter te "
+    "conhecido e principalmente ter voltado a falar contigo esse ano. O que eu "
+    "sinto por ti e indescritivel e nao pode ser medido por nada nesse mundo, "
+    "sinto que nosso amor vem de outras vidas, e tudo que eu mais quero e passar "
+    "todas elas com voce meu bem. Para sempre seu Darling"
+)
+INSTRUCAO = "Clique na carta ou pressione ESPAÇO para abrir"
+INSTRUCAO_TOQUE = "Toque na carta para abrir"
+TEXTO_BOTAO = "ACEITAR"
+PERGUNTA_RETRATO = ("QUER NAMORAR", "COMIGO?")
+PERGUNTA_PAISAGEM = ("QUER NAMORAR COMIGO?",)
+LEGENDA_FINAL = ("como Kirito e Asuna,", "como Taki e Mitsuha: só nós dois")
 
 
 # =============================================================================
@@ -67,10 +96,22 @@ TAMANHO_FONTE_GRADE = 14
 HALO_LETRAS = (0.5, 0.28, 0.12)
 
 # tempos (s)
-DUR_CHUVA = 9.2
+DUR_CHUVA = 10.8
 INICIO_ESTRELAS = 3.0          # na galaxia: quando as 6 estrelas aparecem
 DUR_ABRIR_CARTAO = 0.35
 ESPERA_BOTAO = 2.6             # depois de completar a constelacao
+INICIO_COMETA = 8.0            # no buque: quando o cometa traz a carta
+DUR_VOO_COMETA = 1.6
+DUR_POUSO = 0.7                # o cometa vira envelope
+DUR_ABRIR = 1.3                # aba do envelope girando
+DUR_SUBIR = 1.5                # bilhete deslizando para fora
+DUR_EXPANDIR = 1.7             # bilhete crescendo ate o centro
+ATRASO_DIGITACAO = 0.35
+ATRASO_BOTAO = 0.6             # depois que a mensagem termina
+DUR_BOTAO = 0.7
+ESPERA_GUARDAR = 0.3           # a mensagem some antes de o bilhete encolher
+DUR_GUARDAR = 1.4              # bilhete encolhendo ate o coracao do buque
+INICIO_PERGUNTA = 1.6
 
 # cores
 SOMBRA = (8, 3, 12)
@@ -82,13 +123,35 @@ LILAS = (170, 110, 255)
 OURO = (246, 206, 120)
 OURO_ESCURO = (176, 120, 48)
 TEXTO_TINTA = (98, 18, 60)
+FIO_VERMELHO = (255, 52, 84)
+FIO_VERMELHO_LUZ = (255, 150, 170)
+
+ENV_ABA = (255, 240, 222)
+ENV_ABA_LUZ = (255, 255, 250)
+ENV_LATERAL = (206, 126, 142)
+ENV_FRENTE = (242, 180, 184)
+ENV_DOBRA = (164, 74, 102)
+ENV_CONTORNO = (118, 26, 60)
+ENV_FORRO = (242, 148, 176)
+ENV_INTERIOR = (112, 40, 72)
+ENV_INTERIOR_SOMBRA = (64, 16, 38)
+ENV_BORDA_INTERNA = (212, 128, 150)
+SELO_CORPO = (226, 22, 60)
+SELO_PULSO = (255, 64, 96)
+SELO_BORDA = (124, 6, 32)
+SELO_BRILHO = (255, 178, 192)
+SELO_ANEL = (58, 4, 20)
 
 BIL_OURO_ESCURO = (176, 110, 46)
 BIL_OURO = (250, 204, 110)
 BIL_ROSA = (244, 120, 162)
 BIL_ROSA_CLARO = (252, 196, 210)
+BIL_PAPEL = (255, 246, 232)
 BIL_MARCA = (236, 212, 206)
 BIL_FUNDO_PAPEL = (253, 245, 233)
+BIL_RASCUNHO = (214, 118, 150)
+BIL_CORACAO = (232, 36, 80)
+BOTAO_SOMBRA = (178, 136, 136)
 
 TUL_BRANCO = (255, 255, 255)
 TUL_MARFIM = (236, 226, 204)
@@ -99,26 +162,49 @@ VERDE_ESMERALDA = (26, 156, 100)
 VERDE_FOLHA = (88, 182, 72)
 VERDE_FOLHA_ESCURA = (60, 146, 62)
 VERDE_ESCURO = (16, 92, 58)
-LACO_ROSA = (255, 166, 198)
-LACO_CLARO = (255, 218, 232)
+# o laco do buque e o fio vermelho do destino (akai ito)
+LACO_ROSA = (222, 30, 66)
+LACO_CLARO = (255, 120, 142)
 LACO_OURO = (246, 206, 120)
-LACO_CONTORNO = (72, 12, 38)
+LACO_CONTORNO = (56, 4, 18)
 
 PALETA_CORACOES = [(255, 92, 132), (255, 140, 172), (236, 38, 80),
                    (255, 184, 204), (250, 112, 152), (210, 40, 100)]
 COR_CHAVE = (255, 0, 255)
 
+# --- medidas da carta (em celulas), como no site da carta ---
+ENV_L, ENV_A = 47, 30
+BILHETE_DENTRO_L, BILHETE_DENTRO_A = 37, 24
+BORDA_BILHETE = 4
+LAYOUT_CARTA = {
+    False: {"ENV_CX": 49.5, "ENV_CY": 40.0, "NOTA_FINAL": (8, 3, 83, 66),
+            "AREA_MENSAGEM": (150, 100, 690, 438), "BOTAO": (57, 55, 28, 9)},
+    True: {"ENV_CX": 29.5, "ENV_CY": 45.0, "NOTA_FINAL": (2, 3, 55, 90),
+           "AREA_MENSAGEM": (86, 98, 418, 668), "BOTAO": (24, 78, 28, 9)},
+}
+
 
 def configurar_tela(retrato, extras=0):
-    """Paisagem 1000x750 (100x75 celulas) ou retrato 600 x (1000 + extras)."""
+    """Paisagem 1000x750 (100x75 celulas) ou retrato 600 x (1000 + extras).
+    No retrato a carta fica centralizada na altura a mais."""
     g = globals()
     g["RETRATO"] = retrato
+    extras = max(0, min(40, int(extras))) if retrato else 0
     if retrato:
-        g["LARGURA"], g["ALTURA"] = 600, 1000 + max(0, min(40, int(extras))) * CELULA
+        g["LARGURA"], g["ALTURA"] = 600, 1000 + extras * CELULA
     else:
         g["LARGURA"], g["ALTURA"] = 1000, 750
     g["COLUNAS"] = g["LARGURA"] // CELULA
     g["LINHAS"] = g["ALTURA"] // CELULA
+    base, meio = LAYOUT_CARTA[retrato], extras // 2
+    g["ENV_CX"], g["ENV_CY"] = base["ENV_CX"], base["ENV_CY"] + meio
+    x, y, w, h = base["NOTA_FINAL"]
+    g["NOTA_FINAL"] = (x, y + meio, w, h)
+    x, y, w, h = base["BOTAO"]
+    g["BOTAO"] = (x, y + meio, w, h)
+    area = pygame.Rect(base["AREA_MENSAGEM"])
+    area.y += meio * CELULA
+    g["AREA_MENSAGEM"] = area
 
 
 configurar_tela(False)
@@ -593,6 +679,47 @@ class TextoDePixels:
                 tela.blit(branca, r)
 
 
+# Espadinhas (ponta para cima). Kirito: Elucidator, a espada preta de fio
+# prateado. Asuna: Lambent Light, o florete branco de guarda dourada.
+ESPADA_KIRITO = ["..a..", ".aba.", ".aba.", ".aba.", ".aba.", ".aba.", ".aba.", ".aba.",
+                 ".aba.", ".aba.", ".aba.", ".aba.", "ggggg", ".gcg.", "..h..", "..h..",
+                 "..h..", ".ggg."]
+PALETA_KIRITO = {"a": (178, 188, 216), "b": (36, 36, 54), "g": (112, 112, 136),
+                 "c": (60, 60, 84), "h": (74, 60, 70)}
+ESPADA_ASUNA = ["..w..", "..w..", "..s..", "..s..", "..s..", "..s..", "..s..", "..s..",
+                "..s..", "..s..", ".sws.", "yyyyy", "y.p.y", "y.p.y", ".ypy.", "..p..",
+                ".yyy.", "..y.."]
+PALETA_ASUNA = {"w": (255, 255, 255), "s": (206, 218, 242), "y": (246, 204, 110),
+                "p": (242, 234, 218)}
+
+
+def sprite_de_letras(mapa, paleta, p):
+    """Pixel art pequena em que cada pixel e um ladrilho com uma letra de
+    "eu te amo" (como a fonte de pixels), com contorno escuro de 1 px."""
+    fonte = fonte_para_celula(p, p + 3)
+    dy = desloc_vertical(fonte, p)
+    ladrilhos = {ch: ladrilho_com_alfa(criar_ladrilho(fonte, ch, p, dy, (0.5,)))
+                 for ch in set(LETRAS_FRASE)}
+    alt, larg = len(mapa), max(len(linha) for linha in mapa)
+    surf = pygame.Surface((larg * p + 2, alt * p + 2), pygame.SRCALPHA)
+    for l, linha in enumerate(mapa):
+        for c, ch in enumerate(linha):
+            if ch != ".":
+                surf.fill((14, 4, 16, 255), (c * p, l * p, p + 2, p + 2))
+    i = 0
+    for l, linha in enumerate(mapa):
+        for c, ch in enumerate(linha):
+            if ch == ".":
+                continue
+            cor = paleta[ch]
+            surf.fill(escurecer(cor, 0.62) + (255,), (c * p + 1, l * p + 1, p, p))
+            ladrilho = ladrilhos[LETRAS_FRASE[i % len(LETRAS_FRASE)]].copy()
+            i += 1
+            ladrilho.fill(misturar(cor, (255, 255, 255), 0.3) + (255,), special_flags=pygame.BLEND_RGBA_MULT)
+            surf.blit(ladrilho, (c * p + 1, l * p + 1))
+    return surf
+
+
 def superficie_texto(texto, pixel, cor_topo, cor_base, cor_aura):
     """Uma frase inteira ja pronta sobre fundo preto: e somada a tela (BLEND_ADD),
     entao o preto nao aparece e o texto brilha como luz."""
@@ -779,7 +906,7 @@ def desenhar_lua_e_planeta(tinta, t, alfa=1.0):
         return
     lua = sprite_lua()
     lua.set_alpha(int(255 * alfa))
-    tinta.blit(lua, (int(COLUNAS * (0.05 if RETRATO else 0.08)),
+    tinta.blit(lua, (int(COLUNAS * 0.05),
                      int(LINHAS * 0.06) + int(math.sin(t * 0.6) * 0.6)))
     planeta = sprite_planeta()
     planeta.set_alpha(int(255 * alfa))
@@ -819,22 +946,28 @@ class Chuva:
             tinta.set_at((c, cabeca), cab)
 
 
-def celulas_da_palavra(texto, k, cx, cy):
-    """Celulas da grade que formam o texto na fonte de pixels (k celulas/pixel)."""
-    largura = largura_texto_pixel(texto) * k
-    altura = ALTURA_FONTE * k
-    x0, y0 = int(cx - largura / 2), int(cy - altura / 2)
+def celulas_da_palavra(linhas, kx, ky, cx, cy, entrelinha=3):
+    """Celulas da grade que formam o texto na fonte de pixels: cada pixel da
+    fonte vira um bloco de kx x ky celulas (ky > kx = letras altas, para
+    caber no celular em pe). Aceita varias linhas, centralizadas."""
+    if isinstance(linhas, str):
+        linhas = [linhas]
+    alt_linha = ALTURA_FONTE * ky
+    altura = len(linhas) * alt_linha + (len(linhas) - 1) * entrelinha
+    y0 = int(cy - altura / 2)
     cel = set()
-    x = x0
-    for ch in texto:
-        mapa = FONTE_PIXEL.get(ch, FONTE_PIXEL[" "])
-        for l, fileira in enumerate(mapa):
-            for c, v in enumerate(fileira):
-                if v == "#":
-                    for i in range(k):
-                        for j in range(k):
-                            cel.add((x + c * k + i, y0 + l * k + j))
-        x += (len(mapa[0]) + 1) * k
+    for texto in linhas:
+        x = int(cx - largura_texto_pixel(texto) * kx / 2)
+        for ch in texto:
+            mapa = FONTE_PIXEL.get(ch, FONTE_PIXEL[" "])
+            for l, fileira in enumerate(mapa):
+                for c, v in enumerate(fileira):
+                    if v == "#":
+                        for i in range(kx):
+                            for j in range(ky):
+                                cel.add((x + c * kx + i, y0 + l * ky + j))
+            x += (len(mapa[0]) + 1) * kx
+        y0 += alt_linha + entrelinha
     perto, longe = set(), set()               # duas faixas de sombra em volta
     for (x, y) in cel:
         for dx in (-2, -1, 0, 1, 2):
@@ -849,7 +982,11 @@ def celulas_da_palavra(texto, k, cx, cy):
     return na_grade(cel), na_grade(perto), na_grade(longe)
 
 
-def desenhar_palavra_acesa(tinta, palavra, t, alfa):
+CORES_PALAVRA = ((255, 130, 200), (255, 246, 252))
+CORES_LINK_START = ((110, 214, 255), (240, 252, 255))     # a luz azul do "Link Start"
+
+
+def desenhar_palavra_acesa(tinta, palavra, t, alfa, cores=CORES_PALAVRA):
     """Acende celulas da grade formando a palavra (com sombra para ler bem)."""
     if alfa <= 0.02:
         return
@@ -859,7 +996,7 @@ def desenhar_palavra_acesa(tinta, palavra, t, alfa):
             tinta.set_at(p, misturar(tinta.get_at(p)[:3], cor, alfa))
     for (x, y) in cel:
         k = 0.5 + 0.5 * math.sin(t * 5.0 - (x + y) * 0.3)
-        tinta.set_at((x, y), escurecer(misturar((255, 130, 200), (255, 246, 252), k), alfa))
+        tinta.set_at((x, y), escurecer(misturar(cores[0], cores[1], k), alfa))
 
 
 # =============================================================================
@@ -1075,15 +1212,18 @@ class Constelacao:
             return
         n = len(self.pontos)
         al = alfa if alfa_linhas is None else alfa_linhas
-        if al > 0.02:
-            brilho = 0.85 + 0.15 * math.sin(t * 2.0) if self.t_completa is not None else 0.9
-            linha = escurecer((255, 214, 120), al * brilho)
-            faisca = escurecer((255, 252, 236), al)
+        if al > 0.02:            # as estrelas sao ligadas pelo fio vermelho do destino
+            brilho = 0.85 + 0.15 * math.sin(t * 2.0) if self.t_completa is not None else 0.95
+            linha = escurecer(FIO_VERMELHO, al * brilho)
+            sombra = escurecer((150, 16, 44), al)
+            faisca = escurecer(FIO_VERMELHO_LUZ, al)
             for i in range(n):
                 j = (i + 1) % n
                 if self.achadas[i] and self.achadas[j]:
                     a, b = self.pontos[i], self.pontos[j]
-                    pygame.draw.line(tinta, linha, (int(a[0]), int(a[1])), (int(b[0]), int(b[1])))
+                    pa, pb = (int(a[0]), int(a[1])), (int(b[0]), int(b[1]))
+                    pygame.draw.line(tinta, sombra, (pa[0] + 1, pa[1] + 1), (pb[0] + 1, pb[1] + 1))
+                    pygame.draw.line(tinta, linha, pa, pb)
                     u = (t * 0.6 + i * 0.29) % 1.0                 # brilho correndo pela linha
                     tinta.set_at((int(lerp(a[0], b[0], u)), int(lerp(a[1], b[1], u))), faisca)
         for i, (x, y) in enumerate(self.pontos):
@@ -1189,16 +1329,24 @@ class Botao:
     def altura_celulas(cls):
         return int(7 * cls.pixel() / CELULA) + 5
 
-    def __init__(self, texto, cx_cel, cy_cel):
+    def __init__(self, texto, cx_cel, cy_cel, espadas=False):
         pixel = self.pixel()
         larg = largura_texto_pixel(texto) * pixel
-        w = int(larg / CELULA) + 6
+        w = int(larg / CELULA) + 6 + (8 if espadas else 0)
         h = self.altura_celulas()
         self.rect = (int(round(cx_cel - w / 2.0)), int(round(cy_cel - h / 2.0)), w, h)
         r = rect_px(self.rect)
         # o corpo das letras ocupa as linhas 2..8 da fonte (0-1 sao acentos)
         self.rotulo = TextoDePixels([texto], pixel, (255, 255, 255), (255, 210, 228), (255, 120, 180),
                                     r.centerx, r.centery - int(5.5 * pixel))
+        self.espadas = []
+        if espadas:       # bem pequenas, uma de cada lado: Elucidator e Lambent Light
+            p = 3 if RETRATO else 4
+            for mapa, paleta, lado in ((ESPADA_KIRITO, PALETA_KIRITO, -1),
+                                       (ESPADA_ASUNA, PALETA_ASUNA, 1)):
+                spr = sprite_de_letras(mapa, paleta, p)
+                cx = r.centerx + lado * (larg // 2 + 12 + spr.get_width() // 2)
+                self.espadas.append((spr, spr.get_rect(center=(cx, r.centery))))
         self.foco = 0.0
 
     def contem(self, pos):
@@ -1214,7 +1362,10 @@ class Botao:
     def desenhar_rotulo(self, tela, aparicao, t):
         if aparicao > 0.01:
             self.rotulo.desenhar(tela, 99.0, t, alfa=aparicao, escala=lerp(0.6, 1.0, aparicao) *
-                                 (1.0 + 0.08 * self.foco), brilho=0.35 * self.foco)
+                                 (1.0 + 0.08 * self.foco), brilho=0.18 + 0.3 * self.foco)
+            for i, (spr, r) in enumerate(self.espadas):
+                spr.set_alpha(int(255 * limitar((aparicao - 0.3) / 0.7)))
+                tela.blit(spr, r.move(0, int(round(math.sin(t * 2.2 + i * 1.7) * 1.5 * self.foco))))
 
 
 class TextoContornado:
@@ -1413,6 +1564,311 @@ class Buque:
 
 
 # =============================================================================
+# ATO 5: A CARTA (chega como cometa; envelope, bilhete, mensagem e ACEITAR)
+# =============================================================================
+def caixa_envelope(cx, cy, largura, altura):
+    """Arredonda o envelope para a grade (largura impar = simetria perfeita)."""
+    w = int(round(largura))
+    if w % 2 == 0:
+        w += 1
+    h = int(round(altura))
+    cxi = int(math.floor(cx))
+    x0 = cxi - w // 2
+    y0 = int(math.floor(cy - h / 2.0 + 0.5))
+    return x0, y0, w, h, cxi
+
+
+def desenhar_envelope(tinta, cx, cy, largura, altura, abertura, brilho, selo, t, conteudo=None):
+    """Envelope na grade. abertura: 0 = aba fechada ... 1 = aberta para cima;
+    brilho < 1 = escurecido; selo = escala do selo de coracao; conteudo =
+    funcao que desenha o bilhete DENTRO do envelope."""
+    x0, y0, w, h, cxi = caixa_envelope(cx, cy, largura, altura)
+    x1, y1 = x0 + w - 1, y0 + h - 1
+    if brilho < 0.999:
+        def f(c):
+            return escurecer(c, brilho)
+    else:
+        def f(c):
+            return c
+
+    ponto_c = (cxi, int(round(y0 + (h - 1) * 0.55)))       # onde as dobras se encontram
+    prof_aba = (h - 1) * 0.62
+    cos_a = math.cos(abertura * math.pi)                   # rotacao da aba no eixo X
+    apice = (cxi, int(round(y0 + prof_aba * cos_a)))
+
+    pygame.draw.rect(tinta, SOMBRA, (x0 + 2, y0 + 3, w, h))
+    pygame.draw.rect(tinta, SOMBRA, (x0 - 1, y0 - 1, w + 2, h + 2))
+    if cos_a < 0:                                          # aba ja virada para cima
+        topo = (apice[0], apice[1] - 1)
+        pygame.draw.polygon(tinta, SOMBRA, [(x0 - 1, y0), (x1 + 1, y0), topo])
+        pygame.draw.polygon(tinta, f(ENV_FORRO), [(x0, y0), (x1, y0), apice])
+        pygame.draw.line(tinta, f(ENV_CONTORNO), (x0, y0), apice)
+        pygame.draw.line(tinta, f(ENV_CONTORNO), (x1, y0), apice)
+    pygame.draw.rect(tinta, f(ENV_INTERIOR), (x0, y0, w, h))
+    pygame.draw.rect(tinta, f(ENV_INTERIOR_SOMBRA), (x0 + 1, y0 + 1, w - 2, max(1, h // 8)))
+    pygame.draw.line(tinta, f(ENV_BORDA_INTERNA), (x0, y0), (x1, y0))
+    if conteudo is not None:
+        conteudo()
+    pygame.draw.polygon(tinta, f(ENV_LATERAL), [(x0, y0), ponto_c, (x0, y1)])
+    pygame.draw.polygon(tinta, f(ENV_LATERAL), [(x1, y0), ponto_c, (x1, y1)])
+    pygame.draw.polygon(tinta, f(ENV_FRENTE), [(x0, y1), ponto_c, (x1, y1)])
+    pygame.draw.line(tinta, f(ENV_DOBRA), (x0, y1), ponto_c)
+    pygame.draw.line(tinta, f(ENV_DOBRA), (x1, y1), ponto_c)
+    pygame.draw.line(tinta, f(ENV_CONTORNO), (x0, y0), ponto_c, 2)
+    pygame.draw.line(tinta, f(ENV_CONTORNO), (x1, y0), ponto_c, 2)
+    pygame.draw.line(tinta, f(ENV_CONTORNO), (x0, y0), (x0, y1))
+    pygame.draw.line(tinta, f(ENV_CONTORNO), (x1, y0), (x1, y1))
+    pygame.draw.line(tinta, f(ENV_CONTORNO), (x0, y1), (x1, y1))
+    if cos_a >= 0:                                         # aba ainda fechada (frente)
+        pygame.draw.polygon(tinta, f(ENV_ABA), [(x0, y0), (x1, y0), apice])
+        if apice[1] - y0 >= 3:
+            pygame.draw.line(tinta, f(ENV_ABA_LUZ), (x0 + 3, y0 + 1), (x1 - 3, y0 + 1))
+        espessura = 2 if apice[1] - y0 >= 4 else 1
+        pygame.draw.line(tinta, f(ENV_CONTORNO), (x0, y0), apice, espessura)
+        pygame.draw.line(tinta, f(ENV_CONTORNO), (x1, y0), apice, espessura)
+        pygame.draw.line(tinta, f(ENV_CONTORNO), (x0, y0), (x1, y0))
+    if selo > 0.01 and cos_a > 0.3:                        # selo de coracao pulsando
+        pulso = 0.5 + 0.5 * math.sin(t * 3.4)
+        raio = 6.5 * (1.0 + 0.07 * math.sin(t * 3.4)) * selo
+        desenhar_coracao_implicito(tinta, cxi, apice[1] - 1, raio + 1.3, SELO_ANEL, SELO_ANEL, SELO_ANEL)
+        desenhar_coracao_implicito(tinta, cxi, apice[1] - 1, raio,
+                                   f(misturar(SELO_CORPO, SELO_PULSO, pulso)), f(SELO_BORDA), f(SELO_BRILHO))
+
+
+def posicao_selo():
+    x0, y0, w, h, cxi = caixa_envelope(ENV_CX, ENV_CY, ENV_L, ENV_A)
+    return cxi, int(round(y0 + (h - 1) * 0.62)) - 1
+
+
+def desenhar_bilhete(tinta, papel, centro_x, y, largura, altura, limpeza, t):
+    """Bilhete na grade. limpeza: 0 = visto de longe (linhas de rascunho) ...
+    1 = papel limpo, pronto para a mensagem legivel."""
+    w = max(9, int(round(largura)))
+    if w % 2 == 0:
+        w += 1
+    h = max(9, int(round(altura)))
+    x = int(round(centro_x)) - w // 2
+    y = int(round(y))
+    pygame.draw.rect(tinta, SOMBRA, (x + 2, y + 2, w, h))
+    pygame.draw.rect(tinta, BIL_OURO_ESCURO, (x, y, w, h))
+    pygame.draw.rect(tinta, BIL_OURO, (x + 1, y + 1, w - 2, h - 2))
+    desloc = int(t * 6)
+    for i, celula in enumerate(perimetro(x + 1, y + 1, w - 2, h - 2)):
+        if (i + desloc) % 4 == 0:
+            tinta.set_at(celula, BIL_ROSA)
+    pygame.draw.rect(tinta, BIL_ROSA, (x + 2, y + 2, w - 4, h - 4))
+    pygame.draw.rect(tinta, BIL_ROSA_CLARO, (x + 3, y + 3, w - 6, h - 6))
+    b = BORDA_BILHETE
+    ix, iy, iw, ih = x + b, y + b, w - 2 * b, h - 2 * b
+    cor_papel = misturar(BIL_PAPEL, BIL_MARCA, limpeza)
+    pygame.draw.rect(tinta, cor_papel, (ix, iy, iw, ih))
+    if papel is not None and limpeza > 0:
+        pygame.draw.rect(papel, escurecer(BIL_FUNDO_PAPEL, limpeza), (ix, iy, iw, ih))
+    visivel = 1.0 - limitar(limpeza * 2.5)
+    if visivel > 0:
+        cor = misturar(cor_papel, BIL_RASCUNHO, visivel)
+        ly, n = iy + 2, 0
+        while ly < iy + ih - 2:
+            ultima = ly + 3 >= iy + ih - 2
+            comp = (iw - 4) // 2 if ultima else iw - 5 - (n * 7) % 9
+            pygame.draw.line(tinta, cor, (ix + 2, ly), (ix + 2 + comp, ly))
+            ly += 3
+            n += 1
+    return (ix, iy, iw, ih)
+
+
+def desenhar_botao_aceitar(tinta, papel, aparicao, foco, t):
+    """Botao ACEITAR sobre o papel do bilhete (apaga o papel claro por baixo)."""
+    if aparicao <= 0.01:
+        return
+    bx, by, bw, bh = BOTAO
+    esc = lerp(0.6, 1.0, aparicao)
+    w, h = max(5, int(round(bw * esc))), max(3, int(round(bh * esc)))
+    x, y = bx + (bw - w) // 2, by + (bh - h) // 2
+    tinta.fill(misturar(BIL_MARCA, BOTAO_SOMBRA, aparicao), (x + 1, y + 1, w, h))
+    if papel is not None:
+        papel.fill(escurecer(BIL_FUNDO_PAPEL, 1.0 - aparicao), (x, y, w, h))
+    desenhar_botao(tinta, BOTAO, aparicao, foco, t, base=BIL_MARCA)
+
+
+def rect_botao_px():
+    return rect_px(BOTAO)
+
+
+class CoracaoDeLetras:
+    """Coracaozinho em pixel art cujos 'pixels' sao as letras de "eu te amo"."""
+
+    def __init__(self, celula=8):
+        fonte = fonte_para_celula(celula, 10)
+        mapa = CORACOES_PIXEL[1]
+        self.largura = len(mapa[0]) * celula
+        self.altura = len(mapa) * celula
+        self.surf = pygame.Surface((self.largura, self.altura), pygame.SRCALPHA)
+        luz = misturar(BIL_CORACAO, (255, 255, 255), 0.5)
+        i = 0
+        for l, linha in enumerate(mapa):
+            for c, ch in enumerate(linha):
+                if ch == ".":
+                    continue
+                g = fonte.render(LETRAS_FRASE[i % len(LETRAS_FRASE)], True,
+                                 luz if ch == "h" else BIL_CORACAO)
+                i += 1
+                r = g.get_bounding_rect()
+                self.surf.blit(g, (c * celula + (celula - r.width) // 2 - r.x,
+                                   l * celula + (celula - r.height) // 2 - r.y))
+
+    def desenhar(self, tela, x, centro_y, alfa):
+        if alfa > 0.01:
+            self.surf.set_alpha(int(255 * limitar(alfa)))
+            tela.blit(self.surf, (x, centro_y - self.altura // 2))
+
+
+class MensagemDatilografada:
+    """A mensagem da carta, com maquina de escrever e a assinatura numa linha
+    propria, alinhada a direita, terminando num coracao que pisca."""
+
+    VELOCIDADE = 24.0
+    PAUSAS = {",": 0.16, ".": 0.45}
+
+    def __init__(self, texto, area):
+        self.coracao = CoracaoDeLetras()
+        corpo, separador, assinatura = texto.rpartition(". ")
+        if separador:
+            corpo += "."
+        else:
+            corpo, assinatura = texto, ""
+        espaco_coracao = self.coracao.largura + 14
+        for tamanho in range(28, 11, -1):
+            fonte = carregar_fonte(tamanho)
+            linhas = quebrar_linhas(corpo, fonte, area.width)
+            altura_linha = int(fonte.get_linesize() * 1.25)
+            total = len(linhas) + (2 if assinatura else 0)
+            if total * altura_linha <= area.height:
+                break
+        self.fonte = fonte
+        self.altura_texto = fonte.get_height()
+        y = area.y + (area.height - total * altura_linha) // 2
+        self.linhas = []
+        for txt in linhas:
+            self.linhas.append((txt, area.x, y, fonte.render(txt, True, TEXTO_TINTA)))
+            y += altura_linha
+        if assinatura:
+            y += altura_linha
+            x = area.right - fonte.size(assinatura)[0] - espaco_coracao
+            self.linhas.append((assinatura, x, y, fonte.render(assinatura, True, TEXTO_TINTA)))
+        self.sequencia = "".join(l[0] for l in self.linhas)
+        self.cursor = fonte.render("_", True, TEXTO_TINTA)
+        self.reiniciar()
+
+    def reiniciar(self):
+        self.visiveis = 0
+        self.relogio = 0.0
+        self.proximo = 1.0 / self.VELOCIDADE
+        self.tempo_pos_fim = 0.0
+
+    @property
+    def terminou(self):
+        return self.visiveis >= len(self.sequencia)
+
+    def completar(self):
+        self.visiveis = len(self.sequencia)
+
+    def atualizar(self, dt):
+        if self.terminou:
+            self.tempo_pos_fim += dt
+            return
+        self.relogio += dt
+        while self.relogio >= self.proximo and not self.terminou:
+            self.relogio -= self.proximo
+            ch = self.sequencia[self.visiveis]
+            self.visiveis += 1
+            self.proximo = 1.0 / self.VELOCIDADE + self.PAUSAS.get(ch, 0.0)
+
+    def desenhar_texto_completo(self, superficie):
+        for _, x, y, surf in self.linhas:
+            superficie.blit(surf, (x, y))
+
+    def desenhar(self, tela, t):
+        restantes = self.visiveis
+        fim = (self.linhas[0][1], self.linhas[0][2])
+        for txt, x, y, surf in self.linhas:
+            if restantes <= 0:
+                break
+            n = min(len(txt), restantes)
+            if n == len(txt):
+                tela.blit(surf, (x, y))
+                larg = surf.get_width()
+            else:
+                larg = self.fonte.size(txt[:n])[0]
+                tela.blit(surf, (x, y), pygame.Rect(0, 0, larg, surf.get_height()))
+            restantes -= n
+            fim = (x + larg, y)
+        if not self.terminou:
+            if (t * 2.5) % 1.0 < 0.6:
+                tela.blit(self.cursor, (fim[0] + 1, fim[1]))
+        else:
+            tf = self.tempo_pos_fim
+            alfa = limitar(tf * 3.0) * (0.3 + 0.7 * (0.5 + 0.5 * math.cos(tf * 5.0)))
+            self.coracao.desenhar(tela, fim[0] + 14, fim[1] + self.altura_texto // 2, alfa)
+
+
+class Cometa:
+    """O cometa que traz a carta, como o de Your Name: cabeca branca e uma
+    cauda azul que se divide, soltando uma segunda cauda rosa."""
+
+    PASSOS = 46
+
+    def __init__(self):
+        self.inicio = (COLUNAS + 14.0, -12.0)
+        self.fim = (ENV_CX, ENV_CY)
+        dx, dy = self.fim[0] - self.inicio[0], self.fim[1] - self.inicio[1]
+        comp = math.hypot(dx, dy)
+        self.normal = (-dy / comp, dx / comp)
+        self.curva = comp * 0.12
+        self.cabeca = criar_brilho_radial(21, 17, (255, 240, 252), 1.4)
+        self.clarao = criar_brilho_radial(80, 56, (255, 196, 228), 1.4)
+
+    def ponto(self, u):
+        (x0, y0), (x1, y1) = self.inicio, self.fim
+        c = math.sin(math.pi * u) * self.curva
+        return x0 + (x1 - x0) * u + self.normal[0] * c, y0 + (y1 - y0) * u + self.normal[1] * c
+
+    def desenhar_voo(self, tinta, ts):
+        u = ease_out_cubic(ts / DUR_VOO_COMETA)
+        nx, ny = self.normal
+        n = float(self.PASSOS)
+        anterior = anterior_rosa = None
+        for k in range(self.PASSOS, -1, -1):
+            uk = u - k * 0.016
+            if uk < 0:
+                continue
+            f = (1.0 - k / n) ** 1.2
+            x, y = self.ponto(uk)
+            ponto = (int(round(x)), int(round(y)))
+            cor = escurecer(misturar((255, 255, 255), (110, 170, 255), k / n), f)
+            if anterior is not None:
+                pygame.draw.line(tinta, cor, anterior, ponto, 2 if k < 18 else 1)
+            anterior = ponto
+            d = max(0.0, k - 5) * 0.24                  # a segunda cauda, que se separa
+            rosa = (int(round(x + nx * d)), int(round(y + ny * d)))
+            if anterior_rosa is not None and k > 3:
+                pygame.draw.line(tinta, escurecer(misturar((255, 160, 210), (230, 60, 120), k / n), f),
+                                 anterior_rosa, rosa)
+            anterior_rosa = rosa
+        hx, hy = self.ponto(u)
+        tinta.blit(self.cabeca, self.cabeca.get_rect(center=(int(hx), int(hy))),
+                   special_flags=pygame.BLEND_RGB_ADD)
+        tinta.set_at((int(hx), int(hy)), (255, 255, 255))
+
+    def desenhar_clarao(self, tinta, intensidade):
+        k = int(255 * limitar(intensidade))
+        if k > 4:
+            c = self.clarao.copy()
+            c.fill((k, k, k), special_flags=pygame.BLEND_RGB_MULT)
+            tinta.blit(c, c.get_rect(center=(int(ENV_CX), int(ENV_CY))), special_flags=pygame.BLEND_RGB_ADD)
+
+
+# =============================================================================
 # PARTICULAS
 # =============================================================================
 class Faisca:
@@ -1442,6 +1898,7 @@ class Faisca:
 
 
 class Coracao:
+    """Coracaozinho de explosao (salta e cai)."""
     __slots__ = ("x", "y", "vx", "vy", "tam", "cor", "vida", "vida_max")
 
     def __init__(self, x, y, vx, vy, tam, cor, vida_max):
@@ -1464,10 +1921,36 @@ class Coracao:
             tinta.blit(spr, (int(self.x) - spr.get_width() // 2, int(self.y) - spr.get_height() // 2))
 
 
+class CoracaoSuave:
+    """Coracaozinho que sobe balancando (em volta da carta e na chuva)."""
+    __slots__ = ("x", "y", "vx", "vy", "tam", "cor", "vida", "vida_max", "fase", "amp")
+
+    def __init__(self, x, y, vx, vy, tam, cor, vida_max, amp):
+        self.x, self.y, self.vx, self.vy = x, y, vx, vy
+        self.tam, self.cor, self.vida, self.vida_max = tam, cor, 0.0, vida_max
+        self.fase = random.uniform(0, 2 * math.pi)
+        self.amp = amp
+
+    def atualizar(self, dt):
+        self.vida += dt
+        self.x += self.vx * dt
+        self.y += self.vy * dt
+
+    def desenhar(self, tinta, alfa_extra=1.0):
+        alfa = limitar(min(self.vida / 0.5, (self.vida_max - self.vida) / 0.8)) * alfa_extra
+        if alfa <= 0.02:
+            return
+        spr = sprite_coracao(self.tam, self.cor)
+        spr.set_alpha(int(255 * alfa))
+        w, h = spr.get_size()
+        px = self.x + math.sin(self.fase + self.vida * 2.2) * self.amp
+        tinta.blit(spr, (int(round(px - w / 2)), int(round(self.y - h / 2))))
+
+
 class Particulas:
     def __init__(self):
-        self.faiscas, self.coracoes = [], []
-        self._acum = 0.0
+        self.faiscas, self.coracoes, self.flutuantes, self.chuva = [], [], [], []
+        self._acum = self._acum_flut = self._acum_chuva = 0.0
 
     def faiscar(self, x, y, n=10):
         for _ in range(n):
@@ -1482,7 +1965,24 @@ class Particulas:
                                          random.choice((0, 0, 1)), random.choice(PALETA_CORACOES),
                                          random.uniform(0.8, 1.5)))
 
-    def atualizar(self, dt, area_brilhos=None):
+    def _novo_flutuante(self):
+        ang = random.uniform(0, 2 * math.pi)
+        x = ENV_CX + math.cos(ang) * random.uniform(28, 42)
+        y = ENV_CY + math.sin(ang) * random.uniform(19, 28)
+        return CoracaoSuave(x, y, random.uniform(-0.6, 0.6), random.uniform(-3.2, -1.2),
+                            random.choices((0, 1, 2), weights=(1, 4, 3))[0],
+                            random.choice(PALETA_CORACOES), random.uniform(3.0, 5.5),
+                            random.uniform(0.3, 1.3))
+
+    def _nova_gota(self):
+        prof = random.choice((0.5, 0.75, 1.0))           # profundidade (parallax)
+        tam = {0.5: (0, 1), 0.75: (1, 2), 1.0: (1, 2)}[prof][random.random() < 0.5]
+        return CoracaoSuave(random.uniform(-2, COLUNAS + 2), LINHAS + 6, 0.0,
+                            -lerp(6, 15, prof) * random.uniform(0.85, 1.15), tam,
+                            escurecer(random.choice(PALETA_CORACOES), prof), 999.0,
+                            random.uniform(0.5, 2.5))
+
+    def atualizar(self, dt, area_brilhos=None, flutuar=False, chover=False):
         if area_brilhos is not None:
             x0, x1, y0, y1 = area_brilhos
             self._acum += dt * 10.0
@@ -1491,11 +1991,34 @@ class Particulas:
                 self.faiscas.append(Faisca(random.uniform(x0, x1), random.uniform(y0, y1),
                                            random.uniform(-0.5, 0.5), -random.uniform(2, 5.5),
                                            random.uniform(1.6, 3.2), random.random() < 0.4))
-        for lista in (self.faiscas, self.coracoes):
+        if flutuar:
+            self._acum_flut += dt * 4.0
+            while self._acum_flut >= 1.0:
+                self._acum_flut -= 1.0
+                if len(self.flutuantes) < 16:
+                    self.flutuantes.append(self._novo_flutuante())
+        if chover:
+            self._acum_chuva += dt * 7.0
+            while self._acum_chuva >= 1.0:
+                self._acum_chuva -= 1.0
+                self.chuva.append(self._nova_gota())
+        for lista in (self.faiscas, self.coracoes, self.flutuantes, self.chuva):
             for p in lista:
                 p.atualizar(dt)
         self.faiscas = [p for p in self.faiscas if p.vida < p.vida_max]
         self.coracoes = [p for p in self.coracoes if p.vida < p.vida_max]
+        self.flutuantes = [p for p in self.flutuantes if p.vida < p.vida_max]
+        self.chuva = [p for p in self.chuva if p.y > -8]
+
+    def desenhar_fundo(self, tinta, visibilidade=None):
+        """Chuva de coracoes e coracoes flutuando (ficam atras da carta)."""
+        for p in self.chuva:
+            alfa = limitar((LINHAS + 6 - p.y) / 10.0) * limitar((p.y + 8) / 14.0)
+            if visibilidade is not None:
+                alfa *= visibilidade(p.x, p.y)
+            p.desenhar(tinta, alfa)
+        for p in self.flutuantes:
+            p.desenhar(tinta)
 
     def desenhar(self, tinta):
         for p in self.faiscas:
@@ -1507,11 +2030,19 @@ class Particulas:
 # =============================================================================
 # MAQUINA DE ESTADOS
 # =============================================================================
-class Galaxia_da_Julia:
+class GalaxiaDeAmor:
     CONVITE = "convite"
     CHUVA = "chuva_de_letras"
     GALAXIA = "galaxia"
     BUQUE = "buque"
+    COMETA = "cometa_trazendo_a_carta"
+    FECHADA = "carta_fechada"
+    ABRINDO = "abrindo_envelope"
+    SURGINDO = "surgindo_bilhete"
+    MENSAGEM = "exibindo_mensagem"
+    PEDIDO = "pedido_de_namoro"
+    CENA_FINAL = (BUQUE, COMETA, FECHADA, ABRINDO, SURGINDO, MENSAGEM, PEDIDO)
+    CARTA = (FECHADA, ABRINDO, SURGINDO, MENSAGEM)
 
     def __init__(self, toque=False):
         self.toque = toque
@@ -1525,17 +2056,19 @@ class Galaxia_da_Julia:
         self.constelacao = Constelacao(lay)
         self.buque = Buque()
         self.particulas = Particulas()
+        self.cometa = Cometa()
         self.cartinha = None
 
-        # palavras acesas na chuva (contagem e nome)
-        k_num = 6 if RETRATO else 7
-        k_nome = 2 if RETRATO else 3
+        # palavras acesas na chuva: 3, 2, 1, LINK START! e o nome
         cx, cy = COLUNAS // 2, LINHAS // 2
-        self.palavras = {n: celulas_da_palavra(n, k_num, cx, cy) for n in ("3", "2", "1")}
-        self.palavras["nome"] = celulas_da_palavra(NOME, k_nome, cx, cy)
+        k_num = 6 if RETRATO else 7
+        kx, ky = (1, 2) if RETRATO else (2, 2)          # no retrato: letras altas
+        self.palavras = {n: celulas_da_palavra(n, k_num, k_num, cx, cy) for n in ("3", "2", "1")}
+        self.palavras["link"] = celulas_da_palavra(["LINK", "START!"], kx, ky, cx, cy, entrelinha=4)
+        self.palavras["nome"] = celulas_da_palavra(NOME, kx, ky, cx, cy)
 
         # convite: o cartao e medido a partir do conteudo (titulo, subtitulo, botao)
-        pixel = 6 if RETRATO else 8
+        pixel = 6 if RETRATO else 7
         self.subtitulo = TextoContornado(SUBTITULO, carregar_fonte(22, False), (255, 214, 232), (26, 4, 30))
         alt_titulo = 2 * ALTURA_FONTE * pixel + pixel * 2
         alt_sub = self.subtitulo.surf.get_height()
@@ -1551,23 +2084,58 @@ class Galaxia_da_Julia:
                                             topo_titulo, entrelinha=pixel * 2)
         self.subtitulo_y = topo_titulo + alt_titulo + 22 + alt_sub // 2
         centro_botao = (self.subtitulo_y + alt_sub // 2 + 30 + alt_botao / 2.0) / CELULA
-        self.botao_comecar = Botao("COMEÇAR", ccx, centro_botao)
+        self.botao_comecar = Botao("COMEÇAR", ccx, centro_botao, espadas=True)
         self.botao_continuar = Botao("CONTINUAR", COLUNAS // 2, LINHAS - 8)
 
-        # textos
+        # textos da galaxia
         self.dica_estrelas = TextoContornado("toque nas estrelas que brilham",
                                              carregar_fonte(18, False), (255, 214, 232), (20, 4, 26))
-        self.rotulo_constelacao = TextoDePixels(["CONSTELAÇÃO " + NOME], 4 if RETRATO else 5,
+        pixel_rotulo = 4 if RETRATO else 5
+        self.rotulo_constelacao = TextoDePixels(["CONSTELAÇÃO " + NOME], pixel_rotulo,
                                                 (255, 255, 244), (255, 214, 130), (210, 130, 40),
                                                 LARGURA // 2, 28)
-        linhas_final = TITULO_FINAL_RETRATO if RETRATO else TITULO_FINAL_PAISAGEM
-        self.titulo_final = TextoDePixels(linhas_final, 8, (255, 248, 252), (255, 112, 166),
-                                          (255, 60, 140), LARGURA // 2, 30 if RETRATO else 22,
-                                          entrelinha=8)
-        self.fim_titulo_final = (30 if RETRATO else 22) + self.titulo_final.altura_total
-        self.foco = 0.0                   # escurece o ceu enquanto uma cartinha esta aberta
+        fonte_dica = carregar_fonte(15, False)
+        linhas_dica = DICA_CONSTELACAO if RETRATO else (" ".join(DICA_CONSTELACAO),)
+        y = 28 + ALTURA_FONTE * pixel_rotulo + 10
+        self.dica_constelacao = []
+        for texto in linhas_dica:
+            self.dica_constelacao.append((TextoContornado(texto, fonte_dica, (255, 170, 186), (20, 4, 26)), y))
+            y += 20
         self.contadores = [TextoContornado("%d de %d" % (i, len(ESTRELAS)), carregar_fonte(15, False),
                                            (246, 206, 120), (20, 4, 26)) for i in range(len(ESTRELAS) + 1)]
+
+        # titulo do buque e a pergunta final ocupam o mesmo lugar, no topo
+        y_titulo = 30 if RETRATO else 22
+        linhas_final = TITULO_FINAL_RETRATO if RETRATO else TITULO_FINAL_PAISAGEM
+        self.titulo_final = TextoDePixels(linhas_final, 8, (255, 248, 252), (255, 112, 166),
+                                          (255, 60, 140), LARGURA // 2, y_titulo, entrelinha=8)
+        pixel_pergunta = 7 if RETRATO else 6
+        linhas_pergunta = PERGUNTA_RETRATO if RETRATO else PERGUNTA_PAISAGEM
+        alt_pergunta = (len(linhas_pergunta) * ALTURA_FONTE * pixel_pergunta
+                        + (len(linhas_pergunta) - 1) * pixel_pergunta)
+        alt_topo = max(self.titulo_final.altura_total, alt_pergunta)
+        self.pergunta = TextoDePixels(linhas_pergunta, pixel_pergunta, (255, 248, 252), (255, 112, 166),
+                                      (255, 60, 140), LARGURA // 2,
+                                      y_titulo + (self.titulo_final.altura_total - alt_pergunta) // 2,
+                                      entrelinha=pixel_pergunta)
+        self.fim_titulo_final = y_titulo + alt_topo
+        fonte_legenda = carregar_fonte(17, False)
+        linhas_legenda = LEGENDA_FINAL if RETRATO else (" ".join(LEGENDA_FINAL),)
+        self.legenda = [TextoContornado(texto, fonte_legenda, (255, 214, 232), (20, 4, 26))
+                        for texto in linhas_legenda]
+
+        # a carta
+        self.mensagem = MensagemDatilografada(MENSAGEM, AREA_MENSAGEM)
+        botao = rect_botao_px()
+        self.rotulo_aceitar = TextoDePixels([TEXTO_BOTAO], 6, (255, 255, 255), (255, 210, 228),
+                                            (255, 120, 180), botao.centerx, botao.centery - 33)
+        fonte_instr = carregar_fonte(19)
+        self.instrucao_mouse = TextoContornado(INSTRUCAO, fonte_instr, (255, 214, 228), (26, 3, 12))
+        self.instrucao_toque = TextoContornado(INSTRUCAO_TOQUE, fonte_instr, (255, 214, 228), (26, 3, 12))
+        self.luz_base = criar_brilho_radial(60, 40, (130, 64, 96), 1.5)
+        self._luzes = {}
+
+        self.foco = 0.0                   # escurece o ceu enquanto uma cartinha esta aberta
         self.t = 0.0
         self.mouse = (-1, -1)
         self._ultimo_clique = (-10.0, (-100, -100))
@@ -1578,31 +2146,65 @@ class Galaxia_da_Julia:
     def reiniciar(self):
         self.estado = self.CONVITE
         self.t_estado = 0.0
+        self.t_buque = 0.0                # relogio da cena final (o buque nao volta ao zero)
         self.cartinha = None
         self.constelacao.achadas = [False] * len(ESTRELAS)
         self.constelacao.t_completa = None
         self.flores = [False] * len(Buque.TULIPAS)
+        self.foco_carta = 0.0
+        self.alfa_instrucao = 0.0
+        self.foco_botao = 0.0
+        self.camada_mensagem = None
+        self._pousou = False
+        self._estourou = False
+        self.mensagem.reiniciar()
 
     def mudar(self, novo):
         self.estado = novo
         self.t_estado = 0.0
 
     def instantaneo(self):
-        return {"estado": self.estado, "t_estado": self.t_estado, "t": self.t,
+        m = self.mensagem
+        return {"estado": self.estado, "t_estado": self.t_estado, "t": self.t, "t_buque": self.t_buque,
                 "achadas": list(self.constelacao.achadas), "flores": list(self.flores),
-                "completa": self.constelacao.t_completa}
+                "completa": self.constelacao.t_completa, "foco_carta": self.foco_carta,
+                "progresso": m.visiveis / max(1, len(m.sequencia)), "terminou": m.terminou,
+                "tempo_pos_fim": m.tempo_pos_fim, "pousou": self._pousou, "estourou": self._estourou}
 
     def restaurar(self, f):
         self.estado, self.t_estado, self.t = f["estado"], f["t_estado"], f["t"]
+        self.t_buque = f["t_buque"]
         self.constelacao.achadas = f["achadas"]
         self.constelacao.t_completa = f["completa"]
         self.flores = f["flores"]
+        self.foco_carta = f["foco_carta"]
+        self._pousou, self._estourou = f["pousou"], f["estourou"]
+        m = self.mensagem
+        if f["terminou"]:
+            m.completar()
+        else:          # a quebra de linha muda com a largura: retoma pela proporcao
+            m.visiveis = int(f["progresso"] * len(m.sequencia))
+        m.tempo_pos_fim = f["tempo_pos_fim"]
 
     def aparicao_continuar(self):
         tc = self.constelacao.t_completa
         if self.estado != self.GALAXIA or tc is None or self.cartinha is not None:
             return 0.0
         return ease_out_cubic((self.t_estado - tc - ESPERA_BOTAO) / 0.6)
+
+    def aparicao_aceitar(self):
+        if self.estado == self.MENSAGEM and self.mensagem.terminou:
+            return ease_out_cubic((self.mensagem.tempo_pos_fim - ATRASO_BOTAO) / DUR_BOTAO)
+        if self.estado == self.PEDIDO:
+            return 1.0 - limitar(self.t_estado / 0.25)
+        return 0.0
+
+    def aceitar_ativo(self):
+        return self.estado == self.MENSAGEM and self.aparicao_aceitar() > 0.6
+
+    def rect_envelope_px(self):
+        x0, y0, w, h, _ = caixa_envelope(ENV_CX, ENV_CY, ENV_L, ENV_A)
+        return pygame.Rect(x0 * CELULA, y0 * CELULA, w * CELULA, h * CELULA).inflate(20, 20)
 
     # ------------------------------------------------------------ eventos
     def tratar_evento(self, evento):
@@ -1641,6 +2243,14 @@ class Galaxia_da_Julia:
                     if not self.constelacao.achadas[i] and self.constelacao.rect_px(i).collidepoint(pos):
                         self._abrir_estrela(i)
                         return
+        elif self.estado == self.FECHADA:
+            if self.rect_envelope_px().collidepoint(pos):
+                self._abrir_carta()
+        elif self.estado == self.MENSAGEM:
+            if not self.mensagem.terminou:
+                self.mensagem.completar()
+            elif self.aceitar_ativo() and rect_botao_px().collidepoint(pos):
+                self._aceitar()
 
     def _tecla_avancar(self):
         if self.estado == self.CONVITE and self.t_estado > 1.0:
@@ -1655,6 +2265,13 @@ class Galaxia_da_Julia:
                     if not achada:
                         self._abrir_estrela(i)
                         break
+        elif self.estado == self.FECHADA:
+            self._abrir_carta()
+        elif self.estado == self.MENSAGEM:
+            if not self.mensagem.terminou:
+                self.mensagem.completar()
+            else:
+                self._aceitar()
 
     def _comecar(self):
         self.particulas.explodir(*self._centro_botao(self.botao_comecar), 26)
@@ -1686,41 +2303,101 @@ class Galaxia_da_Julia:
 
     def _ir_para_buque(self):
         self.particulas.explodir(*self._centro_botao(self.botao_continuar), 30)
+        self.t_buque = 0.0
         self.mudar(self.BUQUE)
+
+    def _abrir_carta(self):
+        if self.estado == self.FECHADA:
+            self.mudar(self.ABRINDO)
+            self.particulas.explodir(*posicao_selo())
+
+    def _aceitar(self):
+        """ACEITAR: a mensagem some, o bilhete vai para o coracao do buque e
+        chega a pergunta."""
+        if not self.aceitar_ativo():
+            return
+        camada = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
+        self.mensagem.desenhar_texto_completo(camada)
+        self.camada_mensagem = camada
+        self.mudar(self.PEDIDO)
+        bx, by, bw, bh = BOTAO
+        self.particulas.explodir(bx + bw / 2.0, by + bh / 2.0, 34)
 
     # ------------------------------------------------------------ tempo
     def atualizar(self, dt):
         self.t += dt
         self.t_estado += dt
+        ts = self.t_estado
+        if self.estado in self.CENA_FINAL:
+            self.t_buque += dt
+
         if self.estado == self.CHUVA:
-            self.chuva.atualizar(dt, renovar=self.t_estado < DUR_CHUVA - 2.2)
-            if self.t_estado >= DUR_CHUVA:
+            self.chuva.atualizar(dt, renovar=ts < DUR_CHUVA - 2.2)
+            if ts >= DUR_CHUVA:
                 self.mudar(self.GALAXIA)
+        elif self.estado == self.BUQUE and ts >= INICIO_COMETA:
+            self.mudar(self.COMETA)
+            self._pousou = False
+        elif self.estado == self.COMETA:
+            if not self._pousou and ts >= DUR_VOO_COMETA:
+                self._pousou = True               # o cometa chegou: vira a carta
+                self.particulas.faiscar(ENV_CX, ENV_CY, 30)
+                self.particulas.explodir(ENV_CX, ENV_CY, 22)
+            if ts >= DUR_VOO_COMETA + DUR_POUSO:
+                self.mudar(self.FECHADA)
+        elif self.estado == self.ABRINDO and ts >= DUR_ABRIR:
+            self.mudar(self.SURGINDO)
+        elif self.estado == self.SURGINDO and ts >= DUR_SUBIR + DUR_EXPANDIR:
+            self.mudar(self.MENSAGEM)
+        elif self.estado == self.MENSAGEM and ts >= ATRASO_DIGITACAO:
+            self.mensagem.atualizar(dt)
+        elif self.estado == self.PEDIDO and not self._estourou and ts >= ESPERA_GUARDAR + DUR_GUARDAR * 0.95:
+            self._estourou = True                 # o bilhete entra no coracao do buque
+            ax, ay, esc = self._buque_pose()
+            alvo = (ax, ay - self._anel(esc)[2])
+            self.particulas.faiscar(*alvo, n=24)
+            self.particulas.explodir(*alvo, n=30)
+
         if self.cartinha is not None:
             self.cartinha.atualizar(dt)
         alvo = 1.0 if self.cartinha is not None else 0.0
         self.foco += (alvo - self.foco) * limitar(dt * 6.0)
 
+        if self.estado in (self.COMETA,) + self.CARTA:
+            alvo = 1.0
+        elif self.estado == self.PEDIDO:
+            alvo = 1.0 if ts < ESPERA_GUARDAR + DUR_GUARDAR * 0.6 else 0.0
+        else:
+            alvo = 0.0
+        self.foco_carta += (alvo - self.foco_carta) * limitar(dt * 3.0)
+        alvo = 1.0 if self.estado == self.FECHADA else 0.0
+        self.alfa_instrucao += (alvo - self.alfa_instrucao) * limitar(dt * 4.0)
+
         ativo_comecar = self.estado == self.CONVITE and self.t_estado > 1.0
         self.botao_comecar.atualizar(dt, self.mouse, ativo_comecar)
         self.botao_continuar.atualizar(dt, self.mouse, self.aparicao_continuar() > 0.6)
-        self.cadentes.atualizar(dt, self.estado in (self.CONVITE, self.GALAXIA, self.BUQUE))
+        em_cima = self.aceitar_ativo() and rect_botao_px().collidepoint(self.mouse)
+        self.foco_botao += ((1.0 if em_cima else 0.0) - self.foco_botao) * limitar(dt * 12.0)
+        self.cadentes.atualizar(dt, self.estado in (self.CONVITE, self.GALAXIA, self.BUQUE, self.PEDIDO))
 
         brilhos = None
-        if self.estado == self.BUQUE:
+        if self.estado in self.CENA_FINAL:
             ax, ay, esc = self._buque_pose()
             for i, atraso in enumerate(Buque.ATRASO_FLORACAO):
-                if not self.flores[i] and self.t_estado >= 3.0 + atraso:
+                if not self.flores[i] and self.t_buque >= 3.0 + atraso:
                     self.flores[i] = True
                     self.particulas.faiscar(*self.buque.posicao_tulipa(i, ax, ay, self.t, esc), n=9)
-            if self.t_estado > 2.0:
+            if self.estado in (self.BUQUE, self.PEDIDO) and self.t_buque > 2.0:
                 brilhos = (COLUNAS * 0.08, COLUNAS * 0.92, LINHAS * 0.25, LINHAS * 0.95)
-        self.particulas.atualizar(dt, brilhos)
+        self.particulas.atualizar(dt, brilhos, flutuar=self.estado == self.FECHADA,
+                                  chover=self.estado in (self.SURGINDO, self.MENSAGEM, self.PEDIDO))
         self._atualizar_cursor()
 
     def _atualizar_cursor(self):
         mao = ((self.estado == self.CONVITE and self.t_estado > 1.0 and self.botao_comecar.contem(self.mouse))
-               or (self.aparicao_continuar() > 0.6 and self.botao_continuar.contem(self.mouse)))
+               or (self.aparicao_continuar() > 0.6 and self.botao_continuar.contem(self.mouse))
+               or (self.estado == self.FECHADA and self.rect_envelope_px().collidepoint(self.mouse))
+               or (self.aceitar_ativo() and rect_botao_px().collidepoint(self.mouse)))
         if self.estado == self.GALAXIA and self.cartinha is None and self.t_estado >= INICIO_ESTRELAS:
             mao = mao or any(not a and self.constelacao.rect_px(i).collidepoint(self.mouse)
                              for i, a in enumerate(self.constelacao.achadas))
@@ -1733,13 +2410,14 @@ class Galaxia_da_Julia:
             except Exception:
                 pass
 
+    # ------------------------------------------------------------ buque (pose)
     def _buque_pose(self):
         """Base, escala e altura do buque: sobe do rodape e cresce (como o buque
         de letras do video) ate caber entre o titulo e o fim da tela."""
         maxima, ay_final, _ = self._buque_final()
-        e = ease_out_cubic((self.t_estado - 0.8) / 3.2)
+        e = ease_out_cubic((self.t_buque - 0.8) / 3.2)
         escala = lerp(0.3, maxima, e)
-        ay = ay_final + (1.0 - ease_out_cubic((self.t_estado - 0.4) / 1.6)) * 30
+        ay = ay_final + (1.0 - ease_out_cubic((self.t_buque - 0.4) / 1.6)) * 30
         return COLUNAS / 2.0, ay, escala
 
     def _buque_final(self):
@@ -1749,10 +2427,16 @@ class Galaxia_da_Julia:
         maxima = min(0.85, (COLUNAS - 4) / 64.0) if RETRATO else 1.0
         topo = self.fim_titulo_final / float(CELULA) + 2.0
         _, sy, dy = self._anel(maxima)
-        acima = dy + 0.72 * sy                              # do pe do buque ao topo do coracao
+        acima = dy + 0.72 * sy
         folga = (LINHAS + 1) - topo - acima - 3 * maxima
         ay_final = LINHAS + 1 if folga <= 0 else topo + acima + folga * (0.75 if RETRATO else 0.5)
         return maxima, ay_final, ay_final - acima
+
+    @staticmethod
+    def _anel(esc):
+        """Coracao de coracoezinhos que emoldura o buque: (largura, altura,
+        distancia do pe do buque ate o centro do coracao)."""
+        return (min(40.0 * esc, COLUNAS * 0.44), 36.0 * esc * (1.2 if RETRATO else 1.0), 36.0 * esc)
 
     def _galaxia_no_buque(self):
         """(centro y, escala, brilho) da galaxia quando o buque ja esta na tela."""
@@ -1764,11 +2448,58 @@ class Galaxia_da_Julia:
             return fim_titulo + vao / 2.0, min(0.85, vao * 0.8 / altura), 0.7
         return self.galaxia.cy, 0.85, 0.32
 
-    @staticmethod
-    def _anel(esc):
-        """Coracao de coracoezinhos que emoldura o buque: (largura, altura,
-        distancia do pe do buque ate o centro do coracao)."""
-        return (min(40.0 * esc, COLUNAS * 0.44), 36.0 * esc * (1.2 if RETRATO else 1.0), 36.0 * esc)
+    # ------------------------------------------------------------ carta (geometria)
+    def _geometria(self):
+        """Onde ficam envelope e bilhete neste instante (como no site da carta)."""
+        t, ts = self.t, self.t_estado
+        env = dict(cy=ENV_CY, esc=1.0, brilho=1.0, abertura=0.0, selo=1.0)
+        luz = 0.0
+        if self.estado == self.FECHADA:
+            env["cy"] += math.sin(t * 1.6) * 0.7
+        elif self.estado == self.ABRINDO:
+            p = ease_out_cubic(ts / DUR_ABRIR)
+            env["cy"] += math.sin(t * 1.6) * 0.7 * (1.0 - p)
+            env["abertura"] = p
+            env["selo"] = 1.0 - limitar(ts / 0.25)
+            luz = 0.9 * p
+        else:
+            env["abertura"] = 1.0
+            env["selo"] = 0.0
+
+        x0, y0, _, _, cxi = caixa_envelope(ENV_CX, env["cy"], ENV_L, ENV_A)
+        bil = dict(frente=False, limpeza=0.0, visivel=True,
+                   rect=(cxi, y0 + 3, BILHETE_DENTRO_L, BILHETE_DENTRO_A))
+        if self.estado in (self.SURGINDO, self.MENSAGEM, self.PEDIDO):
+            ts3 = ts if self.estado == self.SURGINDO else DUR_SUBIR + DUR_EXPANDIR
+            y_fora = y0 - BILHETE_DENTRO_A
+            if ts3 < DUR_SUBIR:                           # sai de dentro do envelope
+                p = ease_out_cubic(ts3 / DUR_SUBIR)
+                bil["rect"] = (cxi, lerp(y0 + 3, y_fora, p), BILHETE_DENTRO_L, BILHETE_DENTRO_A)
+                luz = 0.9 + 0.1 * math.sin(t * 6.0)
+            else:                                         # vem para frente e cresce
+                bruto = limitar((ts3 - DUR_SUBIR) / DUR_EXPANDIR)
+                q = ease_out_cubic(bruto)
+                nx, ny, nw, nh = NOTA_FINAL
+                bil["frente"] = True
+                bil["rect"] = (lerp(cxi, nx + nw // 2, q), lerp(y_fora, ny, q),
+                               lerp(BILHETE_DENTRO_L, nw, q), lerp(BILHETE_DENTRO_A, nh, q))
+                bil["limpeza"] = limitar((bruto - 0.35) / 0.5)
+                env["cy"] = lerp(ENV_CY, ENV_CY + 12, q)
+                env["esc"] = lerp(1.0, 0.8, q)
+                env["brilho"] = lerp(1.0, 0.45, q)
+                luz = 0.9 * (1.0 - q)
+        if self.estado == self.PEDIDO:
+            # o bilhete encolhe ate o coracao do buque; o envelope sai por baixo
+            g = ease_out_cubic((ts - ESPERA_GUARDAR) / DUR_GUARDAR)
+            ax, ay, esc = self._buque_pose()
+            alvo = (ax, ay - self._anel(esc)[2] - 4.5, 9, 9)
+            bil["rect"] = tuple(lerp(a, b, g) for a, b in zip(bil["rect"], alvo))
+            bil["limpeza"] = 1.0 - limitar(g * 1.6)
+            bil["visivel"] = (ts - ESPERA_GUARDAR) < DUR_GUARDAR * 0.95
+            env["cy"] = lerp(ENV_CY + 12, max(ENV_CY + 70, LINHAS + 40), g)   # sai da tela
+            env["brilho"] = lerp(0.45, 0.3, g)
+        _, y_topo, _, _, _ = caixa_envelope(ENV_CX, env["cy"], ENV_L * env["esc"], ENV_A * env["esc"])
+        return env, bil, luz, (cxi, y_topo)
 
     # ------------------------------------------------------------ desenho
     def desenhar(self, tela):
@@ -1789,10 +2520,12 @@ class Galaxia_da_Julia:
         elif self.estado == self.CHUVA:
             fim = ease_out_cubic((ts - (DUR_CHUVA - 2.2)) / 2.2)
             self.chuva.desenhar(tinta, 1.0 - 0.6 * fim)
-            for nome, a, b in (("3", 1.2, 2.3), ("2", 2.4, 3.5), ("1", 3.6, 4.7), ("nome", 4.9, 8.2)):
+            for nome, a, b in (("3", 1.2, 2.3), ("2", 2.4, 3.5), ("1", 3.6, 4.7),
+                               ("link", 4.9, 6.7), ("nome", 6.9, 9.8)):
                 if a <= ts < b:
                     alfa = limitar((ts - a) / 0.25) * limitar((b - ts) / 0.35)
-                    desenhar_palavra_acesa(tinta, self.palavras[nome], t, alfa)
+                    cores = CORES_LINK_START if nome == "link" else CORES_PALAVRA
+                    desenhar_palavra_acesa(tinta, self.palavras[nome], t, alfa, cores)
             if fim > 0:                                     # as letras viram estrelas
                 self.galaxia.desenhar(tinta, t, forma=0.0, brilho=fim * 0.8, coracao=0.0)
 
@@ -1810,38 +2543,104 @@ class Galaxia_da_Julia:
                 g.area_papel = self.cartinha.desenhar_grade(tinta, papel)
                 g.usa_papel = self.cartinha.abertura() > 0.85
 
-        elif self.estado == self.BUQUE:
-            recuo = ease_out_cubic(ts / 1.6)
-            desenhar_lua_e_planeta(tinta, t, 1.0)
-            self.cadentes.desenhar(tinta)
-            gy, gesc, gbri = self._galaxia_no_buque()
-            self.galaxia.desenhar(tinta, t, escala=lerp(1.0, gesc, recuo), brilho=lerp(1.0, gbri, recuo),
-                                  coracao=1.0 - recuo, cy=lerp(self.galaxia.cy, gy, recuo))
-            self.constelacao.desenhar(tinta, t, 1.0 - recuo, alfa_linhas=1.0 - recuo)
-            ax, ay, esc = self._buque_pose()
-            self._desenhar_coracao_de_coracoes(tinta, ax, ay, esc)
-            self.buque.desenhar(tinta, ax, ay, t, self.flores, esc)
+        else:                                               # buque, carta e pedido
+            self._desenhar_cena_buque(tinta)
+            if self.foco_carta > 0.01:                      # o buque recua atras da carta
+                k = int(255 * (1.0 - 0.62 * self.foco_carta))
+                tinta.fill((k, k, k), special_flags=pygame.BLEND_RGB_MULT)
+            self.particulas.desenhar_fundo(tinta, self._visibilidade_chuva
+                                           if self.estado == self.PEDIDO else None)
+            self._desenhar_carta(tinta, papel)
 
         self.particulas.desenhar(tinta)
         g.compor(tela)
         self._desenhar_textos(tela)
 
+    def _desenhar_cena_buque(self, tinta):
+        t, tb = self.t, self.t_buque
+        recuo = ease_out_cubic(tb / 1.6)
+        astros = 1.0
+        if RETRATO and self.estado == self.PEDIDO:     # no retrato abrem espaco para a pergunta
+            astros = 1.0 - limitar((self.t_estado - 0.8) / 1.0)
+        desenhar_lua_e_planeta(tinta, t, astros)
+        self.cadentes.desenhar(tinta)
+        gy, gesc, gbri = self._galaxia_no_buque()
+        self.galaxia.desenhar(tinta, t, escala=lerp(1.0, gesc, recuo), brilho=lerp(1.0, gbri, recuo),
+                              coracao=1.0 - recuo, cy=lerp(self.galaxia.cy, gy, recuo))
+        self.constelacao.desenhar(tinta, t, 1.0 - recuo, alfa_linhas=1.0 - recuo)
+        ax, ay, esc = self._buque_pose()
+        self._desenhar_coracao_de_coracoes(tinta, ax, ay, esc)
+        self.buque.desenhar(tinta, ax, ay, t, self.flores, esc)
+
+    def _visibilidade_chuva(self, x, y):
+        """No pedido a chuva de coracoes so aparece fora do coracao do buque."""
+        ax, _, esc = self._buque_pose()
+        sx = self._anel(esc)[0]
+        return limitar((abs(x - ax) - sx - 3.0) / 4.0) * limitar((y - self.fim_titulo_final / CELULA) / 6.0)
+
+    def _desenhar_luz(self, tinta, centro, intensidade):
+        """Brilho magico que escapa do envelope aberto."""
+        nivel = int(round(limitar(intensidade) * 24))
+        if nivel == 0:
+            return
+        luz = self._luzes.get(nivel)
+        if luz is None:
+            luz = self.luz_base.copy()
+            k = int(255 * nivel / 24)
+            luz.fill((k, k, k), special_flags=pygame.BLEND_RGB_MULT)
+            self._luzes[nivel] = luz
+        tinta.blit(luz, luz.get_rect(center=centro), special_flags=pygame.BLEND_RGB_ADD)
+
+    def _desenhar_carta(self, tinta, papel):
+        t, ts = self.t, self.t_estado
+        g = self.grade
+        if self.estado == self.COMETA:
+            if ts < DUR_VOO_COMETA:
+                self.cometa.desenhar_voo(tinta, ts)
+            else:                                           # o cometa pousa e vira envelope
+                p = limitar((ts - DUR_VOO_COMETA) / DUR_POUSO)
+                e = ease_out_cubic(p)
+                self.cometa.desenhar_clarao(tinta, (1.0 - p) ** 1.5)
+                desenhar_envelope(tinta, ENV_CX, ENV_CY, ENV_L * lerp(0.15, 1.0, e),
+                                  ENV_A * lerp(0.15, 1.0, e), 0.0, 1.0, e, t)
+            return
+        if self.estado not in self.CARTA + (self.PEDIDO,):
+            return
+        env, bil, luz, topo = self._geometria()
+        self._desenhar_luz(tinta, topo, luz)
+        conteudo = None
+        if not bil["frente"]:
+            def conteudo():
+                desenhar_bilhete(tinta, None, *bil["rect"], 0.0, t)
+        if self.estado != self.PEDIDO or env["cy"] - ENV_A * 1.2 < LINHAS:   # (com a aba aberta)
+            desenhar_envelope(tinta, ENV_CX, env["cy"], ENV_L * env["esc"], ENV_A * env["esc"],
+                              env["abertura"], env["brilho"], env["selo"], t, conteudo)
+        if bil["frente"] and bil["visivel"]:
+            g.area_papel = desenhar_bilhete(tinta, papel, *bil["rect"], bil["limpeza"], t)
+            g.usa_papel = bil["limpeza"] > 0
+        desenhar_botao_aceitar(tinta, papel, self.aparicao_aceitar(), self.foco_botao, t)
+
     def _desenhar_coracao_de_coracoes(self, tinta, ax, ay, esc):
         """Coracao grande feito de coracoezinhos em volta das tulipas, com um
-        brilho que corre pela borda."""
-        alfa = ease_out_cubic((self.t_estado - 3.4) / 1.4)
+        brilho que corre pela borda; no pedido todos batem juntos (tum-tum)."""
+        alfa = ease_out_cubic((self.t_buque - 3.4) / 1.4)
         if alfa <= 0.02:
             return
         sx, sy, dy = self._anel(esc)
         cx, cy = ax, ay - dy
         n = 34
         onda = (self.t * 7.0) % n
+        batida = (self.estado == self.PEDIDO and self.t_estado > INICIO_PERGUNTA
+                  and (self.t * 1.25) % 1.0 < 0.16)
         for i in range(n):
-            if (i + 0.5) / n > alfa:                       # surgem um a um, em volta
+            if (i + 0.5) / n > alfa:
                 continue
             x, y = ponto_coracao(2 * math.pi * i / n)
             perto = abs(((i - onda + n / 2) % n) - n / 2) < 1.5
-            spr = sprite_coracao(1 if perto else 0, (255, 130, 176) if perto else (236, 40, 90))
+            if batida:
+                spr = sprite_coracao(1, (255, 90, 140))
+            else:
+                spr = sprite_coracao(1 if perto else 0, (255, 130, 176) if perto else (236, 40, 90))
             w, h = spr.get_size()
             tinta.blit(spr, (int(cx + x * sx) - w // 2, int(cy + y * sy) - h // 2))
 
@@ -1868,12 +2667,37 @@ class Galaxia_da_Julia:
                 self.contadores[achadas].desenhar(tela, (LARGURA // 2, ALTURA - 38), a)
             if completa is not None and self.cartinha is None:
                 self.rotulo_constelacao.desenhar(tela, ts - completa - 0.4, t, atraso=0.05, onda=1.5,
-                                                 aura=110)
+                                                 aura=70, brilho=0.12)
+                a = limitar((ts - completa - 1.6) / 0.8)
+                for texto, y in self.dica_constelacao:
+                    texto.desenhar(tela, (LARGURA // 2, y), a)
                 self.botao_continuar.desenhar_rotulo(tela, self.aparicao_continuar(), t)
             if self.cartinha is not None:
                 self.cartinha.desenhar_texto(tela, t)
-        elif self.estado == self.BUQUE:
-            self.titulo_final.desenhar(tela, ts - 2.0, t, onda=6.0)
+        elif self.estado in self.CENA_FINAL:
+            if self.estado != self.PEDIDO:
+                self.titulo_final.desenhar(tela, self.t_buque - 2.0, t, onda=6.0, alfa=1.0 - self.foco_carta)
+            if self.alfa_instrucao > 0.01:
+                pisca = 0.35 + 0.65 * (0.5 + 0.5 * math.sin(t * 3.0))
+                instrucao = self.instrucao_toque if self.toque else self.instrucao_mouse
+                instrucao.desenhar(tela, (LARGURA // 2, ALTURA - 42), self.alfa_instrucao * pisca)
+            if self.estado == self.MENSAGEM and ts >= ATRASO_DIGITACAO:
+                self.mensagem.desenhar(tela, t)
+            aparicao = self.aparicao_aceitar()
+            if aparicao > 0.01:
+                self.rotulo_aceitar.desenhar(tela, 99.0, t, alfa=aparicao,
+                                             escala=lerp(0.6, 1.0, aparicao) * (1.0 + 0.08 * self.foco_botao),
+                                             brilho=0.35 * self.foco_botao)
+            if self.estado == self.PEDIDO:
+                if self.camada_mensagem is not None and ts < ESPERA_GUARDAR:
+                    self.camada_mensagem.set_alpha(int(255 * (1.0 - ts / ESPERA_GUARDAR)))
+                    tela.blit(self.camada_mensagem, (0, 0))
+                self.pergunta.desenhar(tela, ts - INICIO_PERGUNTA, t, onda=6.0)
+                a = limitar((ts - INICIO_PERGUNTA - 3.0) / 1.0)
+                y = ALTURA - 34 - 24 * (len(self.legenda) - 1)
+                for texto in self.legenda:
+                    texto.desenhar(tela, (LARGURA // 2, y), a)
+                    y += 24
 
 
 # =============================================================================
@@ -1994,10 +2818,10 @@ async def main():
     retrato = detectar_retrato()
     configurar_tela(retrato, linhas_extras_retrato() if retrato else 0)
     tela = pygame.display.set_mode((LARGURA, ALTURA))
-    pygame.display.set_caption("Uma galáxia de amor para a Júlia")
+    pygame.display.set_caption(TITULO_JANELA)
     ajustar_canvas()
     relogio = pygame.time.Clock()
-    cena = Galaxia_da_Julia(detectar_toque())
+    cena = GalaxiaDeAmor(detectar_toque())
 
     espera_giro = 0.0
     avisou = False
@@ -2021,7 +2845,7 @@ async def main():
                 configurar_tela(retrato, linhas_extras_retrato() if retrato else 0)
                 tela = pygame.display.set_mode((LARGURA, ALTURA))
                 _cache_sprites.clear()
-                cena = Galaxia_da_Julia(cena.toque)
+                cena = GalaxiaDeAmor(cena.toque)
                 cena.restaurar(foto)
             ajustar_canvas()
 
