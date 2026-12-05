@@ -14,6 +14,16 @@ Roteiro:
 6. **Pedido** — um buquê de tulipas brancas floresce e aparece
    "Quer namorar comigo?" com letras ondulando e corações pulsando.
 
+**Música:** uma valsinha aconchegante **original**, composta para este projeto
+(harpa, arpejo, baixo e chocalho, no clima dos jogos de fazendinha), gerada
+inteiramente por código — sem arquivos de áudio e sem direitos autorais de
+terceiros. Ela começa no primeiro toque/clique (os navegadores bloqueiam som
+antes disso) e pode ser ligada/desligada na notinha musical do canto.
+
+**Celular:** com o celular em pé a tela vira retrato (600 × 1000) e o layout
+inteiro se reorganiza; deitado, fica paisagem (1000 × 750). Girar o aparelho no
+meio da animação continua a cena de onde estava.
+
 ## Rodar no computador
 
 ```bash
@@ -21,13 +31,16 @@ pip install -r requirements.txt
 python main.py
 ```
 
-| Tecla / ação                | O que faz                               |
-|-----------------------------|-----------------------------------------|
-| Clique na carta / ESPAÇO    | Abre a carta                            |
-| ESPAÇO ou clique (digitando)| Mostra a mensagem inteira de uma vez    |
-| Clique em "aceitar" / ENTER | Aceita o pedido e abre a cena final     |
-| R                           | Reinicia a animação                     |
-| ESC                         | Sai (só no computador)                  |
+| Tecla / ação                        | O que faz                               |
+|-------------------------------------|-----------------------------------------|
+| Toque/clique na carta / ESPAÇO      | Abre a carta                            |
+| ESPAÇO ou toque (digitando)         | Mostra a mensagem inteira de uma vez    |
+| Toque/clique em "aceitar" / ENTER   | Aceita o pedido e abre a cena final     |
+| Notinha musical no canto / M        | Liga e desliga a música                 |
+| R                                   | Reinicia a animação                     |
+| ESC                                 | Sai (só no computador)                  |
+
+Para testar o layout de celular no computador: `python main.py --retrato --toque`.
 
 ## Publicar como site (GitHub Pages)
 
@@ -75,5 +88,6 @@ requirements.txt                     # pygame, para rodar no computador
 .github/workflows/publicar-site.yml  # gera a versão web e publica no GitHub Pages
 ```
 
-Sem imagens nem fontes externas: tudo é desenhado por código, só com a
-biblioteca padrão do Python (`asyncio`, `math`, `random`, `sys`) e o pygame.
+Sem imagens, fontes ou áudios externos: tudo é desenhado e tocado por código,
+só com a biblioteca padrão do Python (`array`, `asyncio`, `io`, `math`,
+`random`, `struct`, `sys`, `time`) e o pygame.

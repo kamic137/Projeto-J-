@@ -14,14 +14,24 @@
 #      (o GitHub Actions do repositorio gera e publica o site sozinho)
 #
 #  Controles:
-#      Clique na carta / ESPACO ........ abre a carta
-#      ESPACO ou clique (digitando) .... mostra a mensagem inteira de uma vez
-#      Clique em "aceitar" / ENTER ..... aceita o pedido
+#      Clique/toque na carta / ESPACO .. abre a carta
+#      ESPACO ou toque (digitando) ..... mostra a mensagem inteira de uma vez
+#      Clique/toque em "aceitar" / ENTER aceita o pedido
+#      Nota musical no canto / M ....... liga e desliga a musica
 #      R ............................... reinicia a animacao
 #      ESC ............................. sai (no computador)
 #
+#  Celular: com o celular em pe a tela vira retrato (600 x 1000) e todo o
+#  layout se reorganiza; deitado, fica paisagem (1000 x 750). Girar o
+#  aparelho no meio da animacao mantem a cena onde estava.
+#
+#  Musica: uma melodia ORIGINAL composta para este projeto (harpa, arpejo,
+#  baixo e chocalho, clima aconchegante de jogo de fazendinha), sintetizada
+#  por codigo - sem arquivos de audio e sem direitos autorais de terceiros.
+#  Ela comeca no primeiro toque/clique (navegadores bloqueiam som antes disso).
+#
 #  Como funciona a "pixel art tipografica":
-#      A tela e uma grade logica de 100 x 75 celulas (10 x 10 px cada uma).
+#      A tela e uma grade logica de celulas de 10 x 10 px (100 x 75 deitado).
 #      Cada celula SEMPRE mostra um caractere da frase "eu te amo " em loop.
 #      Tudo (fundo, envelope, selo, bilhete, botao, buque, particulas) e
 #      desenhado numa superficie minuscula de 100 x 75 "pixels" que guarda so
@@ -31,14 +41,19 @@
 #      Os textos "aceitar" e "Quer namorar comigo?" usam uma fonte em pixel art
 #      em que cada "pixel" tambem e uma letra de "eu te amo".
 #
-#  Bibliotecas: so a biblioteca padrao (asyncio, math, random, sys) + pygame.
-#  O asyncio e o que permite rodar o mesmo arquivo no navegador (pygbag).
+#  Bibliotecas: so a biblioteca padrao (array, asyncio, io, math, random,
+#  struct, sys, time) + pygame. O asyncio e o que permite rodar o mesmo
+#  arquivo no navegador (pygbag); array/io/struct montam a musica na memoria.
 # =============================================================================
 
+import array
 import asyncio
+import io
 import math
 import random
+import struct
 import sys
+import time
 
 import pygame
 
@@ -46,9 +61,7 @@ import pygame
 # =============================================================================
 # CONFIGURACOES GERAIS
 # =============================================================================
-LARGURA, ALTURA = 1000, 750
-COLUNAS, LINHAS = 100, 75
-CELULA = LARGURA // COLUNAS            # 10 px por celula
+CELULA = 10                            # 10 x 10 px por celula da grade
 FPS = 60
 NO_NAVEGADOR = sys.platform == "emscripten"   # True quando roda via pygbag
 
@@ -72,24 +85,64 @@ MENSAGEM = (
     "todas elas com voce meu bem. Para sempre seu Darling"
 )
 INSTRUCAO = "Clique na carta ou pressione ESPACO para abrir"
+INSTRUCAO_TOQUE = "Toque na carta para abrir"
 DICA_REINICIAR = "Pressione R para reiniciar"
 TEXTO_BOTAO = "aceitar"
 PERGUNTA = "Quer namorar comigo?"
-PERGUNTA_LINHAS = ("Quer namorar", "comigo?")   # a mesma frase, em duas linhas
 
-# --- Geometria (em celulas da grade) ----------------------------------------
-ENV_CX, ENV_CY = 49.5, 40.0            # centro do envelope
+# --- Geometria fixa (em celulas da grade) -------------------------------------
 ENV_L, ENV_A = 47, 30                  # largura / altura do envelope
 BILHETE_DENTRO_L, BILHETE_DENTRO_A = 37, 24   # bilhete guardado no envelope
-NOTA_FINAL = (8, 3, 83, 66)            # bilhete aberto: x, y, largura, altura
 BORDA_BILHETE = 4                      # espessura da moldura do bilhete (celulas)
-AREA_MENSAGEM = pygame.Rect(150, 100, 690, 438)   # onde a mensagem e escrita (px)
-BOTAO = (57, 55, 28, 9)                # botao "aceitar": x, y, largura, altura
-CARTAO_GUARDADO = (15, 52, 25, 19)     # bilhete encolhido: centro_x, y, larg, alt
-BUQUE_BASE = (55, 79)                  # ponto de apoio do buque (base dos caules)
-# coracoes pulsantes ao redor da pergunta: (coluna, linha, fase da batida)
-CORACOES_PERGUNTA = [(9, 5, 0.0), (91, 5, 0.5), (24, 14, 0.25),
-                     (76, 14, 0.75), (4, 15, 0.6), (96, 15, 0.1)]
+
+# --- Layouts: paisagem (computador / celular deitado) e retrato (em pe) -------
+# Posicoes em celulas; AREA_MENSAGEM em pixels. CARTAO_GUARDADO = para onde o
+# bilhete encolhe na cena final (centro_x, y, largura, altura).
+LAYOUTS = {
+    False: {
+        "LARGURA": 1000, "ALTURA": 750,
+        "ENV_CX": 49.5, "ENV_CY": 40.0,
+        "NOTA_FINAL": (8, 3, 83, 66),
+        "AREA_MENSAGEM": (150, 100, 690, 438),
+        "BOTAO": (57, 55, 28, 9),
+        "CARTAO_GUARDADO": (15, 52, 25, 19),
+        "BUQUE_BASE": (55, 79),
+        "ICONE_SOM": (93, 67),
+        "PERGUNTA_LINHAS": ("Quer namorar", "comigo?"),
+        "PERGUNTA_Y": 14, "LINHA_FIM_PERGUNTA": 19,
+        # coracoes pulsantes ao redor da pergunta: (coluna, linha, fase)
+        "CORACOES_PERGUNTA": [(9, 5, 0.0), (91, 5, 0.5), (24, 14, 0.25),
+                              (76, 14, 0.75), (4, 15, 0.6), (96, 15, 0.1)],
+    },
+    True: {
+        "LARGURA": 600, "ALTURA": 1000,
+        "ENV_CX": 29.5, "ENV_CY": 45.0,
+        "NOTA_FINAL": (2, 3, 55, 90),
+        "AREA_MENSAGEM": (86, 98, 418, 668),
+        "BOTAO": (24, 78, 28, 9),
+        "CARTAO_GUARDADO": (29, 112, 25, 19),      # desliza para fora da tela
+        "BUQUE_BASE": (29, 101),
+        "ICONE_SOM": (53, 93),
+        "PERGUNTA_LINHAS": ("Quer", "namorar", "comigo?"),
+        "PERGUNTA_Y": 20, "LINHA_FIM_PERGUNTA": 28,
+        "CORACOES_PERGUNTA": [(10, 6, 0.0), (49, 6, 0.5), (4, 24, 0.25),
+                              (55, 24, 0.75), (16, 35, 0.6), (43, 35, 0.1)],
+    },
+}
+
+
+def configurar_layout(retrato):
+    """Troca todas as medidas que dependem da orientacao da tela (as funcoes
+    leem estes valores globais na hora de desenhar)."""
+    g = globals()
+    g.update(LAYOUTS[retrato])
+    g["RETRATO"] = retrato
+    g["AREA_MENSAGEM"] = pygame.Rect(LAYOUTS[retrato]["AREA_MENSAGEM"])
+    g["COLUNAS"] = g["LARGURA"] // CELULA
+    g["LINHAS"] = g["ALTURA"] // CELULA
+
+
+configurar_layout(False)               # padrao: paisagem
 
 # --- Tempos das transicoes (segundos) ---------------------------------------
 DUR_ABRIR = 1.3        # aba do envelope girando
@@ -252,13 +305,13 @@ def carregar_fonte(tamanho, negrito=True):
     fonte = _cache_fontes.get(chave)
     if fonte is None:
         fonte = None
-        if not NO_NAVEGADOR:
+        if not NO_NAVEGADOR and "--fonte-padrao" not in sys.argv:
             try:
                 fonte = pygame.font.SysFont(FONTES_MONO, tamanho, bold=negrito)
             except Exception:
                 fonte = None
-        if fonte is None:
-            fonte = pygame.font.Font(None, int(tamanho * 1.2))
+        if fonte is None:   # a fonte embutida desenha ~1/3 menor que o tamanho pedido
+            fonte = pygame.font.Font(None, int(round(tamanho * 1.5)))
         _cache_fontes[chave] = fonte
     return fonte
 
@@ -637,10 +690,12 @@ class GradeTipografica:
         self.fonte = fonte_para_celula(CELULA, TAMANHO_FONTE_GRADE)
         self.tinta = pygame.Surface((COLUNAS, LINHAS)).convert()
         self.papel = pygame.Surface((COLUNAS, LINHAS)).convert()
-        self._tinta_grande = pygame.Surface((LARGURA, ALTURA)).convert()
+        self._tinta_grande = None          # so usada se nao der para ampliar direto
         self._papel_grande = pygame.Surface((LARGURA, ALTURA)).convert()
         self.mascara, self.mascara_inversa = self._criar_mascaras()
         self.usa_papel = False
+        self.area_papel = None             # (x, y, w, h) em celulas: o miolo do bilhete
+        self._direto = None                # ampliar a grade direto na tela?
 
     @staticmethod
     def caractere(coluna, linha):
@@ -668,43 +723,74 @@ class GradeTipografica:
     def limpar(self):
         self.papel.fill((0, 0, 0))
         self.usa_papel = False
+        self.area_papel = None
 
     def compor(self, tela):
         """tela = tinta x letras + papel x (espacos entre as letras)."""
-        pygame.transform.scale(self.tinta, (LARGURA, ALTURA), self._tinta_grande)
-        self._tinta_grande.blit(self.mascara, (0, 0), special_flags=pygame.BLEND_RGB_MULT)
-        tela.blit(self._tinta_grande, (0, 0))
-        if self.usa_papel:
-            pygame.transform.scale(self.papel, (LARGURA, ALTURA), self._papel_grande)
-            self._papel_grande.blit(self.mascara_inversa, (0, 0),
-                                    special_flags=pygame.BLEND_RGB_MULT)
-            tela.blit(self._papel_grande, (0, 0), special_flags=pygame.BLEND_RGB_ADD)
+        # 1) letras: amplia a grade de cores direto na tela (sem copia extra)
+        #    e multiplica pela mascara de letras
+        if self._direto is not False:
+            try:
+                pygame.transform.scale(self.tinta, (LARGURA, ALTURA), tela)
+                self._direto = True
+            except (ValueError, pygame.error):
+                self._direto = False
+                self._tinta_grande = pygame.Surface((LARGURA, ALTURA)).convert()
+        if not self._direto:
+            pygame.transform.scale(self.tinta, (LARGURA, ALTURA), self._tinta_grande)
+            tela.blit(self._tinta_grande, (0, 0))
+        tela.blit(self.mascara, (0, 0), special_flags=pygame.BLEND_RGB_MULT)
+
+        # 2) papel claro entre as letras - so na area do bilhete, nao na tela toda
+        if not self.usa_papel or self.area_papel is None:
+            return
+        area = pygame.Rect(self.area_papel).clip(pygame.Rect(0, 0, COLUNAS, LINHAS))
+        if area.width <= 0 or area.height <= 0:
+            return
+        r = pygame.Rect(area.x * CELULA, area.y * CELULA,
+                        area.width * CELULA, area.height * CELULA)
+        destino = self._papel_grande.subsurface(r)
+        pygame.transform.scale(self.papel.subsurface(area), r.size, destino)
+        destino.blit(self.mascara_inversa, (0, 0), r, special_flags=pygame.BLEND_RGB_MULT)
+        tela.blit(destino, r.topleft, special_flags=pygame.BLEND_RGB_ADD)
 
 
 # =============================================================================
 # FUNDO: "eu te amo" em vinho / azul-noite com ondulacao de brilho
 # =============================================================================
 class Fundo:
+    """Fundo animado. Todas as ondas se repetem a cada PERIODO segundos, entao
+    cada quadro e desenhado uma unica vez e guardado: depois do primeiro ciclo
+    o fundo custa so uma copia por quadro (essencial para celulares)."""
+
+    PERIODO = 10.0
+    QUADROS = 200                      # 20 quadros de fundo por segundo
+    W = 2.0 * math.pi / PERIODO        # frequencia base do ciclo
+
     def __init__(self):
         self.camada = pygame.Surface((COLUNAS, LINHAS)).convert()
+        self.render = pygame.Surface((COLUNAS, LINHAS)).convert()
         self.vinheta = self._criar_vinheta()
         self.brilho_central = criar_brilho_radial(COLUNAS, LINHAS, (34, 8, 24), 1.6)
         self.foco_inverso = self._criar_foco_inverso()
         self.estrelas = [(random.randrange(COLUNAS), random.randrange(LINHAS),
-                          random.uniform(0, 2 * math.pi), random.uniform(0.5, 1.5))
-                         for _ in range(90)]
+                          random.uniform(0, 2 * math.pi), random.choice((1, 2)))
+                         for _ in range(int(COLUNAS * LINHAS / 83))]
+        self._quadros = {}
+        self._focos = {}
 
     @staticmethod
     def _criar_vinheta():
         surf = pygame.Surface((COLUNAS, LINHAS)).convert()
+        inicio_faixa = LINHAS - 9
         for y in range(LINHAS):
             for x in range(COLUNAS):
                 dx = (x + 0.5 - COLUNAS / 2) / (COLUNAS / 2)
                 dy = (y + 0.5 - LINHAS / 2) / (LINHAS / 2)
                 d = math.sqrt(dx * dx + dy * dy) / math.sqrt(2)
                 f = 1.0 - 0.55 * d ** 1.8
-                if y > 66:                       # faixa inferior mais escura
-                    f *= lerp(1.0, 0.62, (y - 66) / 8.0)
+                if y > inicio_faixa:             # faixa inferior mais escura
+                    f *= lerp(1.0, 0.62, (y - inicio_faixa) / 8.0)
                 v = int(255 * limitar(f, 0.3, 1.0))
                 surf.set_at((x, y), (v, v, v))
         return surf
@@ -714,61 +800,78 @@ class Fundo:
         """Quanto escurecer o fundo atras da pergunta (faixa de cima) e atras
         do buque (elipse), guardado invertido: 0 = nao escurece."""
         surf = pygame.Surface((COLUNAS, LINHAS)).convert()
-        bx, _ = BUQUE_BASE
+        bx, by = BUQUE_BASE
+        fim = LINHA_FIM_PERGUNTA
         for y in range(LINHAS):
-            f_faixa = 0.5 if y <= 19 else lerp(0.5, 1.0, limitar((y - 19) / 6.0))
+            f_faixa = 0.5 if y <= fim else lerp(0.5, 1.0, limitar((y - fim) / 6.0))
             for x in range(COLUNAS):
-                d = math.sqrt(((x - bx) / 32.0) ** 2 + ((y - 46) / 32.0) ** 2)
+                d = math.sqrt(((x - bx) / 32.0) ** 2 + ((y - (by - 33)) / 32.0) ** 2)
                 f_buque = lerp(0.55, 1.0, limitar((d - 0.6) / 0.4))
                 v = 255 - int(255 * min(f_faixa, f_buque))
                 surf.set_at((x, y), (v, v, v))
         return surf
 
     def escurecer_foco(self, tinta, forca):
-        """Escurece o fundo atras da pergunta e do buque (forca 0..1)."""
-        if forca <= 0.01:
+        """Escurece o fundo atras da pergunta e do buque (forca 0..1).
+        Os 16 niveis de forca sao calculados uma vez e reaproveitados."""
+        nivel = int(round(limitar(forca) * 16))
+        if nivel == 0:
             return
-        k = int(255 * limitar(forca))
-        escuro = self.foco_inverso.copy()
-        escuro.fill((k, k, k), special_flags=pygame.BLEND_RGB_MULT)
-        fator = pygame.Surface((COLUNAS, LINHAS)).convert()
-        fator.fill((255, 255, 255))
-        fator.blit(escuro, (0, 0), special_flags=pygame.BLEND_RGB_SUB)
+        fator = self._focos.get(nivel)
+        if fator is None:
+            k = int(255 * nivel / 16)
+            escuro = self.foco_inverso.copy()
+            escuro.fill((k, k, k), special_flags=pygame.BLEND_RGB_MULT)
+            fator = pygame.Surface((COLUNAS, LINHAS)).convert()
+            fator.fill((255, 255, 255))
+            fator.blit(escuro, (0, 0), special_flags=pygame.BLEND_RGB_SUB)
+            self._focos[nivel] = fator
         tinta.blit(fator, (0, 0), special_flags=pygame.BLEND_RGB_MULT)
 
-    def desenhar(self, tinta, t):
+    def _renderizar(self, alvo, t):
+        """Desenha um quadro do fundo no instante t (0..PERIODO)."""
+        w = self.W
         # 1) gradiente vertical (noite em cima, vinho embaixo) + onda lenta
         for l in range(LINHAS):
             base = misturar(FUNDO_TOPO, FUNDO_BASE, l / (LINHAS - 1))
-            onda = 0.5 + 0.5 * math.sin(l * 0.18 - t * 0.8)
+            onda = 0.5 + 0.5 * math.sin(l * 0.18 - t * w)
             cor = (base[0] + int(14 * onda), base[1] + int(3 * onda), base[2] + int(10 * onda))
-            pygame.draw.line(tinta, cor, (0, l), (COLUNAS - 1, l))
+            pygame.draw.line(alvo, cor, (0, l), (COLUNAS - 1, l))
 
         # 2) duas ondas diagonais que se cruzam (interferencia = ondulacao)
         camada = self.camada
         camada.fill((0, 0, 0))
         for k in range(COLUNAS + LINHAS):            # diagonais com col + lin = k
-            v = 0.5 + 0.5 * math.sin(k * 0.23 - t * 1.7)
+            v = 0.5 + 0.5 * math.sin(k * 0.23 - t * 3 * w)
             pygame.draw.line(camada, (int(30 * v), int(6 * v), int(20 * v)),
                              (k, 0), (k - LINHAS + 1, LINHAS - 1))
-        tinta.blit(camada, (0, 0), special_flags=pygame.BLEND_RGB_ADD)
+        alvo.blit(camada, (0, 0), special_flags=pygame.BLEND_RGB_ADD)
         camada.fill((0, 0, 0))
         for k in range(-LINHAS + 1, COLUNAS):        # diagonais com col - lin = k
-            v = 0.5 + 0.5 * math.sin(k * 0.17 + t * 1.2)
+            v = 0.5 + 0.5 * math.sin(k * 0.17 + t * 2 * w)
             pygame.draw.line(camada, (int(20 * v), int(5 * v), int(16 * v)),
                              (k, 0), (k + LINHAS - 1, LINHAS - 1))
-        tinta.blit(camada, (0, 0), special_flags=pygame.BLEND_RGB_ADD)
+        alvo.blit(camada, (0, 0), special_flags=pygame.BLEND_RGB_ADD)
 
         # 3) brilho central + vinheta
-        tinta.blit(self.brilho_central, (0, 0), special_flags=pygame.BLEND_RGB_ADD)
-        tinta.blit(self.vinheta, (0, 0), special_flags=pygame.BLEND_RGB_MULT)
+        alvo.blit(self.brilho_central, (0, 0), special_flags=pygame.BLEND_RGB_ADD)
+        alvo.blit(self.vinheta, (0, 0), special_flags=pygame.BLEND_RGB_MULT)
 
         # 4) letrinhas que cintilam
-        for x, y, fase, vel in self.estrelas:
-            i = math.sin(fase + t * vel)
+        for x, y, fase, voltas in self.estrelas:
+            i = math.sin(fase + t * voltas * w)
             if i > 0.6:
                 i = ((i - 0.6) / 0.4) ** 2
-                tinta.set_at((x, y), misturar(tinta.get_at((x, y)), (255, 172, 206), i))
+                alvo.set_at((x, y), misturar(alvo.get_at((x, y)), (255, 172, 206), i))
+
+    def desenhar(self, tinta, t):
+        indice = int((t % self.PERIODO) / self.PERIODO * self.QUADROS) % self.QUADROS
+        quadro = self._quadros.get(indice)
+        if quadro is None:
+            self._renderizar(self.render, indice * self.PERIODO / self.QUADROS)
+            quadro = self.render.copy()
+            self._quadros[indice] = quadro
+        tinta.blit(quadro, (0, 0))
 
 
 # =============================================================================
@@ -847,7 +950,7 @@ class Faisca:
 def visibilidade_chuva_pedido(x, y):
     """Na cena final a chuva de coracoes some atras da pergunta e do buque."""
     longe_do_buque = limitar((abs(x - BUQUE_BASE[0]) - 24.0) / 6.0)
-    abaixo_da_pergunta = limitar((y - 20.0) / 6.0)
+    abaixo_da_pergunta = limitar((y - LINHA_FIM_PERGUNTA - 1.0) / 6.0)
     return longe_do_buque * abaixo_da_pergunta
 
 
@@ -880,7 +983,9 @@ class SistemaParticulas:
         tam = {0.5: (0, 1), 0.75: (1, 2), 1.0: (2, 3)}[prof][random.random() < 0.5]
         cor = escurecer(random.choice(PALETA_CORACOES), prof)
         if so_nas_laterais:          # deixa o centro livre para o buque
-            x = random.choice((random.uniform(-2, 26), random.uniform(84, COLUNAS + 2)))
+            bx = BUQUE_BASE[0]
+            x = random.choice((random.uniform(-2, max(-1, bx - 29)),
+                               random.uniform(min(COLUNAS + 1, bx + 29), COLUNAS + 2)))
         else:
             x = random.uniform(-2, COLUNAS + 2)
         return Coracao(x, LINHAS + 6,
@@ -1046,8 +1151,8 @@ def desenhar_envelope(tinta, cx, cy, largura, altura, abertura, brilho, selo, t,
             f(misturar(SELO_CORPO, SELO_PULSO, pulso)), f(SELO_BORDA), f(SELO_BRILHO))
 
 
-def posicao_selo(cx=ENV_CX, cy=ENV_CY):
-    x0, y0, w, h, cxi = caixa_envelope(cx, cy, ENV_L, ENV_A)
+def posicao_selo():
+    x0, y0, w, h, cxi = caixa_envelope(ENV_CX, ENV_CY, ENV_L, ENV_A)
     return cxi, int(round(y0 + (h - 1) * 0.62)) - 1
 
 
@@ -1099,6 +1204,7 @@ def desenhar_bilhete(tinta, papel, centro_x, y, largura, altura, limpeza, t):
             pygame.draw.line(tinta, cor, (ix + 2, ly), (ix + 2 + comp, ly))
             ly += 3
             n += 1
+    return (ix, iy, iw, ih)
 
 
 def desenhar_botao(tinta, papel, aparicao, foco, t):
@@ -1374,6 +1480,308 @@ class MensagemDatilografada:
 
 
 # =============================================================================
+# MUSICA ORIGINAL (composta para este projeto e sintetizada por codigo)
+# =============================================================================
+# Valsinha aconchegante em Sol maior, 96 BPM, 16 compassos em loop:
+# harpa (melodia), arpejo, baixo e chocalho. Nada de arquivos de audio: cada
+# nota e calculada aqui (tabela de onda + envelope), aos poucos, para a
+# animacao nao travar enquanto a musica e preparada.
+TAXA_AUDIO = 22050
+BPM = 96
+COLCHEIA = 60.0 / BPM / 2.0
+AMOSTRAS_COLCHEIA = int(round(COLCHEIA * TAXA_AUDIO))
+
+# Melodia: (nota MIDI ou None = pausa, duracao em colcheias); 8 colcheias/compasso
+MELODIA = [
+    (71, 2), (74, 2), (79, 3), (78, 1),   (76, 2), (74, 2), (69, 4),
+    (71, 2), (76, 2), (79, 2), (78, 2),   (76, 3), (74, 1), (72, 4),
+    (71, 2), (74, 2), (79, 2), (83, 2),   (81, 3), (79, 1), (76, 4),
+    (72, 2), (76, 2), (81, 2), (79, 2),   (78, 3), (76, 1), (74, 4),
+    (76, 2), (79, 2), (84, 3), (83, 1),   (81, 4), (78, 2), (74, 2),
+    (78, 2), (83, 2), (81, 2), (78, 2),   (79, 6), (76, 2),
+    (84, 2), (83, 2), (81, 2), (76, 2),   (78, 2), (81, 2), (86, 2), (84, 2),
+    (83, 3), (81, 1), (79, 2), (74, 2),   (79, 4), (None, 2), (74, 2),
+]
+# Um acorde por compasso: (raiz do arpejo, menor?, raiz do baixo)
+ACORDES = {"G": (55, False, 43), "D": (50, False, 38), "Em": (52, True, 40),
+           "C": (48, False, 36), "Am": (45, True, 45), "Bm": (47, True, 47)}
+HARMONIA = ["G", "D", "Em", "C", "G", "Em", "Am", "D",
+            "C", "D", "Bm", "Em", "Am", "D", "G", "G"]
+ARPEJO_MAIOR = (0, 7, 12, 16, 19, 16, 12, 7)
+ARPEJO_MENOR = (0, 7, 12, 15, 19, 15, 12, 7)
+CHOCALHO = (0, 0, 1.0, 0, 0, 0, 1.0, 0.5)          # batidas 2 e 4 + um "tsc" leve
+
+# Timbres: harmonicos do ataque (brilho) e do som ja assentado (corpo)
+INSTRUMENTOS = {
+    "harpa": {"brilho": (1.0, 0.5, 0.32, 0.18, 0.08), "corpo": (1.0, 0.22, 0.06),
+              "t_brilho": 0.07, "decai": 0.5, "dur": 1.1, "vol": 0.27},
+    "arpejo": {"brilho": (1.0, 0.3, 0.2), "corpo": (1.0, 0.1, 0.12),
+               "t_brilho": 0.04, "decai": 0.2, "dur": COLCHEIA, "vol": 0.11},
+    "baixo": {"brilho": (1.0, 0.45, 0.15), "corpo": (1.0, 0.25),
+              "t_brilho": 0.05, "decai": 0.65, "dur": 1.0, "vol": 0.25},
+}
+
+
+def quinta_do_baixo(raiz):
+    return raiz + 7 if raiz + 7 <= 50 else raiz - 5
+
+
+def notas_da_musica():
+    """Todas as (instrumento, nota) da musica, na ordem em que aparecem."""
+    vistas, ordem = set(), []
+
+    def add(chave):
+        if chave not in vistas:
+            vistas.add(chave)
+            ordem.append(chave)
+
+    tempo, i = 0, 0
+    for compasso, nome in enumerate(HARMONIA):
+        raiz, menor, baixo = ACORDES[nome]
+        while i < len(MELODIA) and tempo < (compasso + 1) * 8:
+            if MELODIA[i][0] is not None:
+                add(("harpa", MELODIA[i][0]))
+            tempo += MELODIA[i][1]
+            i += 1
+        add(("baixo", baixo))
+        add(("baixo", quinta_do_baixo(baixo)))
+        for iv in (ARPEJO_MENOR if menor else ARPEJO_MAIOR):
+            add(("arpejo", raiz + iv))
+    return ordem
+
+
+def suavizar_pontas(buf, ataque, soltura):
+    """Rampa no comeco e no fim da nota (evita estalos)."""
+    n = len(buf)
+    for j in range(min(ataque, n)):
+        buf[j] = int(buf[j] * j / ataque)
+    for j in range(max(0, n - soltura), n):
+        buf[j] = int(buf[j] * (n - j) / soltura)
+
+
+def criar_som(dados, indice):
+    """Embrulha amostras 16 bits mono num arquivo WAV: o pygame converte
+    sozinho para o formato de audio do aparelho (PC, Android, iPhone)."""
+    cabecalho = struct.pack("<4sI4s4sIHHIIHH4sI", b"RIFF", 36 + len(dados), b"WAVE",
+                            b"fmt ", 16, 1, 1, TAXA_AUDIO, TAXA_AUDIO * 2, 2, 16,
+                            b"data", len(dados))
+    if not NO_NAVEGADOR:
+        return pygame.mixer.Sound(io.BytesIO(cabecalho + dados))
+    # o pygame do navegador nao le arquivo em memoria: grava no disco virtual
+    # da pagina, carrega e apaga
+    import os
+    caminho = "/tmp/carta_musica_%d.wav" % indice
+    with open(caminho, "wb") as arquivo:
+        arquivo.write(cabecalho)
+        arquivo.write(dados)
+    som = pygame.mixer.Sound(caminho)
+    os.remove(caminho)
+    return som
+
+
+class Musica:
+    VOLUME = 0.7
+    BLOCO = 2500                 # amostras calculadas por fatia de trabalho
+
+    def __init__(self):
+        self.ok = pygame.mixer.get_init() is not None
+        self.nucleos = {}
+        self.sons = None
+        self.canais = []
+        self.quer_tocar = False
+        self.tocando = False
+        self.mudo = False
+        self.volume = 0.0
+        self.inicio_ms = 0
+        self._tabelas = {}
+        self._trabalho = self._preparar_tudo() if self.ok else None
+
+    # ------------------------------------------------------------ sintese
+    @staticmethod
+    def _tabela(harmonicos, n=1024):
+        tab = [sum(a * math.sin(2.0 * math.pi * (h + 1) * i / n)
+                   for h, a in enumerate(harmonicos)) for i in range(n)]
+        pico = max(abs(v) for v in tab)
+        return [v / pico for v in tab]
+
+    def _nucleo(self, nome, midi):
+        """Calcula uma nota aos poucos (gerador: pausa a cada BLOCO amostras).
+        O timbre vai do 'brilho' do ataque ao 'corpo' mais macio, como uma
+        corda dedilhada."""
+        inst = INSTRUMENTOS[nome]
+        if nome not in self._tabelas:
+            self._tabelas[nome] = (self._tabela(inst["brilho"]), self._tabela(inst["corpo"]))
+            yield
+        tb, tc = self._tabelas[nome]
+        n = int(inst["dur"] * TAXA_AUDIO)
+        passo = 440.0 * 2.0 ** ((midi - 69) / 12.0) * 1024.0 / TAXA_AUDIO
+        env = inst["vol"] * 32767.0
+        dec = math.exp(-1.0 / (inst["decai"] * TAXA_AUDIO))
+        dec_b = math.exp(-1.0 / (inst["t_brilho"] * TAXA_AUDIO))
+        buf = array.array("h", bytes(2 * n))
+        fase, b = 0.0, 1.0
+        for inicio in range(0, n, self.BLOCO):
+            for j in range(inicio, min(n, inicio + self.BLOCO)):
+                k = int(fase) & 1023
+                c = tc[k]
+                buf[j] = int((c + (tb[k] - c) * b) * env)
+                fase += passo
+                env *= dec
+                b *= dec_b
+            yield
+        suavizar_pontas(buf, int(0.004 * TAXA_AUDIO), int(0.04 * TAXA_AUDIO))
+        self.nucleos[(nome, midi)] = buf
+
+    @staticmethod
+    def _chocalho(volume):
+        """Ruido agudo bem curtinho, como um shaker."""
+        n = int(0.06 * TAXA_AUDIO)
+        buf = array.array("h", bytes(2 * n))
+        env = volume * 32767.0
+        dec = math.exp(-1.0 / (0.014 * TAXA_AUDIO))
+        anterior = 0.0
+        for j in range(n):
+            x = random.uniform(-1.0, 1.0)
+            buf[j] = int((x - anterior) * 0.5 * env)
+            anterior = x
+            env *= dec
+        suavizar_pontas(buf, int(0.002 * TAXA_AUDIO), int(0.01 * TAXA_AUDIO))
+        return buf
+
+    # ------------------------------------------------------------ montagem
+    @staticmethod
+    def _segmento(nucleo, passos):
+        """`passos` colcheias de audio: a nota cortada (com fade) ou completada
+        com silencio. Tudo em bytes, que o Python junta em velocidade de C."""
+        n = passos * AMOSTRAS_COLCHEIA
+        if nucleo is None:
+            return bytes(2 * n)
+        if len(nucleo) <= n:
+            return nucleo.tobytes() + bytes(2 * (n - len(nucleo)))
+        corte = nucleo[:n]
+        f = min(int(0.012 * TAXA_AUDIO), n)
+        for j in range(n - f, n):
+            corte[j] = int(corte[j] * (n - j) / f)
+        return corte.tobytes()
+
+    def _vozes(self):
+        """Gera os bytes de cada voz para a musica inteira (16 compassos)."""
+        nuc = self.nucleos
+        # melodia em 2 canais alternados: cada nota continua soando ate o fim
+        # da nota seguinte (como uma harpa de verdade), sem perder o tempo
+        segs = []
+        for i, (nota, dur) in enumerate(MELODIA):
+            prox = MELODIA[(i + 1) % len(MELODIA)][1]
+            segs.append(self._segmento(nuc[("harpa", nota)] if nota else None, dur + prox))
+        yield b"".join(segs[0::2])
+        ultimo, corte = segs[-1], MELODIA[-1][1] * AMOSTRAS_COLCHEIA * 2
+        yield ultimo[corte:] + b"".join(segs[1:-1:2]) + ultimo[:corte]
+
+        partes = []
+        for nome in HARMONIA:
+            raiz, menor, _ = ACORDES[nome]
+            for iv in (ARPEJO_MENOR if menor else ARPEJO_MAIOR):
+                partes.append(self._segmento(nuc[("arpejo", raiz + iv)], 1))
+        yield b"".join(partes)
+
+        partes = []
+        for nome in HARMONIA:
+            baixo = ACORDES[nome][2]
+            partes.append(self._segmento(nuc[("baixo", baixo)], 4))
+            partes.append(self._segmento(nuc[("baixo", quinta_do_baixo(baixo))], 4))
+        yield b"".join(partes)
+
+        forte, fraco = self._chocalho(0.07), self._chocalho(0.035)
+        batidas = {0: None, 1.0: forte, 0.5: fraco}
+        compasso = b"".join(self._segmento(batidas[v], 1) for v in CHOCALHO)
+        yield compasso * len(HARMONIA)
+
+    def _preparar_tudo(self):
+        for nome, midi in notas_da_musica():
+            yield from self._nucleo(nome, midi)
+        vozes = []
+        for dados in self._vozes():
+            vozes.append(dados)
+            yield
+        sons = []
+        for indice, dados in enumerate(vozes):
+            sons.append(criar_som(dados, indice))
+            yield
+        self.sons = sons
+        self.nucleos = {}                      # nao precisa mais das notas soltas
+
+    def preparar(self, orcamento=0.005):
+        """Avanca a sintese por no maximo `orcamento` segundos neste quadro."""
+        if self._trabalho is None:
+            return
+        fim = time.perf_counter() + orcamento
+        try:
+            while time.perf_counter() < fim:
+                next(self._trabalho)
+        except StopIteration:
+            self._trabalho = None
+        except Exception as erro:              # sem audio no aparelho: segue sem musica
+            print("musica desativada:", repr(erro))
+            self._trabalho = None
+            self.ok = False
+
+    # ------------------------------------------------------------ controle
+    def tocar(self):
+        """Pedido de tocar (vem do primeiro toque/clique do usuario)."""
+        self.quer_tocar = True
+
+    def alternar_mudo(self):
+        self.mudo = not self.mudo
+
+    def atualizar(self, dt):
+        if not self.ok:
+            return
+        if self.quer_tocar and not self.tocando and self.sons is not None:
+            try:
+                pygame.mixer.set_reserved(len(self.sons))
+                self.canais = [pygame.mixer.Channel(i) for i in range(len(self.sons))]
+                for canal, som in zip(self.canais, self.sons):   # todas juntas
+                    canal.set_volume(0.0)
+                    canal.play(som, loops=-1)
+            except pygame.error:
+                self.ok = False
+                return
+            self.tocando = True
+            self.inicio_ms = pygame.time.get_ticks()
+        if self.tocando:
+            alvo = 0.0 if self.mudo else self.VOLUME
+            novo = self.volume + (alvo - self.volume) * limitar(
+                dt * (0.6 if alvo > self.volume else 5.0))   # entra devagar, sai rapido
+            if abs(novo - self.volume) > 0.0005:
+                for canal in self.canais:
+                    canal.set_volume(novo)
+            self.volume = novo
+
+    def batida(self):
+        """Fase (0..1) dentro do tempo atual da musica; 0 = em cima da batida."""
+        if not self.tocando or self.mudo:
+            return None
+        segundos = (pygame.time.get_ticks() - self.inicio_ms) / 1000.0
+        return (segundos / (2.0 * COLCHEIA)) % 1.0
+
+
+MAPA_NOTA_MUSICAL = [
+    "...XX.",
+    "...X.X",
+    "...X..",
+    "...X..",
+    ".XXX..",
+    "XXXX..",
+    ".XX...",
+]
+
+
+def rect_icone_som_px():
+    x, y = ICONE_SOM
+    return pygame.Rect((x - 1) * CELULA, (y - 1) * CELULA, 8 * CELULA, 9 * CELULA)
+
+
+# =============================================================================
 # MAQUINA DE ESTADOS DA ANIMACAO
 # =============================================================================
 class Animacao:
@@ -1383,15 +1791,21 @@ class Animacao:
     MENSAGEM = "exibindo_mensagem"   # Estado 4: maquina de escrever + botao
     PEDIDO = "pedido_de_namoro"      # Estado 6: buque + "Quer namorar comigo?"
 
-    def __init__(self):
+    def __init__(self, musica=None, toque=False):
+        self.musica = musica             # Musica (ou None: sem som)
+        self.toque = toque               # tela de toque (celular/tablet)?
         self.grade = GradeTipografica()
         self.fundo = Fundo()
         self.particulas = SistemaParticulas()
         self.buque = Buque()
         self.luz_base = criar_brilho_radial(60, 40, (130, 64, 96), 1.5)
+        self._luzes = {}
 
-        self.instrucao = TextoContornado(INSTRUCAO, carregar_fonte(19),
-                                         (255, 214, 228), (26, 3, 12))
+        fonte_instr = carregar_fonte(19)
+        self.instrucao_mouse = TextoContornado(INSTRUCAO, fonte_instr,
+                                               (255, 214, 228), (26, 3, 12))
+        self.instrucao_toque = TextoContornado(INSTRUCAO_TOQUE, fonte_instr,
+                                               (255, 214, 228), (26, 3, 12))
         self.dica = TextoContornado(DICA_REINICIAR, carregar_fonte(16),
                                     (255, 200, 218), (26, 3, 12))
         self.mensagem = MensagemDatilografada(MENSAGEM, AREA_MENSAGEM)
@@ -1401,11 +1815,32 @@ class Animacao:
                                     (255, 120, 180), botao.centerx, botao.centery - 21)
         self.pergunta = TextoDePixels(PERGUNTA_LINHAS, 10, TAMANHO_FONTE_GRADE,
                                       PERGUNTA_TOPO, PERGUNTA_BASE, (255, 60, 140),
-                                      LARGURA // 2, 14)
+                                      LARGURA // 2, PERGUNTA_Y)
         self.t = 0.0
         self.mouse = (-1, -1)
         self._cursor_mao = False
+        self._ultimo_clique = (-10000, (-100, -100))
         self.reiniciar()
+
+    # ------------------------------------------------- girar o celular
+    def instantaneo(self):
+        """Onde a animacao esta (para recriar tudo no outro layout)."""
+        m = self.mensagem
+        return {"estado": self.estado, "t_estado": self.t_estado, "t": self.t,
+                "progresso": m.visiveis / max(1, len(m.sequencia)),
+                "terminou": m.terminou, "tempo_pos_fim": m.tempo_pos_fim,
+                "flores": list(self.flores_abertas), "instrucao": self.alfa_instrucao}
+
+    def restaurar(self, f):
+        self.estado, self.t_estado, self.t = f["estado"], f["t_estado"], f["t"]
+        m = self.mensagem
+        if f["terminou"]:
+            m.completar()
+        else:   # a quebra de linha muda com a largura: retoma pela proporcao
+            m.visiveis = int(f["progresso"] * len(m.sequencia))
+        m.tempo_pos_fim = f["tempo_pos_fim"]
+        self.flores_abertas = f["flores"]
+        self.alfa_instrucao = f["instrucao"]
 
     # ---------------------------------------------------------------- estados
     def reiniciar(self):
@@ -1452,20 +1887,53 @@ class Animacao:
         x0, y0, w, h, _ = caixa_envelope(ENV_CX, ENV_CY, ENV_L, ENV_A)
         return pygame.Rect(x0 * CELULA, y0 * CELULA, w * CELULA, h * CELULA).inflate(20, 20)
 
+    def _gesto(self):
+        """Todo toque/clique/tecla: e o momento em que o navegador libera o som."""
+        if self.musica is not None:
+            self.musica.tocar()
+
+    def _toque_no_icone(self, pos):
+        """Nota musical no canto: liga/desliga a musica."""
+        if self.musica is None or not self.musica.ok:
+            return False
+        if not rect_icone_som_px().collidepoint(pos):
+            return False
+        if self.musica.quer_tocar:
+            self.musica.alternar_mudo()
+        return True
+
     def tratar_evento(self, evento):
         if evento.type == pygame.MOUSEMOTION:
             self.mouse = evento.pos
+            if getattr(evento, "touch", False):
+                self.toque = True
         elif evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
-            self.mouse = evento.pos
+            # no celular o mesmo toque chega duas vezes (toque + clique de
+            # compatibilidade do navegador): ignora a repeticao
+            agora = pygame.time.get_ticks()
+            pos = posicao_do_clique(evento)
+            ultimo_t, ultimo_pos = self._ultimo_clique
+            self._ultimo_clique = (agora, pos)
+            if (agora - ultimo_t < 300 and abs(pos[0] - ultimo_pos[0]) < 24
+                    and abs(pos[1] - ultimo_pos[1]) < 24):
+                return
+            self.mouse = pos
+            if getattr(evento, "touch", False):
+                self.toque = True
+            ja_tocava = self.musica is not None and self.musica.quer_tocar
+            self._gesto()
+            if ja_tocava and self._toque_no_icone(pos):
+                return
             if self.estado == self.FECHADA:
-                if self.rect_envelope_px().collidepoint(evento.pos):
+                if self.rect_envelope_px().collidepoint(pos):
                     self.abrir()
             elif self.estado == self.MENSAGEM:
                 if not self.mensagem.terminou:
                     self.mensagem.completar()
-                elif self.botao_ativo() and rect_botao_px().collidepoint(evento.pos):
+                elif self.botao_ativo() and rect_botao_px().collidepoint(pos):
                     self.aceitar()
         elif evento.type == pygame.KEYDOWN:
+            self._gesto()
             if evento.key == pygame.K_SPACE:
                 if self.estado == self.FECHADA:
                     self.abrir()
@@ -1473,13 +1941,19 @@ class Animacao:
                     self.mensagem.completar()
             elif evento.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
                 self.aceitar()
+            elif evento.key == pygame.K_m and self.musica is not None:
+                self.musica.alternar_mudo()
             elif evento.key == pygame.K_r and self.estado != self.FECHADA:
                 self.reiniciar()
 
     def _atualizar_cursor(self):
         """Mãozinha quando o mouse esta sobre algo clicavel."""
         mao = ((self.estado == self.FECHADA and self.rect_envelope_px().collidepoint(self.mouse))
-               or (self.botao_ativo() and rect_botao_px().collidepoint(self.mouse)))
+               or (self.botao_ativo() and rect_botao_px().collidepoint(self.mouse))
+               or (self.musica is not None and self.musica.ok
+                   and rect_icone_som_px().collidepoint(self.mouse)))
+        if self.toque:
+            mao = False                  # no celular nao ha cursor
         if mao != self._cursor_mao:
             self._cursor_mao = mao
             try:
@@ -1593,25 +2067,54 @@ class Animacao:
     # ---------------------------------------------------------------- desenho
     def _desenhar_luz(self, tinta, centro, intensidade):
         """Brilho magico que escapa do envelope aberto."""
-        if intensidade <= 0.01:
+        nivel = int(round(limitar(intensidade) * 24))
+        if nivel == 0:
             return
-        luz = self.luz_base.copy()
-        k = int(255 * limitar(intensidade))
-        luz.fill((k, k, k), special_flags=pygame.BLEND_RGB_MULT)
+        luz = self._luzes.get(nivel)          # 24 niveis prontos, sem copias por quadro
+        if luz is None:
+            luz = self.luz_base.copy()
+            k = int(255 * nivel / 24)
+            luz.fill((k, k, k), special_flags=pygame.BLEND_RGB_MULT)
+            self._luzes[nivel] = luz
         tinta.blit(luz, luz.get_rect(center=centro), special_flags=pygame.BLEND_RGB_ADD)
 
     def _desenhar_coracoes_pergunta(self, tinta):
-        """Coracoezinhos pulsando (tum-tum) ao redor da pergunta."""
+        """Coracoezinhos pulsando (tum-tum) ao redor da pergunta - no ritmo da
+        musica quando ela esta tocando."""
         alfa = limitar((self.t_estado - INICIO_CORACOES) / 0.6)
         if alfa <= 0.01:
             return
-        for cx, cy, fase in CORACOES_PERGUNTA:
-            batida = ((self.t * 1.25 + fase) % 1.0) < 0.16
+        fase_musica = self.musica.batida() if self.musica is not None else None
+        for i, (cx, cy, fase) in enumerate(CORACOES_PERGUNTA):
+            if fase_musica is not None:      # pares na batida, impares no contratempo
+                batida = (fase_musica + (0.5 if i % 2 else 0.0)) % 1.0 < 0.18
+            else:
+                batida = ((self.t * 1.25 + fase) % 1.0) < 0.16
             spr = sprite_coracao(2 if batida else 1,
                                  (255, 76, 128) if batida else (236, 40, 90))
             spr.set_alpha(int(255 * alfa))
             w, h = spr.get_size()
             tinta.blit(spr, (cx - w // 2, cy - h // 2))
+
+    def _desenhar_icone_som(self, tinta):
+        """Notinha musical (tambem feita de "eu te amo") que pisca no ritmo;
+        cinza e riscada quando a musica esta desligada."""
+        if self.musica is None or not self.musica.ok:
+            return
+        x0, y0 = ICONE_SOM
+        fase = self.musica.batida()
+        if self.musica.mudo:
+            cor = (120, 86, 108)
+        elif fase is None:
+            cor = (214, 120, 162)
+        else:
+            cor = misturar((236, 120, 170), (255, 226, 238), max(0.0, 1.0 - fase * 2.5))
+        for l, linha in enumerate(MAPA_NOTA_MUSICAL):
+            for c, ch in enumerate(linha):
+                if ch == "X":
+                    tinta.set_at((x0 + c, y0 + l), cor)
+        if self.musica.mudo:
+            pygame.draw.line(tinta, (236, 60, 96), (x0 - 1, y0 + 7), (x0 + 6, y0 - 1))
 
     def desenhar(self, tela):
         g = self.grade
@@ -1639,7 +2142,7 @@ class Animacao:
                           env["abertura"], env["brilho"], env["selo"], self.t, conteudo)
 
         if bil["frente"]:
-            desenhar_bilhete(tinta, papel, *bil["rect"], bil["limpeza"], self.t)
+            g.area_papel = desenhar_bilhete(tinta, papel, *bil["rect"], bil["limpeza"], self.t)
             g.usa_papel = bil["limpeza"] > 0
 
         aparicao = self.aparicao_botao()
@@ -1652,17 +2155,18 @@ class Animacao:
             self._desenhar_coracoes_pergunta(tinta)
 
         self.particulas.desenhar_frente(tinta)
+        self._desenhar_icone_som(tinta)
         g.compor(tela)
 
         # --- textos por cima da grade ---
         if self.alfa_instrucao > 0.01:
             pisca = 0.35 + 0.65 * (0.5 + 0.5 * math.sin(self.t * 3.0))
-            self.instrucao.desenhar(tela, (LARGURA // 2, ALTURA - 42),
-                                    self.alfa_instrucao * pisca)
+            instrucao = self.instrucao_toque if self.toque else self.instrucao_mouse
+            instrucao.desenhar(tela, (LARGURA // 2, ALTURA - 42), self.alfa_instrucao * pisca)
 
         if self.estado == self.MENSAGEM and self.t_estado >= ATRASO_DIGITACAO:
             self.mensagem.desenhar(tela, self.t)
-            if self.mensagem.terminou:
+            if self.mensagem.terminou and not self.toque:    # no celular nao ha tecla R
                 tf = self.mensagem.tempo_pos_fim
                 pisca = 0.45 + 0.55 * (0.5 + 0.5 * math.sin(self.t * 2.5))
                 self.dica.desenhar(tela, (LARGURA // 2, ALTURA - 22),
@@ -1682,18 +2186,125 @@ class Animacao:
 
 
 # =============================================================================
+# NAVEGADOR / CELULAR
+# =============================================================================
+# Navegadores (principalmente no iPhone) so deixam tocar som depois de um
+# toque do usuario. Este trecho guarda os "AudioContext" criados pela pagina e
+# os acorda a cada toque/clique/tecla.
+JS_LIBERAR_SOM = """
+(function () {
+  if (window.__cartaSom) return;
+  window.__cartaSom = [];
+  var Original = window.AudioContext || window.webkitAudioContext;
+  if (Original) {
+    var Embrulho = function (...args) {
+      var ctx = new Original(...args);
+      window.__cartaSom.push(ctx);
+      return ctx;
+    };
+    Embrulho.prototype = Original.prototype;
+    window.AudioContext = Embrulho;
+    if (window.webkitAudioContext) window.webkitAudioContext = Embrulho;
+  }
+  var acordar = function () {
+    window.__cartaSom.forEach(function (c) { if (c.state !== "running") c.resume(); });
+  };
+  ["pointerdown", "touchend", "mousedown", "keydown"].forEach(function (e) {
+    window.addEventListener(e, acordar, true);
+  });
+  // posicao exata do dedo/mouse em pixels do jogo (o SDL do navegador as vezes
+  // entrega o toque na posicao do toque anterior)
+  window.cartaPonteiro = "";
+  window.addEventListener("pointerdown", function (e) {
+    var c = document.querySelector("canvas");
+    if (!c) return;
+    var r = c.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    window.cartaPonteiro = ((e.clientX - r.left) * c.width / r.width) + "," +
+                           ((e.clientY - r.top) * c.height / r.height);
+  }, true);
+})();
+"""
+
+
+def _janela():
+    import platform                    # no pygbag, 'platform.window' e o window do JS
+    return platform.window
+
+
+def preparar_navegador():
+    if not NO_NAVEGADOR:
+        return
+    try:
+        janela = _janela()
+        janela.eval(JS_LIBERAR_SOM)
+        janela.document.body.style.touchAction = "none"     # sem zoom/rolagem ao tocar
+    except Exception:
+        pass
+
+
+def posicao_do_clique(evento):
+    """Onde o usuario tocou/clicou. No navegador usa a posicao registrada pelo
+    JS no proprio toque (mais confiavel que a do SDL)."""
+    if NO_NAVEGADOR:
+        try:
+            texto = str(_janela().cartaPonteiro)
+            if "," in texto:
+                x, y = texto.split(",")
+                return int(float(x)), int(float(y))
+        except Exception:
+            pass
+    return evento.pos
+
+
+def detectar_retrato():
+    """Celular em pe? (no computador: paisagem, ou force com --retrato)."""
+    if "--retrato" in sys.argv:
+        return True
+    if NO_NAVEGADOR:
+        try:
+            janela = _janela()
+            return float(janela.innerHeight) > float(janela.innerWidth) * 1.05
+        except Exception:
+            return False
+    return False
+
+
+def detectar_toque():
+    """Tela de toque (dedo em vez de mouse)?"""
+    if "--toque" in sys.argv:
+        return True
+    if NO_NAVEGADOR:
+        try:
+            return bool(_janela().matchMedia("(pointer: coarse)").matches)
+        except Exception:
+            return False
+    return False
+
+
+# =============================================================================
 # LOOP PRINCIPAL (async: o mesmo codigo roda no computador e no navegador)
 # =============================================================================
 async def main():
+    preparar_navegador()
+    try:
+        pygame.mixer.pre_init(TAXA_AUDIO, -16, 1, 1024)
+    except Exception:
+        pass
     pygame.init()
+    configurar_layout(detectar_retrato())
     tela = pygame.display.set_mode((LARGURA, ALTURA))
     pygame.display.set_caption("Uma carta para você - eu te amo")
     relogio = pygame.time.Clock()
-    animacao = Animacao()
+    musica = Musica()
+    animacao = Animacao(musica, detectar_toque())
 
+    espera_giro = 0.0
     rodando = True
     while rodando:
-        dt = min(relogio.tick(FPS) / 1000.0, 1.0 / 20.0)   # delta time (limitado)
+        # delta time (limitado: num celular lento a animacao segue no tempo certo,
+        # mas uma travada longa nao faz a cena "pular")
+        dt = min(relogio.tick(FPS) / 1000.0, 1.0 / 10.0)
         for evento in pygame.event.get():
             if evento.type == pygame.QUIT:
                 rodando = False
@@ -1703,9 +2314,24 @@ async def main():
             else:
                 animacao.tratar_evento(evento)
 
+        # o celular girou? refaz o layout e continua a cena de onde estava
+        espera_giro += dt
+        if NO_NAVEGADOR and espera_giro >= 0.5:
+            espera_giro = 0.0
+            retrato = detectar_retrato()
+            if retrato != RETRATO:
+                foto = animacao.instantaneo()
+                configurar_layout(retrato)
+                tela = pygame.display.set_mode((LARGURA, ALTURA))
+                animacao = Animacao(musica, animacao.toque)
+                animacao.restaurar(foto)
+
         animacao.atualizar(dt)
+        musica.atualizar(dt)
         animacao.desenhar(tela)
         pygame.display.flip()
+        # sintetiza a musica aos pouquinhos (mais depressa se ja pediram para tocar)
+        musica.preparar(0.012 if musica.quer_tocar else 0.006)
         await asyncio.sleep(0)       # devolve o controle ao navegador (pygbag)
 
     pygame.quit()
