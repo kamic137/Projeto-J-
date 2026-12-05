@@ -17,18 +17,13 @@
 #      Clique/toque na carta / ESPACO .. abre a carta
 #      ESPACO ou toque (digitando) ..... mostra a mensagem inteira de uma vez
 #      Clique/toque em "aceitar" / ENTER aceita o pedido
-#      Nota musical no canto / M ....... liga e desliga a musica
 #      R ............................... reinicia a animacao
 #      ESC ............................. sai (no computador)
 #
-#  Celular: com o celular em pe a tela vira retrato (600 x 1000) e todo o
-#  layout se reorganiza; deitado, fica paisagem (1000 x 750). Girar o
-#  aparelho no meio da animacao mantem a cena onde estava.
-#
-#  Musica: uma melodia ORIGINAL composta para este projeto (harpa, arpejo,
-#  baixo e chocalho, clima aconchegante de jogo de fazendinha), sintetizada
-#  por codigo - sem arquivos de audio e sem direitos autorais de terceiros.
-#  Ela comeca no primeiro toque/clique (navegadores bloqueiam som antes disso).
+#  Celular: com o celular em pe a tela vira retrato (600 px de largura e a
+#  altura que a tela do aparelho pedir) e todo o layout se reorganiza;
+#  deitado, fica paisagem (1000 x 750). Girar o aparelho no meio da animacao
+#  mantem a cena onde estava.
 #
 #  Como funciona a "pixel art tipografica":
 #      A tela e uma grade logica de celulas de 10 x 10 px (100 x 75 deitado).
@@ -41,19 +36,14 @@
 #      Os textos "aceitar" e "Quer namorar comigo?" usam uma fonte em pixel art
 #      em que cada "pixel" tambem e uma letra de "eu te amo".
 #
-#  Bibliotecas: so a biblioteca padrao (array, asyncio, io, math, random,
-#  struct, sys, time) + pygame. O asyncio e o que permite rodar o mesmo
-#  arquivo no navegador (pygbag); array/io/struct montam a musica na memoria.
+#  Bibliotecas: so a biblioteca padrao (asyncio, math, random, sys) + pygame.
+#  O asyncio e o que permite rodar o mesmo arquivo no navegador (pygbag).
 # =============================================================================
 
-import array
 import asyncio
-import io
 import math
 import random
-import struct
 import sys
-import time
 
 import pygame
 
@@ -107,7 +97,6 @@ LAYOUTS = {
         "BOTAO": (57, 55, 28, 9),
         "CARTAO_GUARDADO": (15, 52, 25, 19),
         "BUQUE_BASE": (55, 79),
-        "ICONE_SOM": (93, 67),
         "PERGUNTA_LINHAS": ("Quer namorar", "comigo?"),
         "PERGUNTA_Y": 14, "LINHA_FIM_PERGUNTA": 19,
         # coracoes pulsantes ao redor da pergunta: (coluna, linha, fase)
@@ -122,7 +111,6 @@ LAYOUTS = {
         "BOTAO": (24, 78, 28, 9),
         "CARTAO_GUARDADO": (29, 112, 25, 19),      # desliza para fora da tela
         "BUQUE_BASE": (29, 101),
-        "ICONE_SOM": (53, 93),
         "PERGUNTA_LINHAS": ("Quer", "namorar", "comigo?"),
         "PERGUNTA_Y": 20, "LINHA_FIM_PERGUNTA": 28,
         "CORACOES_PERGUNTA": [(10, 6, 0.0), (49, 6, 0.5), (4, 24, 0.25),
@@ -131,13 +119,40 @@ LAYOUTS = {
 }
 
 
-def configurar_layout(retrato):
+MAX_LINHAS_EXTRAS = 40                 # retrato: ate 600 x 1400 px
+
+
+def configurar_layout(retrato, extras=0):
     """Troca todas as medidas que dependem da orientacao da tela (as funcoes
-    leem estes valores globais na hora de desenhar)."""
+    leem estes valores globais na hora de desenhar).
+
+    extras: linhas a mais no retrato, para a tela ter a mesma proporcao do
+    celular (sem faixas cinzas). O envelope e o bilhete ficam centralizados,
+    o buque desce junto com o rodape e a pergunta desce um pouquinho."""
+    base = LAYOUTS[retrato]
     g = globals()
-    g.update(LAYOUTS[retrato])
+    g.update(base)
+    extras = max(0, min(MAX_LINHAS_EXTRAS, int(extras))) if retrato else 0
+    meio, topo = extras // 2, extras // 3
+    if extras:
+        g["ALTURA"] = base["ALTURA"] + extras * CELULA
+        g["ENV_CY"] = base["ENV_CY"] + meio
+        x, y, w, h = base["NOTA_FINAL"]
+        g["NOTA_FINAL"] = (x, y + meio, w, h)
+        x, y, w, h = base["BOTAO"]
+        g["BOTAO"] = (x, y + meio, w, h)
+        cx, y, w, h = base["CARTAO_GUARDADO"]
+        g["CARTAO_GUARDADO"] = (cx, y + extras, w, h)
+        bx, by = base["BUQUE_BASE"]
+        g["BUQUE_BASE"] = (bx, by + extras)
+        g["PERGUNTA_Y"] = base["PERGUNTA_Y"] + topo * CELULA
+        g["LINHA_FIM_PERGUNTA"] = base["LINHA_FIM_PERGUNTA"] + topo
+        g["CORACOES_PERGUNTA"] = [(c, l + topo, f) for c, l, f in base["CORACOES_PERGUNTA"]]
+    area = pygame.Rect(base["AREA_MENSAGEM"])
+    area.y += meio * CELULA
+    g["AREA_MENSAGEM"] = area
     g["RETRATO"] = retrato
-    g["AREA_MENSAGEM"] = pygame.Rect(LAYOUTS[retrato]["AREA_MENSAGEM"])
+    g["EXTRAS"] = extras
     g["COLUNAS"] = g["LARGURA"] // CELULA
     g["LINHAS"] = g["ALTURA"] // CELULA
 
@@ -1480,308 +1495,6 @@ class MensagemDatilografada:
 
 
 # =============================================================================
-# MUSICA ORIGINAL (composta para este projeto e sintetizada por codigo)
-# =============================================================================
-# Valsinha aconchegante em Sol maior, 96 BPM, 16 compassos em loop:
-# harpa (melodia), arpejo, baixo e chocalho. Nada de arquivos de audio: cada
-# nota e calculada aqui (tabela de onda + envelope), aos poucos, para a
-# animacao nao travar enquanto a musica e preparada.
-TAXA_AUDIO = 22050
-BPM = 96
-COLCHEIA = 60.0 / BPM / 2.0
-AMOSTRAS_COLCHEIA = int(round(COLCHEIA * TAXA_AUDIO))
-
-# Melodia: (nota MIDI ou None = pausa, duracao em colcheias); 8 colcheias/compasso
-MELODIA = [
-    (71, 2), (74, 2), (79, 3), (78, 1),   (76, 2), (74, 2), (69, 4),
-    (71, 2), (76, 2), (79, 2), (78, 2),   (76, 3), (74, 1), (72, 4),
-    (71, 2), (74, 2), (79, 2), (83, 2),   (81, 3), (79, 1), (76, 4),
-    (72, 2), (76, 2), (81, 2), (79, 2),   (78, 3), (76, 1), (74, 4),
-    (76, 2), (79, 2), (84, 3), (83, 1),   (81, 4), (78, 2), (74, 2),
-    (78, 2), (83, 2), (81, 2), (78, 2),   (79, 6), (76, 2),
-    (84, 2), (83, 2), (81, 2), (76, 2),   (78, 2), (81, 2), (86, 2), (84, 2),
-    (83, 3), (81, 1), (79, 2), (74, 2),   (79, 4), (None, 2), (74, 2),
-]
-# Um acorde por compasso: (raiz do arpejo, menor?, raiz do baixo)
-ACORDES = {"G": (55, False, 43), "D": (50, False, 38), "Em": (52, True, 40),
-           "C": (48, False, 36), "Am": (45, True, 45), "Bm": (47, True, 47)}
-HARMONIA = ["G", "D", "Em", "C", "G", "Em", "Am", "D",
-            "C", "D", "Bm", "Em", "Am", "D", "G", "G"]
-ARPEJO_MAIOR = (0, 7, 12, 16, 19, 16, 12, 7)
-ARPEJO_MENOR = (0, 7, 12, 15, 19, 15, 12, 7)
-CHOCALHO = (0, 0, 1.0, 0, 0, 0, 1.0, 0.5)          # batidas 2 e 4 + um "tsc" leve
-
-# Timbres: harmonicos do ataque (brilho) e do som ja assentado (corpo)
-INSTRUMENTOS = {
-    "harpa": {"brilho": (1.0, 0.5, 0.32, 0.18, 0.08), "corpo": (1.0, 0.22, 0.06),
-              "t_brilho": 0.07, "decai": 0.5, "dur": 1.1, "vol": 0.27},
-    "arpejo": {"brilho": (1.0, 0.3, 0.2), "corpo": (1.0, 0.1, 0.12),
-               "t_brilho": 0.04, "decai": 0.2, "dur": COLCHEIA, "vol": 0.11},
-    "baixo": {"brilho": (1.0, 0.45, 0.15), "corpo": (1.0, 0.25),
-              "t_brilho": 0.05, "decai": 0.65, "dur": 1.0, "vol": 0.25},
-}
-
-
-def quinta_do_baixo(raiz):
-    return raiz + 7 if raiz + 7 <= 50 else raiz - 5
-
-
-def notas_da_musica():
-    """Todas as (instrumento, nota) da musica, na ordem em que aparecem."""
-    vistas, ordem = set(), []
-
-    def add(chave):
-        if chave not in vistas:
-            vistas.add(chave)
-            ordem.append(chave)
-
-    tempo, i = 0, 0
-    for compasso, nome in enumerate(HARMONIA):
-        raiz, menor, baixo = ACORDES[nome]
-        while i < len(MELODIA) and tempo < (compasso + 1) * 8:
-            if MELODIA[i][0] is not None:
-                add(("harpa", MELODIA[i][0]))
-            tempo += MELODIA[i][1]
-            i += 1
-        add(("baixo", baixo))
-        add(("baixo", quinta_do_baixo(baixo)))
-        for iv in (ARPEJO_MENOR if menor else ARPEJO_MAIOR):
-            add(("arpejo", raiz + iv))
-    return ordem
-
-
-def suavizar_pontas(buf, ataque, soltura):
-    """Rampa no comeco e no fim da nota (evita estalos)."""
-    n = len(buf)
-    for j in range(min(ataque, n)):
-        buf[j] = int(buf[j] * j / ataque)
-    for j in range(max(0, n - soltura), n):
-        buf[j] = int(buf[j] * (n - j) / soltura)
-
-
-def criar_som(dados, indice):
-    """Embrulha amostras 16 bits mono num arquivo WAV: o pygame converte
-    sozinho para o formato de audio do aparelho (PC, Android, iPhone)."""
-    cabecalho = struct.pack("<4sI4s4sIHHIIHH4sI", b"RIFF", 36 + len(dados), b"WAVE",
-                            b"fmt ", 16, 1, 1, TAXA_AUDIO, TAXA_AUDIO * 2, 2, 16,
-                            b"data", len(dados))
-    if not NO_NAVEGADOR:
-        return pygame.mixer.Sound(io.BytesIO(cabecalho + dados))
-    # o pygame do navegador nao le arquivo em memoria: grava no disco virtual
-    # da pagina, carrega e apaga
-    import os
-    caminho = "/tmp/carta_musica_%d.wav" % indice
-    with open(caminho, "wb") as arquivo:
-        arquivo.write(cabecalho)
-        arquivo.write(dados)
-    som = pygame.mixer.Sound(caminho)
-    os.remove(caminho)
-    return som
-
-
-class Musica:
-    VOLUME = 0.7
-    BLOCO = 2500                 # amostras calculadas por fatia de trabalho
-
-    def __init__(self):
-        self.ok = pygame.mixer.get_init() is not None
-        self.nucleos = {}
-        self.sons = None
-        self.canais = []
-        self.quer_tocar = False
-        self.tocando = False
-        self.mudo = False
-        self.volume = 0.0
-        self.inicio_ms = 0
-        self._tabelas = {}
-        self._trabalho = self._preparar_tudo() if self.ok else None
-
-    # ------------------------------------------------------------ sintese
-    @staticmethod
-    def _tabela(harmonicos, n=1024):
-        tab = [sum(a * math.sin(2.0 * math.pi * (h + 1) * i / n)
-                   for h, a in enumerate(harmonicos)) for i in range(n)]
-        pico = max(abs(v) for v in tab)
-        return [v / pico for v in tab]
-
-    def _nucleo(self, nome, midi):
-        """Calcula uma nota aos poucos (gerador: pausa a cada BLOCO amostras).
-        O timbre vai do 'brilho' do ataque ao 'corpo' mais macio, como uma
-        corda dedilhada."""
-        inst = INSTRUMENTOS[nome]
-        if nome not in self._tabelas:
-            self._tabelas[nome] = (self._tabela(inst["brilho"]), self._tabela(inst["corpo"]))
-            yield
-        tb, tc = self._tabelas[nome]
-        n = int(inst["dur"] * TAXA_AUDIO)
-        passo = 440.0 * 2.0 ** ((midi - 69) / 12.0) * 1024.0 / TAXA_AUDIO
-        env = inst["vol"] * 32767.0
-        dec = math.exp(-1.0 / (inst["decai"] * TAXA_AUDIO))
-        dec_b = math.exp(-1.0 / (inst["t_brilho"] * TAXA_AUDIO))
-        buf = array.array("h", bytes(2 * n))
-        fase, b = 0.0, 1.0
-        for inicio in range(0, n, self.BLOCO):
-            for j in range(inicio, min(n, inicio + self.BLOCO)):
-                k = int(fase) & 1023
-                c = tc[k]
-                buf[j] = int((c + (tb[k] - c) * b) * env)
-                fase += passo
-                env *= dec
-                b *= dec_b
-            yield
-        suavizar_pontas(buf, int(0.004 * TAXA_AUDIO), int(0.04 * TAXA_AUDIO))
-        self.nucleos[(nome, midi)] = buf
-
-    @staticmethod
-    def _chocalho(volume):
-        """Ruido agudo bem curtinho, como um shaker."""
-        n = int(0.06 * TAXA_AUDIO)
-        buf = array.array("h", bytes(2 * n))
-        env = volume * 32767.0
-        dec = math.exp(-1.0 / (0.014 * TAXA_AUDIO))
-        anterior = 0.0
-        for j in range(n):
-            x = random.uniform(-1.0, 1.0)
-            buf[j] = int((x - anterior) * 0.5 * env)
-            anterior = x
-            env *= dec
-        suavizar_pontas(buf, int(0.002 * TAXA_AUDIO), int(0.01 * TAXA_AUDIO))
-        return buf
-
-    # ------------------------------------------------------------ montagem
-    @staticmethod
-    def _segmento(nucleo, passos):
-        """`passos` colcheias de audio: a nota cortada (com fade) ou completada
-        com silencio. Tudo em bytes, que o Python junta em velocidade de C."""
-        n = passos * AMOSTRAS_COLCHEIA
-        if nucleo is None:
-            return bytes(2 * n)
-        if len(nucleo) <= n:
-            return nucleo.tobytes() + bytes(2 * (n - len(nucleo)))
-        corte = nucleo[:n]
-        f = min(int(0.012 * TAXA_AUDIO), n)
-        for j in range(n - f, n):
-            corte[j] = int(corte[j] * (n - j) / f)
-        return corte.tobytes()
-
-    def _vozes(self):
-        """Gera os bytes de cada voz para a musica inteira (16 compassos)."""
-        nuc = self.nucleos
-        # melodia em 2 canais alternados: cada nota continua soando ate o fim
-        # da nota seguinte (como uma harpa de verdade), sem perder o tempo
-        segs = []
-        for i, (nota, dur) in enumerate(MELODIA):
-            prox = MELODIA[(i + 1) % len(MELODIA)][1]
-            segs.append(self._segmento(nuc[("harpa", nota)] if nota else None, dur + prox))
-        yield b"".join(segs[0::2])
-        ultimo, corte = segs[-1], MELODIA[-1][1] * AMOSTRAS_COLCHEIA * 2
-        yield ultimo[corte:] + b"".join(segs[1:-1:2]) + ultimo[:corte]
-
-        partes = []
-        for nome in HARMONIA:
-            raiz, menor, _ = ACORDES[nome]
-            for iv in (ARPEJO_MENOR if menor else ARPEJO_MAIOR):
-                partes.append(self._segmento(nuc[("arpejo", raiz + iv)], 1))
-        yield b"".join(partes)
-
-        partes = []
-        for nome in HARMONIA:
-            baixo = ACORDES[nome][2]
-            partes.append(self._segmento(nuc[("baixo", baixo)], 4))
-            partes.append(self._segmento(nuc[("baixo", quinta_do_baixo(baixo))], 4))
-        yield b"".join(partes)
-
-        forte, fraco = self._chocalho(0.07), self._chocalho(0.035)
-        batidas = {0: None, 1.0: forte, 0.5: fraco}
-        compasso = b"".join(self._segmento(batidas[v], 1) for v in CHOCALHO)
-        yield compasso * len(HARMONIA)
-
-    def _preparar_tudo(self):
-        for nome, midi in notas_da_musica():
-            yield from self._nucleo(nome, midi)
-        vozes = []
-        for dados in self._vozes():
-            vozes.append(dados)
-            yield
-        sons = []
-        for indice, dados in enumerate(vozes):
-            sons.append(criar_som(dados, indice))
-            yield
-        self.sons = sons
-        self.nucleos = {}                      # nao precisa mais das notas soltas
-
-    def preparar(self, orcamento=0.005):
-        """Avanca a sintese por no maximo `orcamento` segundos neste quadro."""
-        if self._trabalho is None:
-            return
-        fim = time.perf_counter() + orcamento
-        try:
-            while time.perf_counter() < fim:
-                next(self._trabalho)
-        except StopIteration:
-            self._trabalho = None
-        except Exception as erro:              # sem audio no aparelho: segue sem musica
-            print("musica desativada:", repr(erro))
-            self._trabalho = None
-            self.ok = False
-
-    # ------------------------------------------------------------ controle
-    def tocar(self):
-        """Pedido de tocar (vem do primeiro toque/clique do usuario)."""
-        self.quer_tocar = True
-
-    def alternar_mudo(self):
-        self.mudo = not self.mudo
-
-    def atualizar(self, dt):
-        if not self.ok:
-            return
-        if self.quer_tocar and not self.tocando and self.sons is not None:
-            try:
-                pygame.mixer.set_reserved(len(self.sons))
-                self.canais = [pygame.mixer.Channel(i) for i in range(len(self.sons))]
-                for canal, som in zip(self.canais, self.sons):   # todas juntas
-                    canal.set_volume(0.0)
-                    canal.play(som, loops=-1)
-            except pygame.error:
-                self.ok = False
-                return
-            self.tocando = True
-            self.inicio_ms = pygame.time.get_ticks()
-        if self.tocando:
-            alvo = 0.0 if self.mudo else self.VOLUME
-            novo = self.volume + (alvo - self.volume) * limitar(
-                dt * (0.6 if alvo > self.volume else 5.0))   # entra devagar, sai rapido
-            if abs(novo - self.volume) > 0.0005:
-                for canal in self.canais:
-                    canal.set_volume(novo)
-            self.volume = novo
-
-    def batida(self):
-        """Fase (0..1) dentro do tempo atual da musica; 0 = em cima da batida."""
-        if not self.tocando or self.mudo:
-            return None
-        segundos = (pygame.time.get_ticks() - self.inicio_ms) / 1000.0
-        return (segundos / (2.0 * COLCHEIA)) % 1.0
-
-
-MAPA_NOTA_MUSICAL = [
-    "...XX.",
-    "...X.X",
-    "...X..",
-    "...X..",
-    ".XXX..",
-    "XXXX..",
-    ".XX...",
-]
-
-
-def rect_icone_som_px():
-    x, y = ICONE_SOM
-    return pygame.Rect((x - 1) * CELULA, (y - 1) * CELULA, 8 * CELULA, 9 * CELULA)
-
-
-# =============================================================================
 # MAQUINA DE ESTADOS DA ANIMACAO
 # =============================================================================
 class Animacao:
@@ -1791,8 +1504,7 @@ class Animacao:
     MENSAGEM = "exibindo_mensagem"   # Estado 4: maquina de escrever + botao
     PEDIDO = "pedido_de_namoro"      # Estado 6: buque + "Quer namorar comigo?"
 
-    def __init__(self, musica=None, toque=False):
-        self.musica = musica             # Musica (ou None: sem som)
+    def __init__(self, toque=False):
         self.toque = toque               # tela de toque (celular/tablet)?
         self.grade = GradeTipografica()
         self.fundo = Fundo()
@@ -1819,7 +1531,7 @@ class Animacao:
         self.t = 0.0
         self.mouse = (-1, -1)
         self._cursor_mao = False
-        self._ultimo_clique = (-10000, (-100, -100))
+        self._ultimo_clique = (-10.0, (-100, -100))
         self.reiniciar()
 
     # ------------------------------------------------- girar o celular
@@ -1887,21 +1599,6 @@ class Animacao:
         x0, y0, w, h, _ = caixa_envelope(ENV_CX, ENV_CY, ENV_L, ENV_A)
         return pygame.Rect(x0 * CELULA, y0 * CELULA, w * CELULA, h * CELULA).inflate(20, 20)
 
-    def _gesto(self):
-        """Todo toque/clique/tecla: e o momento em que o navegador libera o som."""
-        if self.musica is not None:
-            self.musica.tocar()
-
-    def _toque_no_icone(self, pos):
-        """Nota musical no canto: liga/desliga a musica."""
-        if self.musica is None or not self.musica.ok:
-            return False
-        if not rect_icone_som_px().collidepoint(pos):
-            return False
-        if self.musica.quer_tocar:
-            self.musica.alternar_mudo()
-        return True
-
     def tratar_evento(self, evento):
         if evento.type == pygame.MOUSEMOTION:
             self.mouse = evento.pos
@@ -1910,20 +1607,16 @@ class Animacao:
         elif evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
             # no celular o mesmo toque chega duas vezes (toque + clique de
             # compatibilidade do navegador): ignora a repeticao
-            agora = pygame.time.get_ticks()
+            agora = self.t
             pos = posicao_do_clique(evento)
             ultimo_t, ultimo_pos = self._ultimo_clique
             self._ultimo_clique = (agora, pos)
-            if (agora - ultimo_t < 300 and abs(pos[0] - ultimo_pos[0]) < 24
+            if (agora - ultimo_t < 0.3 and abs(pos[0] - ultimo_pos[0]) < 24
                     and abs(pos[1] - ultimo_pos[1]) < 24):
                 return
             self.mouse = pos
             if getattr(evento, "touch", False):
                 self.toque = True
-            ja_tocava = self.musica is not None and self.musica.quer_tocar
-            self._gesto()
-            if ja_tocava and self._toque_no_icone(pos):
-                return
             if self.estado == self.FECHADA:
                 if self.rect_envelope_px().collidepoint(pos):
                     self.abrir()
@@ -1933,7 +1626,6 @@ class Animacao:
                 elif self.botao_ativo() and rect_botao_px().collidepoint(pos):
                     self.aceitar()
         elif evento.type == pygame.KEYDOWN:
-            self._gesto()
             if evento.key == pygame.K_SPACE:
                 if self.estado == self.FECHADA:
                     self.abrir()
@@ -1941,17 +1633,13 @@ class Animacao:
                     self.mensagem.completar()
             elif evento.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
                 self.aceitar()
-            elif evento.key == pygame.K_m and self.musica is not None:
-                self.musica.alternar_mudo()
             elif evento.key == pygame.K_r and self.estado != self.FECHADA:
                 self.reiniciar()
 
     def _atualizar_cursor(self):
         """Mãozinha quando o mouse esta sobre algo clicavel."""
         mao = ((self.estado == self.FECHADA and self.rect_envelope_px().collidepoint(self.mouse))
-               or (self.botao_ativo() and rect_botao_px().collidepoint(self.mouse))
-               or (self.musica is not None and self.musica.ok
-                   and rect_icone_som_px().collidepoint(self.mouse)))
+               or (self.botao_ativo() and rect_botao_px().collidepoint(self.mouse)))
         if self.toque:
             mao = False                  # no celular nao ha cursor
         if mao != self._cursor_mao:
@@ -2079,42 +1767,17 @@ class Animacao:
         tinta.blit(luz, luz.get_rect(center=centro), special_flags=pygame.BLEND_RGB_ADD)
 
     def _desenhar_coracoes_pergunta(self, tinta):
-        """Coracoezinhos pulsando (tum-tum) ao redor da pergunta - no ritmo da
-        musica quando ela esta tocando."""
+        """Coracoezinhos pulsando (tum-tum) ao redor da pergunta."""
         alfa = limitar((self.t_estado - INICIO_CORACOES) / 0.6)
         if alfa <= 0.01:
             return
-        fase_musica = self.musica.batida() if self.musica is not None else None
-        for i, (cx, cy, fase) in enumerate(CORACOES_PERGUNTA):
-            if fase_musica is not None:      # pares na batida, impares no contratempo
-                batida = (fase_musica + (0.5 if i % 2 else 0.0)) % 1.0 < 0.18
-            else:
-                batida = ((self.t * 1.25 + fase) % 1.0) < 0.16
+        for cx, cy, fase in CORACOES_PERGUNTA:
+            batida = ((self.t * 1.25 + fase) % 1.0) < 0.16
             spr = sprite_coracao(2 if batida else 1,
                                  (255, 76, 128) if batida else (236, 40, 90))
             spr.set_alpha(int(255 * alfa))
             w, h = spr.get_size()
             tinta.blit(spr, (cx - w // 2, cy - h // 2))
-
-    def _desenhar_icone_som(self, tinta):
-        """Notinha musical (tambem feita de "eu te amo") que pisca no ritmo;
-        cinza e riscada quando a musica esta desligada."""
-        if self.musica is None or not self.musica.ok:
-            return
-        x0, y0 = ICONE_SOM
-        fase = self.musica.batida()
-        if self.musica.mudo:
-            cor = (120, 86, 108)
-        elif fase is None:
-            cor = (214, 120, 162)
-        else:
-            cor = misturar((236, 120, 170), (255, 226, 238), max(0.0, 1.0 - fase * 2.5))
-        for l, linha in enumerate(MAPA_NOTA_MUSICAL):
-            for c, ch in enumerate(linha):
-                if ch == "X":
-                    tinta.set_at((x0 + c, y0 + l), cor)
-        if self.musica.mudo:
-            pygame.draw.line(tinta, (236, 60, 96), (x0 - 1, y0 + 7), (x0 + 6, y0 - 1))
 
     def desenhar(self, tela):
         g = self.grade
@@ -2155,7 +1818,6 @@ class Animacao:
             self._desenhar_coracoes_pergunta(tinta)
 
         self.particulas.desenhar_frente(tinta)
-        self._desenhar_icone_som(tinta)
         g.compor(tela)
 
         # --- textos por cima da grade ---
@@ -2188,32 +1850,12 @@ class Animacao:
 # =============================================================================
 # NAVEGADOR / CELULAR
 # =============================================================================
-# Navegadores (principalmente no iPhone) so deixam tocar som depois de um
-# toque do usuario. Este trecho guarda os "AudioContext" criados pela pagina e
-# os acorda a cada toque/clique/tecla.
-JS_LIBERAR_SOM = """
+# Guarda a posicao exata do dedo/mouse em pixels do jogo: o SDL do navegador
+# as vezes entrega o toque na posicao do toque anterior.
+JS_PONTEIRO = """
 (function () {
-  if (window.__cartaSom) return;
-  window.__cartaSom = [];
-  var Original = window.AudioContext || window.webkitAudioContext;
-  if (Original) {
-    var Embrulho = function (...args) {
-      var ctx = new Original(...args);
-      window.__cartaSom.push(ctx);
-      return ctx;
-    };
-    Embrulho.prototype = Original.prototype;
-    window.AudioContext = Embrulho;
-    if (window.webkitAudioContext) window.webkitAudioContext = Embrulho;
-  }
-  var acordar = function () {
-    window.__cartaSom.forEach(function (c) { if (c.state !== "running") c.resume(); });
-  };
-  ["pointerdown", "touchend", "mousedown", "keydown"].forEach(function (e) {
-    window.addEventListener(e, acordar, true);
-  });
-  // posicao exata do dedo/mouse em pixels do jogo (o SDL do navegador as vezes
-  // entrega o toque na posicao do toque anterior)
+  if (window.cartaPronto) return;
+  window.cartaPronto = true;
   window.cartaPonteiro = "";
   window.addEventListener("pointerdown", function (e) {
     var c = document.querySelector("canvas");
@@ -2237,8 +1879,26 @@ def preparar_navegador():
         return
     try:
         janela = _janela()
-        janela.eval(JS_LIBERAR_SOM)
+        janela.eval(JS_PONTEIRO)
         janela.document.body.style.touchAction = "none"     # sem zoom/rolagem ao tocar
+        janela.document.body.style.background = "#140409"  # bordas da cor do fundo
+    except Exception:
+        pass
+
+
+def ajustar_canvas():
+    """Garante que a animacao aparece na proporcao certa. O pygbag calcula o
+    tamanho do canvas uma unica vez e, num celular mais lento, pode fazer isso
+    antes de o jogo definir a resolucao: a tela fica quadrada e achatada.
+    Aqui conferimos a proporcao e pedimos um novo calculo se precisar."""
+    if not NO_NAVEGADOR:
+        return
+    try:
+        janela = _janela()
+        canvas = janela.document.getElementById("canvas")
+        w, h = float(canvas.clientWidth), float(canvas.clientHeight)
+        if w <= 0 or h <= 0 or abs(w / h - LARGURA / ALTURA) > 0.01:
+            janela.window_resize()
     except Exception:
         pass
 
@@ -2270,6 +1930,23 @@ def detectar_retrato():
     return False
 
 
+def linhas_extras_retrato():
+    """Linhas a acrescentar no retrato para a animacao ter a mesma proporcao
+    da tela do celular (com --extras=N da para testar no computador)."""
+    for arg in sys.argv:
+        if arg.startswith("--extras="):
+            return int(arg.split("=", 1)[1])
+    if NO_NAVEGADOR:
+        try:
+            janela = _janela()
+            w, h = float(janela.innerWidth), float(janela.innerHeight)
+            base = LAYOUTS[True]
+            return int(base["LARGURA"] * h / w / CELULA) - base["ALTURA"] // CELULA
+        except Exception:
+            return 0
+    return 0
+
+
 def detectar_toque():
     """Tela de toque (dedo em vez de mouse)?"""
     if "--toque" in sys.argv:
@@ -2287,17 +1964,14 @@ def detectar_toque():
 # =============================================================================
 async def main():
     preparar_navegador()
-    try:
-        pygame.mixer.pre_init(TAXA_AUDIO, -16, 1, 1024)
-    except Exception:
-        pass
-    pygame.init()
-    configurar_layout(detectar_retrato())
+    pygame.display.init()            # so video e fontes: a animacao nao usa som
+    pygame.font.init()
+    configurar_layout(detectar_retrato(), linhas_extras_retrato())
     tela = pygame.display.set_mode((LARGURA, ALTURA))
     pygame.display.set_caption("Uma carta para você - eu te amo")
+    ajustar_canvas()
     relogio = pygame.time.Clock()
-    musica = Musica()
-    animacao = Animacao(musica, detectar_toque())
+    animacao = Animacao(detectar_toque())
 
     espera_giro = 0.0
     rodando = True
@@ -2314,24 +1988,23 @@ async def main():
             else:
                 animacao.tratar_evento(evento)
 
-        # o celular girou? refaz o layout e continua a cena de onde estava
+        # meio em meio segundo: o celular girou? (refaz o layout e continua a
+        # cena de onde estava) e a tela esta na proporcao certa?
         espera_giro += dt
         if NO_NAVEGADOR and espera_giro >= 0.5:
             espera_giro = 0.0
             retrato = detectar_retrato()
             if retrato != RETRATO:
                 foto = animacao.instantaneo()
-                configurar_layout(retrato)
+                configurar_layout(retrato, linhas_extras_retrato())
                 tela = pygame.display.set_mode((LARGURA, ALTURA))
-                animacao = Animacao(musica, animacao.toque)
+                animacao = Animacao(animacao.toque)
                 animacao.restaurar(foto)
+            ajustar_canvas()
 
         animacao.atualizar(dt)
-        musica.atualizar(dt)
         animacao.desenhar(tela)
         pygame.display.flip()
-        # sintetiza a musica aos pouquinhos (mais depressa se ja pediram para tocar)
-        musica.preparar(0.012 if musica.quer_tocar else 0.006)
         await asyncio.sleep(0)       # devolve o controle ao navegador (pygbag)
 
     pygame.quit()
