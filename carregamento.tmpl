@@ -458,12 +458,52 @@ function show_infobox() {
             100% { transform: translate(-6px, -108vh); opacity: 0; }
         }
 
+        /* moldura dourada nas laterais da tela: fica por cima do carregamento
+           e da carta o tempo todo, sem atrapalhar os toques */
+        .carta-moldura {
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            width: 10px;
+            z-index: 2147483600;
+            pointer-events: none;
+            overflow: hidden;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='56' shape-rendering='crispEdges'%3E%3Crect x='0' y='0' width='2' height='56' fill='%236e4712'/%3E%3Crect x='2' y='0' width='2' height='56' fill='%23d9a441'/%3E%3Crect x='4' y='0' width='2' height='56' fill='%23ffe9a8'/%3E%3Crect x='6' y='0' width='2' height='56' fill='%23c4882f'/%3E%3Crect x='4' y='24' width='2' height='2' fill='%23fff6d0'/%3E%3Crect x='2' y='26' width='6' height='2' fill='%23f7d27a'/%3E%3Crect x='0' y='28' width='10' height='2' fill='%23e8b250'/%3E%3Crect x='4' y='28' width='2' height='2' fill='%23ff6f9f'/%3E%3Crect x='2' y='30' width='6' height='2' fill='%23f7d27a'/%3E%3Crect x='4' y='32' width='2' height='2' fill='%23fff6d0'/%3E%3C/svg%3E");
+            background-repeat: repeat-y;
+            background-size: 10px 56px;
+            image-rendering: pixelated;
+            animation: carta-ouro 3.2s ease-in-out infinite;
+        }
+        .carta-moldura.esquerda { left: 0; }
+        .carta-moldura.direita { right: 0; transform: scaleX(-1); }
+        .carta-moldura::after {           /* reflexo de luz descendo pelo ouro */
+            content: "";
+            position: absolute;
+            left: 0;
+            width: 8px;
+            top: 0;
+            height: 140px;
+            background: linear-gradient(to bottom, rgba(255, 252, 230, 0), rgba(255, 252, 230, 0.7), rgba(255, 252, 230, 0));
+            mix-blend-mode: screen;
+            animation: carta-reflexo 5.5s ease-in-out infinite;
+        }
+        @keyframes carta-ouro {
+            0%, 100% { filter: drop-shadow(0 0 2px rgba(255, 196, 92, 0.35)) brightness(1); }
+            50%      { filter: drop-shadow(0 0 6px rgba(255, 206, 110, 0.6)) brightness(1.12); }
+        }
+        @keyframes carta-reflexo {
+            0%   { transform: translateY(-160px); }
+            70%  { transform: translateY(100vh); }
+            100% { transform: translateY(100vh); }
+        }
+
         @media (max-width: 360px) {
             #carta-coracao { grid-template-columns: repeat(13, 11px); grid-auto-rows: 11px; font-size: 13px; line-height: 11px; }
             #carta-barra b { width: 7px; }
         }
         @media (prefers-reduced-motion: reduce) {
-            #carta-coracao, .carta-halo, #carta-campo, .carta-mini { animation: none; }
+            #carta-coracao, .carta-halo, #carta-campo, .carta-mini,
+            .carta-moldura, .carta-moldura::after { animation: none; }
         }
     </style>
 
@@ -580,6 +620,9 @@ frameborder="1"
     <div id="pyconsole">
         <div id="terminal" tabIndex=1 align="left"></div>
     </div>
+
+    <div class="carta-moldura esquerda" aria-hidden="true"></div>
+    <div class="carta-moldura direita" aria-hidden="true"></div>
 
     <script type="application/javascript">
 
