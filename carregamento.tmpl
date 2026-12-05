@@ -476,6 +476,52 @@ function show_infobox() {
         }
         .carta-moldura.esquerda { left: 0; }
         .carta-moldura.direita { right: 0; transform: scaleX(-1); }
+
+        /* topo e base: o mesmo fio de ouro, deitado */
+        .carta-moldura.topo, .carta-moldura.base {
+            top: auto;
+            bottom: auto;
+            left: 0;
+            right: 0;
+            width: auto;
+            height: 10px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='10' shape-rendering='crispEdges'%3E%3Crect x='0' y='0' width='56' height='2' fill='%236e4712'/%3E%3Crect x='0' y='2' width='56' height='2' fill='%23d9a441'/%3E%3Crect x='0' y='4' width='56' height='2' fill='%23ffe9a8'/%3E%3Crect x='0' y='6' width='56' height='2' fill='%23c4882f'/%3E%3Crect x='24' y='4' width='2' height='2' fill='%23fff6d0'/%3E%3Crect x='26' y='2' width='2' height='6' fill='%23f7d27a'/%3E%3Crect x='28' y='0' width='2' height='10' fill='%23e8b250'/%3E%3Crect x='28' y='4' width='2' height='2' fill='%23ff6f9f'/%3E%3Crect x='30' y='2' width='2' height='6' fill='%23f7d27a'/%3E%3Crect x='32' y='4' width='2' height='2' fill='%23fff6d0'/%3E%3C/svg%3E");
+            background-repeat: repeat-x;
+            background-size: 56px 10px;
+            background-position: center 0;
+        }
+        .carta-moldura.topo { top: 0; }
+        .carta-moldura.base { bottom: 0; transform: scaleY(-1); }
+        .carta-moldura.topo::after, .carta-moldura.base::after {
+            top: 0;
+            left: 0;
+            width: 160px;
+            height: 8px;
+            background: linear-gradient(to right, rgba(255, 252, 230, 0), rgba(255, 252, 230, 0.7), rgba(255, 252, 230, 0));
+            animation-name: carta-reflexo-deitado;
+        }
+        @keyframes carta-reflexo-deitado {
+            0%   { transform: translateX(-180px); }
+            70%  { transform: translateX(100vw); }
+            100% { transform: translateX(100vw); }
+        }
+
+        /* cantinhos: um quadradinho de ouro com pedrinha rosa unindo os fios */
+        .carta-canto {
+            position: fixed;
+            width: 14px;
+            height: 14px;
+            z-index: 2147483601;
+            pointer-events: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' shape-rendering='crispEdges'%3E%3Crect x='0' y='0' width='14' height='14' fill='%236e4712'/%3E%3Crect x='2' y='2' width='10' height='10' fill='%23d9a441'/%3E%3Crect x='2' y='2' width='8' height='2' fill='%23ffe9a8'/%3E%3Crect x='2' y='2' width='2' height='8' fill='%23ffe9a8'/%3E%3Crect x='4' y='4' width='6' height='6' fill='%23c4882f'/%3E%3Crect x='6' y='6' width='2' height='2' fill='%23ff6f9f'/%3E%3C/svg%3E");
+            background-size: 14px 14px;
+            image-rendering: pixelated;
+            filter: drop-shadow(0 0 3px rgba(255, 196, 92, 0.45));
+        }
+        .carta-canto.c1 { top: 0; left: 0; }
+        .carta-canto.c2 { top: 0; right: 0; transform: scaleX(-1); }
+        .carta-canto.c3 { bottom: 0; left: 0; transform: scaleY(-1); }
+        .carta-canto.c4 { bottom: 0; right: 0; transform: scale(-1, -1); }
         .carta-moldura::after {           /* reflexo de luz descendo pelo ouro */
             content: "";
             position: absolute;
@@ -623,6 +669,12 @@ frameborder="1"
 
     <div class="carta-moldura esquerda" aria-hidden="true"></div>
     <div class="carta-moldura direita" aria-hidden="true"></div>
+    <div class="carta-moldura topo" aria-hidden="true"></div>
+    <div class="carta-moldura base" aria-hidden="true"></div>
+    <div class="carta-canto c1" aria-hidden="true"></div>
+    <div class="carta-canto c2" aria-hidden="true"></div>
+    <div class="carta-canto c3" aria-hidden="true"></div>
+    <div class="carta-canto c4" aria-hidden="true"></div>
 
     <script type="application/javascript">
 
