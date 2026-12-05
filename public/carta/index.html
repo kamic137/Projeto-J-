@@ -1,0 +1,918 @@
+<html lang="pt-br"><script src="https://pygame-web.github.io/cdn/0.9.3/pythons.js" type=module id="site" data-python="python3.12" data-LINES=42 data-COLUMNS=132 data-os="vtx,snd,gui" async defer>#<!--
+
+print("""
+Loading Uma carta para voce from projeto-j-.apk
+    Pygbag Version : 0.9.3
+    Template Version : 0.9.3 (carregamento em pixel art)
+    Python  : 3.12
+    CDN URL : https://pygame-web.github.io/cdn/0.9.3/
+    Screen  : 1280x720
+    Title   : Uma carta para voce
+    Folder  : projeto-j-
+    Authors : pgw
+    SPDX-License-Identifier: cookiecutter.spdx
+
+""")
+
+import sys
+import asyncio
+import platform
+import json
+from pathlib import Path
+
+# do not rename
+async def custom_site():
+    import embed
+    platform.document.body.style.background = "#140409"
+
+    platform.window.transfer.hidden = true
+    platform.window.canvas.style.visibility = "visible"
+
+
+    bundle = "projeto-j-"
+
+    # the C or js loader could do that but be explicit.
+    appdir = Path(f"/data/data/{bundle}") # /data/data/projeto-j-
+    appdir.mkdir()
+
+
+    # unpack filesystem from compressed archive into work dir
+    if platform.window.location.host.find('.itch.zone')>0:
+        import zipfile
+        async with platform.fopen("projeto-j-.apk", "rb") as archive:
+            with zipfile.ZipFile(archive) as zip_ref:
+                zip_ref.extractall(appdir.as_posix())
+    else:
+        import tarfile
+        async with platform.fopen("projeto-j-.tar.gz", "rb") as archive:
+            tar = tarfile.open(fileobj=archive, mode="r:gz")
+            tar.extractall(path=appdir.as_posix(), filter='tar')
+            tar.close()
+
+    # preloader will change to work dir and prepend it to sys.path
+    platform.run_main(PyConfig, loaderhome= appdir / "assets", loadermain=None)
+
+
+    # wait preloading complete : that includes images and wasm compilation of bundled modules
+    while embed.counter()<0:
+        await asyncio.sleep(.1)
+
+    main = appdir / "assets" / "main.py"
+
+    # test/wait user media interaction
+    if not platform.window.MM.UME:
+
+        # now that apk is mounted we have access to font cache
+        # but we need to fill __file__ that is not yet set
+        __import__(__name__).__file__ = main
+
+        # now make a prompt
+        msg  = "Ready to start ! Please click/touch page"
+        platform.window.infobox.innerText = msg
+        print("\n"*4, f"    * Waiting for media user engagement. {msg} *" , "\n"*4)
+
+        while not platform.window.MM.UME:
+            await asyncio.sleep(.1)
+
+    # start async top level machinery if not started and add a console in any case if requested.
+    await TopLevel_async_handler.start_toplevel(platform.shell, console=window.python.config.debug)
+
+    # now that apk is mounted we have access to font cache
+    # but we need to fill __file__/__name__ that are not yet set
+    __import__(__name__).__file__ = main
+
+
+    def ui_callback(pkg):
+        platform.window.infobox.innerText = f"installing {pkg}"
+
+    await shell.source(main, callback=ui_callback)
+
+    # if you don't reach that step
+    # your main.py has an infinite sync loop somewhere !
+
+    platform.window.infobox.style.display = "none"
+    platform.window.config.gui_divider = 1
+    platform.window.window_resize()
+    print("default.tmpl: done")
+
+    shell.interactive()
+
+asyncio.run( custom_site() )
+
+
+
+
+
+
+
+
+
+
+
+
+# BEGIN BLOCK
+#
+# now this is the html part you can (and should) customize
+# It is not mandatory : pygame-script when it reads the first line (also called
+# shebang ) of above code create absolute minimal widget set
+# required for running with default rules
+#
+# do not alter that comment block it is separating python code from html code
+# =============================================================================
+# --></script><head><!--
+//=============================================================================
+//
+//  Uma carta para voce - template do pygbag com tela de carregamento propria
+//  (pixel art feita de "eu te amo"). A parte em Python acima e a do template
+//  padrao do pygbag 0.9.3; so a cor de fundo da pagina mudou.
+//
+//=============================================================================
+
+    {%- if cookiecutter.comment != "" -%}
+{{cookiecutter.comment}}
+    {% endif %}
+
+--><script type="application/javascript">
+// END BLOCK
+
+
+
+// this dict is available under PyConfig.config from __main__
+
+config = {
+    xtermjs : "1" ,
+    _sdl2 : "canvas",
+    user_canvas : 0,
+    user_canvas_managed : 0,
+    gui_divider : 2,
+    ume_block : 0,
+    can_close : 0,
+    archive : "projeto-j-",
+    gui_debug : 2,
+    cdn : "https://pygame-web.github.io/cdn/0.9.3/",
+    autorun : 0,
+    PYBUILD : "3.12",
+    fb_ar   :  1.77,
+    fb_width : "1280",
+    fb_height : "720"
+}
+
+function show_infobox() {
+    infobox.style.display = "block";
+
+    // Measure box
+    const w = infobox.offsetWidth;
+    const h = infobox.offsetHeight;
+
+    // Center in viewport
+    const left = (window.innerWidth - w) / 2;
+    const top = (window.innerHeight - h) / 2;
+
+    infobox.style.left = left + "px";
+    infobox.style.top = top + "px";
+}
+
+</script>
+
+    <title>Uma carta para voce</title>
+    <!-- o Python e o pygame vem deste servidor: ja abre a conexao cedo -->
+    <link rel="preconnect" href="https://pygame-web.github.io" crossorigin>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="height=device-height, initial-scale=1.0">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes"/>
+    <meta name="theme-color" content="#140409">
+
+
+    <link rel="icon" type="image/png" href="favicon.png" sizes="16x16">
+
+    <style>
+        #status {
+            display: inline-block;
+            vertical-align: top;
+            margin-top: 20px;
+            margin-left: 30px;
+            font-weight: bold;
+            color: rgb(120, 120, 120);
+        }
+
+        #progress {
+            height: 20px;
+            width: 300px;
+        }
+
+        #infobox {
+            position: fixed; /* center relative to viewport */
+            background: green;
+            color: blue;
+            font-weight: bold;
+            padding: 12px 24px;
+            z-index: 999999;
+        }
+        div.emscripten { text-align: center; }
+        div.emscripten_border { border: 1px solid black; }
+        div.thick_border { border: 4px solid black; }
+
+        /* the canvas *must not* have any border or padding, or mouse coords will be wrong */
+        canvas.emscripten {
+            border: 0px none;
+            background-color: transparent;
+            width: 100%;
+            height: 100%;
+            z-index: 5;
+
+            padding: 0;
+            margin: 0 auto;
+
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            right: 0;
+        }
+
+        body {
+            font-family: arial;
+            margin: 0;
+            padding: none;
+            background-color: #140409;
+        }
+
+        .topright{
+           position:absolute;
+           top:0px;
+           right:0px;
+        }
+
+        .bottomright {
+            position:absolute;
+            top: 40%;
+            right: 0px;
+        }
+
+        .center {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .trinfo{
+           position: relative;
+           right: 0px;
+           border: 1px solid black;
+        }
+
+        .framed{
+           position: relative;
+           top: 150px;
+           right: 10px;
+           border: 1px solid black;
+        }
+
+        /* ================================================================
+           TELA DE CARREGAMENTO "UMA CARTA PARA VOCE"
+           ================================================================ */
+        html, body { background-color: #140409 !important; overflow: hidden; }
+
+        /* os avisos padrao do pygbag continuam existindo (o pygbag atualiza
+           eles), so nao aparecem: quem fala com a pessoa e a tela abaixo */
+        #infobox { display: none !important; }
+        #transfer { opacity: 0 !important; pointer-events: none !important; }
+
+        #carta-carregando {
+            position: fixed;
+            inset: 0;
+            z-index: 2147483000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background: radial-gradient(ellipse at 50% 45%, #2d0a1a 0%, #180510 55%, #0b0206 100%);
+            color: #ffd6e5;
+            font-family: Consolas, "Courier New", "DejaVu Sans Mono", monospace;
+            transition: opacity 0.9s ease;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        #carta-carregando.saindo { opacity: 0; }
+
+        /* fundo: o mesmo tecido de "eu te amo" da animacao, bem apagadinho,
+           com uma faixa de luz passando devagar */
+        #carta-campo {
+            position: absolute;
+            inset: -12px;
+            margin: 0;
+            white-space: pre;
+            font: bold 11px/11px Consolas, "Courier New", monospace;
+            letter-spacing: 1.2px;
+            color: rgba(255, 112, 168, 0.13);
+            -webkit-mask-image: linear-gradient(115deg, rgba(0, 0, 0, 0.35) 30%, #000 48%, rgba(0, 0, 0, 0.35) 66%);
+            mask-image: linear-gradient(115deg, rgba(0, 0, 0, 0.35) 30%, #000 48%, rgba(0, 0, 0, 0.35) 66%);
+            -webkit-mask-size: 300% 100%;
+            mask-size: 300% 100%;
+            animation: carta-luz 9s linear infinite;
+        }
+        @keyframes carta-luz {
+            from { -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+            to   { -webkit-mask-position: 0% 0;   mask-position: 0% 0; }
+        }
+        #carta-carregando::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: radial-gradient(ellipse at 50% 45%, rgba(0, 0, 0, 0) 38%, rgba(6, 0, 3, 0.78) 100%);
+        }
+
+        .carta-centro {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 26px;
+            transition: transform 0.9s ease;
+        }
+        #carta-carregando.saindo .carta-centro { transform: scale(1.06); }
+
+        /* coracao em pixel art: cada "pixel" e uma letra de "eu te amo" */
+        .carta-palco {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 230px;
+            height: 200px;
+        }
+        .carta-halo {
+            position: absolute;
+            width: 250px;
+            height: 250px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 86, 146, 0.34) 0%, rgba(255, 86, 146, 0.10) 42%, rgba(255, 86, 146, 0) 68%);
+            animation: carta-batida 1.7s ease-in-out infinite;
+        }
+        #carta-coracao {
+            position: relative;
+            display: grid;
+            grid-template-columns: repeat(13, 13px);
+            grid-auto-rows: 13px;
+            font: 800 15px/13px Consolas, "Courier New", monospace;
+            text-align: center;
+            animation: carta-batida 1.7s ease-in-out infinite;
+        }
+        #carta-coracao span {
+            text-shadow: 0 0 2px currentColor, 0 0 9px rgba(255, 80, 140, 0.55);
+        }
+        @keyframes carta-batida {
+            0%, 100% { transform: scale(1); }
+            12%      { transform: scale(1.07); }
+            24%      { transform: scale(1); }
+            36%      { transform: scale(1.04); }
+            60%      { transform: scale(1); }
+        }
+
+        /* titulo "CARREGANDO" em fonte de pixels + 3 pontinhos */
+        .carta-titulo {
+            display: flex;
+            align-items: flex-end;
+            gap: 10px;
+            filter: drop-shadow(0 0 6px rgba(255, 120, 170, 0.45));
+        }
+        #carta-letreiro { image-rendering: pixelated; image-rendering: crisp-edges; }
+        .carta-pontos { display: flex; gap: 5px; padding-bottom: 1px; }
+        .carta-pontos i {
+            width: 4px;
+            height: 4px;
+            background: #ffc2d8;
+            animation: carta-ponto 1.4s steps(1) infinite;
+        }
+        .carta-pontos i:nth-child(2) { animation-delay: 0.25s; }
+        .carta-pontos i:nth-child(3) { animation-delay: 0.5s; }
+        @keyframes carta-ponto {
+            0%   { opacity: 0.15; }
+            30%  { opacity: 1; }
+            70%  { opacity: 0.15; }
+        }
+
+        /* barra de progresso em blocos, com moldura de pixel */
+        #carta-barra {
+            display: flex;
+            gap: 3px;
+            padding: 4px;
+            border: 2px solid #f2a7c1;
+            background: rgba(20, 3, 10, 0.75);
+            box-shadow: 0 0 0 2px #1a050e, 0 0 0 4px rgba(242, 167, 193, 0.35), 0 0 22px rgba(255, 105, 160, 0.22);
+        }
+        #carta-barra b {
+            width: 9px;
+            height: 12px;
+            background: rgba(255, 165, 200, 0.12);
+            transition: background 0.25s ease, box-shadow 0.25s ease;
+        }
+        #carta-barra b.cheio {
+            background: linear-gradient(#ffe6ef, #ff86b0);
+            box-shadow: 0 0 6px rgba(255, 120, 170, 0.6);
+        }
+        #carta-barra b.ponta { animation: carta-ponta 0.7s steps(1) infinite; }
+        @keyframes carta-ponta { 50% { background: rgba(255, 180, 210, 0.45); } }
+
+        .carta-legenda {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 9px;
+            margin-top: -10px;
+        }
+        #carta-pct {
+            font-size: 11px;
+            letter-spacing: 0.3em;
+            color: rgba(255, 196, 218, 0.75);
+        }
+        #carta-frase {
+            min-height: 16px;
+            font-size: 13px;
+            letter-spacing: 0.06em;
+            font-style: italic;
+            color: #ffd9e7;
+            text-shadow: 0 0 8px rgba(255, 110, 165, 0.35);
+            transition: opacity 0.5s ease;
+        }
+
+        /* coracoezinhos de pixel subindo devagar */
+        .carta-mini {
+            position: absolute;
+            bottom: -20px;
+            width: 3px;
+            height: 3px;
+            z-index: 1;
+            opacity: 0;
+            animation: carta-subir linear infinite;
+        }
+        @keyframes carta-subir {
+            0%   { transform: translate(0, 0); opacity: 0; }
+            12%  { opacity: 0.85; }
+            50%  { transform: translate(10px, -55vh); }
+            85%  { opacity: 0.6; }
+            100% { transform: translate(-6px, -108vh); opacity: 0; }
+        }
+
+        /* moldura dourada nas laterais da tela: fica por cima do carregamento
+           e da carta o tempo todo, sem atrapalhar os toques */
+        .carta-moldura {
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            width: 10px;
+            z-index: 2147483600;
+            pointer-events: none;
+            overflow: hidden;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='56' shape-rendering='crispEdges'%3E%3Crect x='0' y='0' width='2' height='56' fill='%236e4712'/%3E%3Crect x='2' y='0' width='2' height='56' fill='%23d9a441'/%3E%3Crect x='4' y='0' width='2' height='56' fill='%23ffe9a8'/%3E%3Crect x='6' y='0' width='2' height='56' fill='%23c4882f'/%3E%3Crect x='4' y='24' width='2' height='2' fill='%23fff6d0'/%3E%3Crect x='2' y='26' width='6' height='2' fill='%23f7d27a'/%3E%3Crect x='0' y='28' width='10' height='2' fill='%23e8b250'/%3E%3Crect x='4' y='28' width='2' height='2' fill='%23ff6f9f'/%3E%3Crect x='2' y='30' width='6' height='2' fill='%23f7d27a'/%3E%3Crect x='4' y='32' width='2' height='2' fill='%23fff6d0'/%3E%3C/svg%3E");
+            background-repeat: repeat-y;
+            background-size: 10px 56px;
+            image-rendering: pixelated;
+            animation: carta-ouro 3.2s ease-in-out infinite;
+        }
+        .carta-moldura.esquerda { left: 0; }
+        .carta-moldura.direita { right: 0; transform: scaleX(-1); }
+
+        /* topo e base: o mesmo fio de ouro, deitado */
+        .carta-moldura.topo, .carta-moldura.base {
+            top: auto;
+            bottom: auto;
+            left: 0;
+            right: 0;
+            width: auto;
+            height: 10px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='10' shape-rendering='crispEdges'%3E%3Crect x='0' y='0' width='56' height='2' fill='%236e4712'/%3E%3Crect x='0' y='2' width='56' height='2' fill='%23d9a441'/%3E%3Crect x='0' y='4' width='56' height='2' fill='%23ffe9a8'/%3E%3Crect x='0' y='6' width='56' height='2' fill='%23c4882f'/%3E%3Crect x='24' y='4' width='2' height='2' fill='%23fff6d0'/%3E%3Crect x='26' y='2' width='2' height='6' fill='%23f7d27a'/%3E%3Crect x='28' y='0' width='2' height='10' fill='%23e8b250'/%3E%3Crect x='28' y='4' width='2' height='2' fill='%23ff6f9f'/%3E%3Crect x='30' y='2' width='2' height='6' fill='%23f7d27a'/%3E%3Crect x='32' y='4' width='2' height='2' fill='%23fff6d0'/%3E%3C/svg%3E");
+            background-repeat: repeat-x;
+            background-size: 56px 10px;
+            background-position: center 0;
+        }
+        .carta-moldura.topo { top: 0; }
+        .carta-moldura.base { bottom: 0; transform: scaleY(-1); }
+        .carta-moldura.topo::after, .carta-moldura.base::after {
+            top: 0;
+            left: 0;
+            width: 160px;
+            height: 8px;
+            background: linear-gradient(to right, rgba(255, 252, 230, 0), rgba(255, 252, 230, 0.7), rgba(255, 252, 230, 0));
+            animation-name: carta-reflexo-deitado;
+        }
+        @keyframes carta-reflexo-deitado {
+            0%   { transform: translateX(-180px); }
+            70%  { transform: translateX(100vw); }
+            100% { transform: translateX(100vw); }
+        }
+
+        /* cantinhos: um quadradinho de ouro com pedrinha rosa unindo os fios */
+        .carta-canto {
+            position: fixed;
+            width: 14px;
+            height: 14px;
+            z-index: 2147483601;
+            pointer-events: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' shape-rendering='crispEdges'%3E%3Crect x='0' y='0' width='14' height='14' fill='%236e4712'/%3E%3Crect x='2' y='2' width='10' height='10' fill='%23d9a441'/%3E%3Crect x='2' y='2' width='8' height='2' fill='%23ffe9a8'/%3E%3Crect x='2' y='2' width='2' height='8' fill='%23ffe9a8'/%3E%3Crect x='4' y='4' width='6' height='6' fill='%23c4882f'/%3E%3Crect x='6' y='6' width='2' height='2' fill='%23ff6f9f'/%3E%3C/svg%3E");
+            background-size: 14px 14px;
+            image-rendering: pixelated;
+            filter: drop-shadow(0 0 3px rgba(255, 196, 92, 0.45));
+        }
+        .carta-canto.c1 { top: 0; left: 0; }
+        .carta-canto.c2 { top: 0; right: 0; transform: scaleX(-1); }
+        .carta-canto.c3 { bottom: 0; left: 0; transform: scaleY(-1); }
+        .carta-canto.c4 { bottom: 0; right: 0; transform: scale(-1, -1); }
+        .carta-moldura::after {           /* reflexo de luz descendo pelo ouro */
+            content: "";
+            position: absolute;
+            left: 0;
+            width: 8px;
+            top: 0;
+            height: 140px;
+            background: linear-gradient(to bottom, rgba(255, 252, 230, 0), rgba(255, 252, 230, 0.7), rgba(255, 252, 230, 0));
+            mix-blend-mode: screen;
+            animation: carta-reflexo 5.5s ease-in-out infinite;
+        }
+        @keyframes carta-ouro {
+            0%, 100% { filter: drop-shadow(0 0 2px rgba(255, 196, 92, 0.35)) brightness(1); }
+            50%      { filter: drop-shadow(0 0 6px rgba(255, 206, 110, 0.6)) brightness(1.12); }
+        }
+        @keyframes carta-reflexo {
+            0%   { transform: translateY(-160px); }
+            70%  { transform: translateY(100vh); }
+            100% { transform: translateY(100vh); }
+        }
+
+        @media (max-width: 360px) {
+            #carta-coracao { grid-template-columns: repeat(13, 11px); grid-auto-rows: 11px; font-size: 13px; line-height: 11px; }
+            #carta-barra b { width: 7px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #carta-coracao, .carta-halo, #carta-campo, .carta-mini,
+            .carta-moldura, .carta-moldura::after { animation: none; }
+        }
+    </style>
+
+    <script>
+/*
+        if (navigator.serviceWorker)
+            navigator.serviceWorker.register("https://pygame-web.github.io/cdn/0.9.3/pygbag0.9.3.js")
+        else
+            console.warn("Service workers not supported")
+*/
+    </script>
+
+    <script src="https://pygame-web.github.io/cdn/0.9.3//browserfs.min.js"></script>
+
+</head>
+
+<body>
+
+    <div id="carta-carregando" role="status" aria-label="Carregando">
+        <pre id="carta-campo" aria-hidden="true"></pre>
+        <div class="carta-centro">
+            <div class="carta-palco">
+                <div class="carta-halo"></div>
+                <div id="carta-coracao" aria-hidden="true"></div>
+            </div>
+            <div class="carta-titulo">
+                <canvas id="carta-letreiro" aria-hidden="true"></canvas>
+                <div class="carta-pontos"><i></i><i></i><i></i></div>
+            </div>
+            <div id="carta-barra" aria-hidden="true"></div>
+            <div class="carta-legenda">
+                <div id="carta-pct">0%</div>
+                <div id="carta-frase">preparando algo especial</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="transfer" align=center>
+        <div class="emscripten" id="status">Downloading...</div>
+        <div class="emscripten">
+            <progress value="0" max="100" id="progress"></progress>
+        </div>
+    </div>
+
+
+
+    <canvas class="emscripten" id="canvas"
+width="1px"
+height="1px"
+    oncontextmenu="event.preventDefault()" tabindex=1>
+    </canvas>
+
+    <canvas class="emscripten" id="canvas3d"
+width="1280px"
+height="720px"
+    oncontextmenu="event.preventDefault()" tabindex=1 hidden>
+    </canvas>
+
+    <div id="infobox">Loading, please wait ...</div>
+
+    <div id=html></div>
+
+    <div id=crt  class=bottomright >
+
+        <div id="system" hidden>
+            <div class="button-container">
+                <button id="aiostop" disabled>AIO ⏏︎</button>
+                <button id="aiopaused_true" disabled>AIO ■</button>
+                <button id="aiopaused_false" disabled>AIO ▶</button>
+                <button id="pygame_mixer_music_pause" disabled>Music ■</button>
+            </div>
+
+            <div class="button-container">
+                <div id=load_min>min</div>
+                <div id=load_avg>avg</div>
+                <div id=load_max>max</div>
+              <button id="load_rst" disabled>RESET</button>
+            </div>
+
+            <div id="level">(battery level unknown)</div>
+            <div id="stateBattery">(charging state unknown)</div>
+
+        </div>
+
+        <div id=box class="emscripten_border" hidden=true>
+
+            <div id="info" class="trinfo"></div>
+
+            <iframe id="iframe" class="framed" name="iframe"
+width="470px" height="90%"
+allowtransparency="true"
+style="z-index: 10;"
+style="background: #FFFFFF;"
+frameborder="1"
+                allowfullscreen="true"
+                webkitallowfullscreen="true"
+                msallowfullscreen="true"
+                mozallowfullscreen="true"
+                sandbox="allow-same-origin allow-top-navigation allow-scripts allow-pointer-lock"
+                allow="autoplay; fullscreen *; geolocation; microphone; camera; midi; monetization; xr-spatial-tracking; gamepad; gyroscope; accelerometer; xr; cross-origin-isolated"
+                src="https://pygame-web.github.io/cdn/0.9.3/empty.html"
+                scrolling="yes">
+            </iframe>
+        </div>
+
+    </div>
+
+
+    <div id="dlg" hidden>
+        <input type="file" id="dlg_multifile" multiple accept="image/*">
+        <label for="dlg_multifile">Select files</label>
+    </div>
+
+    <div id="pyconsole">
+        <div id="terminal" tabIndex=1 align="left"></div>
+    </div>
+
+    <div class="carta-moldura esquerda" aria-hidden="true"></div>
+    <div class="carta-moldura direita" aria-hidden="true"></div>
+    <div class="carta-moldura topo" aria-hidden="true"></div>
+    <div class="carta-moldura base" aria-hidden="true"></div>
+    <div class="carta-canto c1" aria-hidden="true"></div>
+    <div class="carta-canto c2" aria-hidden="true"></div>
+    <div class="carta-canto c3" aria-hidden="true"></div>
+    <div class="carta-canto c4" aria-hidden="true"></div>
+
+    <script type="application/javascript">
+
+    // =====================================================================
+    // TELA DE CARREGAMENTO (pixel art feita de "eu te amo")
+    // =====================================================================
+    (function () {
+        var FRASE = "eu te amo ";
+        var LETRAS = "euteamo";
+        var raiz = document.getElementById("carta-carregando");
+
+        // 1) fundo: tecido de letras, cada linha 1 letra adiante (como no jogo)
+        var linhas = [];
+        for (var l = 0; l < 120; l++) {
+            var s = "";
+            for (var c = 0; c < 140; c++) s += FRASE[(c + l) % FRASE.length];
+            linhas.push(s);
+        }
+        document.getElementById("carta-campo").textContent = linhas.join("\n");
+
+        // 2) coracao de letras, com brilho no canto e sombra embaixo
+        var MAPA = [
+            "..XXX...XXX..",
+            ".XhhXX.XXXXX.",
+            "XhhXXXXXXXXXX",
+            "XhXXXXXXXXXXX",
+            "XXXXXXXXXXXXX",
+            ".XXXXXXXXXXX.",
+            "..XXXXXXXXX..",
+            "...XXXXXXX...",
+            "....XXXXX....",
+            ".....XXX.....",
+            "......X......"
+        ];
+        var coracao = document.getElementById("carta-coracao");
+        var n = 0;
+        MAPA.forEach(function (linha, y) {
+            for (var x = 0; x < linha.length; x++) {
+                var cel = document.createElement("span");
+                var ch = linha[x];
+                if (ch !== ".") {
+                    cel.textContent = LETRAS[n++ % LETRAS.length];
+                    var k = y / (MAPA.length - 1);
+                    var r = 255, g = Math.round(150 - 112 * k), b = Math.round(190 - 100 * k);
+                    var borda = (y + 1 >= MAPA.length || MAPA[y + 1][x] === ".") && y > 4;
+                    if (borda) { r = 196; g = 24; b = 78; }
+                    cel.style.color = ch === "h" ? "#fff1f6" : "rgb(" + r + "," + g + "," + b + ")";
+                }
+                coracao.appendChild(cel);
+            }
+        });
+
+        // 3) "CARREGANDO" numa fontezinha de pixels (5 x 7)
+        var FONTE = {
+            C: [".###.", "#...#", "#....", "#....", "#....", "#...#", ".###."],
+            A: [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
+            R: ["####.", "#...#", "#...#", "####.", "#.#..", "#..#.", "#...#"],
+            E: ["#####", "#....", "#....", "####.", "#....", "#....", "#####"],
+            G: [".###.", "#...#", "#....", "#.###", "#...#", "#...#", ".####"],
+            N: ["#...#", "##..#", "#.#.#", "#..##", "#...#", "#...#", "#...#"],
+            D: ["####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####."],
+            O: [".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."]
+        };
+        var PALAVRA = "CARREGANDO", P = 3;
+        var tela = document.getElementById("carta-letreiro");
+        var largura = PALAVRA.length * 6 - 1;
+        tela.width = largura * P + P;
+        tela.height = 7 * P + P;
+        tela.style.width = tela.width + "px";
+        tela.style.height = tela.height + "px";
+        var ctx = tela.getContext("2d");
+        var CORES = ["#fff4f8", "#ffe6ef", "#ffd6e5", "#ffc4d9", "#ffb2cd", "#ff9fc0", "#ff8cb3"];
+        [["#4d0d25", P], [null, 0]].forEach(function (camada) {
+            for (var i = 0; i < PALAVRA.length; i++) {
+                var mapa = FONTE[PALAVRA[i]];
+                for (var y = 0; y < 7; y++) {
+                    for (var x = 0; x < 5; x++) {
+                        if (mapa[y][x] !== "#") continue;
+                        ctx.fillStyle = camada[0] || CORES[y];
+                        ctx.fillRect((i * 6 + x) * P + camada[1], y * P + camada[1], P, P);
+                    }
+                }
+            }
+        });
+
+        // 4) barra de blocos
+        var barra = document.getElementById("carta-barra");
+        var BLOCOS = 20, blocos = [];
+        for (var i = 0; i < BLOCOS; i++) {
+            var bl = document.createElement("b");
+            barra.appendChild(bl);
+            blocos.push(bl);
+        }
+
+        // 5) coracoezinhos de pixel (5 x 5) subindo pelo fundo
+        var MINI = [".X.X.", "XXXXX", "XXXXX", ".XXX.", "..X.."];
+        var TONS = ["#ff8fb6", "#ffb3cd", "#f06292", "#ffd1e0"];
+        for (var m = 0; m < 9; m++) {
+            var mini = document.createElement("div");
+            mini.className = "carta-mini";
+            var cor = TONS[m % TONS.length], sombras = [];
+            MINI.forEach(function (linha, y) {
+                for (var x = 0; x < 5; x++)
+                    if (linha[x] === "X") sombras.push((x * 3) + "px " + (y * 3) + "px 0 " + cor);
+            });
+            mini.style.boxShadow = sombras.join(",");
+            mini.style.left = (6 + Math.random() * 86) + "%";
+            mini.style.animationDuration = (9 + Math.random() * 7) + "s";
+            mini.style.animationDelay = (-Math.random() * 12) + "s";
+            mini.style.transform = "scale(" + (0.7 + Math.random() * 0.6) + ")";
+            raiz.appendChild(mini);
+        }
+
+        // 6) frases delicadas (sem estragar a surpresa)
+        var FRASES = [
+            "preparando algo especial",
+            "dobrando o papel com carinho",
+            "escolhendo cada palavra",
+            "selando com um coração",
+            "guardando um segredo",
+            "quase lá"
+        ];
+        var frase = document.getElementById("carta-frase"), fraseAtual = 0;
+        var trocaFrase = setInterval(function () {
+            frase.style.opacity = 0;
+            setTimeout(function () {
+                fraseAtual = Math.min(fraseAtual + 1, FRASES.length - 1);
+                frase.textContent = FRASES[fraseAtual];
+                frase.style.opacity = 1;
+            }, 500);
+        }, 2600);
+
+        // 7) progresso: o que o pygbag informa + um avanco suave pelo tempo,
+        //    para a barra nunca ficar parada
+        var inicio = Date.now(), mostrado = 0, pronto = false;
+        var pct = document.getElementById("carta-pct");
+        var relogio = setInterval(function () {
+            var t = (Date.now() - inicio) / 1000;
+            var alvo = 0.9 * (1 - Math.exp(-t / 9));
+            var p = document.getElementById("progress");
+            if (p && p.max > 0 && p.value > 0) alvo = Math.max(alvo, 0.6 * Math.min(1, p.value / p.max));
+            // o Python ja comecou quando o template deixa o canvas visivel
+            var cv = document.getElementById("canvas");
+            if (cv && cv.style.visibility === "visible")
+                alvo = Math.max(alvo, 0.68 + 0.27 * (1 - Math.exp(-t / 14)));
+            if (pronto) alvo = 1;
+            mostrado += (Math.min(alvo, 0.97 + (pronto ? 0.03 : 0)) - mostrado) * (pronto ? 0.35 : 0.08);
+            var cheios = Math.round(mostrado * BLOCOS);
+            for (var i = 0; i < BLOCOS; i++) {
+                blocos[i].className = i < cheios ? "cheio" : (i === cheios ? "ponta" : "");
+            }
+            pct.textContent = Math.round(mostrado * 100) + "%";
+        }, 60);
+
+        // 8) chamado pelo main.py depois do 1o quadro da animacao
+        function sumir() {
+            clearInterval(trocaFrase);
+            frase.style.opacity = 1;
+            frase.textContent = "pronto";
+            setTimeout(function () { raiz.classList.add("saindo"); }, 450);
+            setTimeout(function () {
+                clearInterval(relogio);
+                raiz.style.display = "none";
+            }, 1500);
+        }
+        window.cartaPronta = function () {
+            // com #carregando no endereco a tela fica parada aqui (para ver o design)
+            if (pronto || location.hash === "#carregando") return;
+            pronto = true;
+            sumir();
+        };
+        // seguranca: se algo der errado, nao deixa a tela presa para sempre
+        setTimeout(function () { window.cartaPronta(); }, 120000);
+    })();
+
+
+    globalThis.__canvas_resized = (self, ecw, ech) => {
+        console.warn("TODO: panda3d canvas monitor", self, ecw, ech)
+    }
+
+    async function custom_onload(debug_hidden) {
+        // this is called before anything python is loaded
+        // make your js customization here
+        console.log(__FILE__, "custom_onload")
+
+        pyconsole.hidden = debug_hidden
+        system.hidden = debug_hidden
+        transfer.hidden = debug_hidden
+        info.hidden = debug_hidden
+        box.hidden =  debug_hidden
+
+        show_infobox()
+    }
+
+    function custom_prerun(){
+        // no python main and no (MEMFS + VFS) yet.
+        console.log(__FILE__, "custom_prerun")
+
+    }
+
+    function custom_postrun(){
+        // python main and no VFS filesystem yet.
+        console.log(__FILE__, "custom_postrun")
+
+    }
+
+    function debug() {
+        // allow to gain access to dev tools from js console
+        // but only on desktop. difficult to reach when in iframe
+        python.config.debug = true
+        custom_onload(false)
+        Module.PyRun_SimpleString("shell.uptime()")
+        window_resize()
+    }
+
+    function info_inline(data){
+        document.getElementById("info").innerHTML = data
+    }
+
+    function info_online(url) {
+        // display info about current APK
+        fetch( url /*, options */)
+            .then((response) => response.text())
+            .then((html) => {
+                info_inline(html);
+        })
+        .catch((error) => {
+            console.warn(error);
+        });
+    }
+
+    function frame_online(url) {
+        window.frames["iframe"].location = url;
+    }
+
+    </script>
+
+</body>
+</html>
