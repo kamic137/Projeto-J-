@@ -1858,7 +1858,7 @@ JS_PONTEIRO = """
   window.cartaPronto = true;
   window.cartaPonteiro = "";
   window.addEventListener("pointerdown", function (e) {
-    var c = document.querySelector("canvas");
+    var c = document.getElementById("canvas");      // o do jogo (ha outros na pagina)
     if (!c) return;
     var r = c.getBoundingClientRect();
     if (!r.width || !r.height) return;

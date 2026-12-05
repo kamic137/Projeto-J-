@@ -8,6 +8,7 @@ venv/
 # pygbag (versao web gerada)
 /build
 /dist
+/galaxia/build
 *-pygbag.???
 
 # Sistema
