@@ -32,6 +32,7 @@ import asyncio
 import math
 import random
 import sys
+import time
 
 import pygame
 
@@ -679,23 +680,27 @@ class TextoDePixels:
                 tela.blit(branca, r)
 
 
-# Espadinhas (ponta para cima). Kirito: Elucidator, a espada preta de fio
-# prateado. Asuna: Lambent Light, o florete branco de guarda dourada.
-ESPADA_KIRITO = ["..a..", ".aba.", ".aba.", ".aba.", ".aba.", ".aba.", ".aba.", ".aba.",
-                 ".aba.", ".aba.", ".aba.", ".aba.", "ggggg", ".gcg.", "..h..", "..h..",
-                 "..h..", ".ggg."]
-PALETA_KIRITO = {"a": (178, 188, 216), "b": (36, 36, 54), "g": (112, 112, 136),
-                 "c": (60, 60, 84), "h": (74, 60, 70)}
-ESPADA_ASUNA = ["..w..", "..w..", "..s..", "..s..", "..s..", "..s..", "..s..", "..s..",
-                "..s..", "..s..", ".sws.", "yyyyy", "y.p.y", "y.p.y", ".ypy.", "..p..",
-                ".yyy.", "..y.."]
+# Espadinhas (ponta para cima), mesma altura, 7 x 23 pixels.
+# Kirito: Elucidator, a espada de uma mao toda preta: lamina reta e fina com
+# um fio de brilho azulado, guarda reta preta e cabo preto.
+ESPADA_KIRITO = (["...e...", "...k..."] + ["...ke.."] * 12 +
+                 ["..kke..", ".gGGGg.", "ggggggg", "..ghg..", "...h...", "...H...",
+                  "...h...", "..gGg..", "...g..."])
+PALETA_KIRITO = {"k": (6, 6, 10), "e": (58, 62, 86), "g": (20, 20, 28),
+                 "G": (72, 74, 96), "h": (14, 12, 18), "H": (48, 44, 58)}
+# Asuna: Lambent Light, o florete de lamina prateada e guarda dourada.
+ESPADA_ASUNA = (["...w...", "...w..."] + ["...s..."] * 12 +
+                ["..sws..", "yyywyyy", "y..p..y", "y..p..y", ".y.p.y.", "..ypy..",
+                 "...p...", "..yyy..", "...y..."])
 PALETA_ASUNA = {"w": (255, 255, 255), "s": (206, 218, 242), "y": (246, 204, 110),
                 "p": (242, 234, 218)}
 
 
-def sprite_de_letras(mapa, paleta, p):
+def sprite_de_letras(mapa, paleta, p, contorno=(14, 4, 16, 255), letra=0.3, fundo=0.62):
     """Pixel art pequena em que cada pixel e um ladrilho com uma letra de
-    "eu te amo" (como a fonte de pixels), com contorno escuro de 1 px."""
+    "eu te amo" (como a fonte de pixels), com contorno de 1 px.
+    letra: quanto a letra clareia em relacao a cor do pixel (0 = mesma cor);
+    fundo: quanto o fundo do ladrilho escurece (1 = mesma cor)."""
     fonte = fonte_para_celula(p, p + 3)
     dy = desloc_vertical(fonte, p)
     ladrilhos = {ch: ladrilho_com_alfa(criar_ladrilho(fonte, ch, p, dy, (0.5,)))
@@ -705,17 +710,17 @@ def sprite_de_letras(mapa, paleta, p):
     for l, linha in enumerate(mapa):
         for c, ch in enumerate(linha):
             if ch != ".":
-                surf.fill((14, 4, 16, 255), (c * p, l * p, p + 2, p + 2))
+                surf.fill(contorno, (c * p, l * p, p + 2, p + 2))
     i = 0
     for l, linha in enumerate(mapa):
         for c, ch in enumerate(linha):
             if ch == ".":
                 continue
             cor = paleta[ch]
-            surf.fill(escurecer(cor, 0.62) + (255,), (c * p + 1, l * p + 1, p, p))
+            surf.fill(escurecer(cor, fundo) + (255,), (c * p + 1, l * p + 1, p, p))
             ladrilho = ladrilhos[LETRAS_FRASE[i % len(LETRAS_FRASE)]].copy()
             i += 1
-            ladrilho.fill(misturar(cor, (255, 255, 255), 0.3) + (255,), special_flags=pygame.BLEND_RGBA_MULT)
+            ladrilho.fill(misturar(cor, (255, 255, 255), letra) + (255,), special_flags=pygame.BLEND_RGBA_MULT)
             surf.blit(ladrilho, (c * p + 1, l * p + 1))
     return surf
 
@@ -986,17 +991,43 @@ CORES_PALAVRA = ((255, 130, 200), (255, 246, 252))
 CORES_LINK_START = ((110, 214, 255), (240, 252, 255))     # a luz azul do "Link Start"
 
 
-def desenhar_palavra_acesa(tinta, palavra, t, alfa, cores=CORES_PALAVRA):
-    """Acende celulas da grade formando a palavra (com sombra para ler bem)."""
-    if alfa <= 0.02:
-        return
-    cel, perto, longe = palavra
-    for lista, cor in ((longe, (34, 8, 40)), (perto, (12, 2, 16))):
-        for p in lista:
-            tinta.set_at(p, misturar(tinta.get_at(p)[:3], cor, alfa))
-    for (x, y) in cel:
-        k = 0.5 + 0.5 * math.sin(t * 5.0 - (x + y) * 0.3)
-        tinta.set_at((x, y), escurecer(misturar(cores[0], cores[1], k), alfa))
+class PalavraAcesa:
+    """Acende celulas da grade formando a palavra (com sombra para ler bem) e
+    um brilho que corre por ela. Cada fase do brilho e desenhada uma vez so e
+    guardada: depois cada quadro e um unico blit (leve no celular)."""
+
+    FASES = 16
+    VEL = 5.0                          # mesma onda de antes: sin(t * 5 - (x + y) * 0.3)
+
+    def __init__(self, palavra, cores=CORES_PALAVRA):
+        self.cel, self.perto, self.longe = palavra
+        self.cores = cores
+        self._fases = {}
+
+    def _quadro(self, k):
+        surf = self._fases.get(k)
+        if surf is None:
+            surf = pygame.Surface((COLUNAS, LINHAS)).convert()
+            surf.fill(COR_CHAVE)
+            surf.set_colorkey(COR_CHAVE)
+            for p in self.longe:
+                surf.set_at(p, (34, 8, 40))
+            for p in self.perto:
+                surf.set_at(p, (12, 2, 16))
+            fase = 2 * math.pi * k / self.FASES
+            c0, c1 = self.cores
+            for (x, y) in self.cel:
+                surf.set_at((x, y), misturar(c0, c1, 0.5 + 0.5 * math.sin(fase - (x + y) * 0.3)))
+            self._fases[k] = surf
+        return surf
+
+    def desenhar(self, tinta, t, alfa):
+        if alfa <= 0.02:
+            return
+        k = int(t * self.VEL / (2 * math.pi) * self.FASES) % self.FASES
+        surf = self._quadro(k)
+        surf.set_alpha(int(255 * limitar(alfa)))
+        tinta.blit(surf, (0, 0))
 
 
 # =============================================================================
@@ -1033,12 +1064,12 @@ class Galaxia:
 
     def __init__(self, lay):
         self.cx, self.cy, self.raio = lay["cx"], lay["cy_gal"], lay["raio"]
-        n = min(1000, int(self.raio * self.raio * 1.1))
+        n = min(1000, int(self.raio * self.raio * 0.95))
         self.particulas, self.cores = [], []
         for i in range(n):
             braco = i % 2
             d = random.random() ** 0.75
-            ang = braco * math.pi + d * 4.6 + random.gauss(0, 0.1 + 0.32 * (1 - d))
+            ang = braco * math.pi + d * 5.0 + random.gauss(0, 0.06 + 0.22 * (1 - d))
             if d < 0.22:
                 cor = misturar((255, 246, 226), (255, 200, 226), d / 0.22)
             elif d < 0.62:
@@ -1323,7 +1354,7 @@ def rect_px(cels):
 class Botao:
     @staticmethod
     def pixel():
-        return 5 if RETRATO else 6
+        return 6
 
     @classmethod
     def altura_celulas(cls):
@@ -1341,10 +1372,13 @@ class Botao:
                                     r.centerx, r.centery - int(5.5 * pixel))
         self.espadas = []
         if espadas:       # bem pequenas, uma de cada lado: Elucidator e Lambent Light
-            p = 3 if RETRATO else 4
-            for mapa, paleta, lado in ((ESPADA_KIRITO, PALETA_KIRITO, -1),
-                                       (ESPADA_ASUNA, PALETA_ASUNA, 1)):
-                spr = sprite_de_letras(mapa, paleta, p)
+            p = 3
+            # a preta ganha um contorno lilas suave para aparecer no botao escuro
+            for mapa, paleta, lado, extra in (
+                    (ESPADA_KIRITO, PALETA_KIRITO, -1,
+                     dict(contorno=(150, 130, 206, 95), letra=0.08, fundo=1.0)),
+                    (ESPADA_ASUNA, PALETA_ASUNA, 1, {})):
+                spr = sprite_de_letras(mapa, paleta, p, **extra)
                 cx = r.centerx + lado * (larg // 2 + 12 + spr.get_width() // 2)
                 self.espadas.append((spr, spr.get_rect(center=(cx, r.centery))))
         self.foco = 0.0
@@ -1362,7 +1396,8 @@ class Botao:
     def desenhar_rotulo(self, tela, aparicao, t):
         if aparicao > 0.01:
             self.rotulo.desenhar(tela, 99.0, t, alfa=aparicao, escala=lerp(0.6, 1.0, aparicao) *
-                                 (1.0 + 0.08 * self.foco), brilho=0.18 + 0.3 * self.foco)
+                                 (1.0 + 0.08 * self.foco),
+                                 brilho=(0.3 if RETRATO else 0.18) + 0.3 * self.foco)
             for i, (spr, r) in enumerate(self.espadas):
                 spr.set_alpha(int(255 * limitar((aparicao - 0.3) / 0.7)))
                 tela.blit(spr, r.move(0, int(round(math.sin(t * 2.2 + i * 1.7) * 1.5 * self.foco))))
@@ -2063,9 +2098,11 @@ class GalaxiaDeAmor:
         cx, cy = COLUNAS // 2, LINHAS // 2
         k_num = 6 if RETRATO else 7
         kx, ky = (1, 2) if RETRATO else (2, 2)          # no retrato: letras altas
-        self.palavras = {n: celulas_da_palavra(n, k_num, k_num, cx, cy) for n in ("3", "2", "1")}
-        self.palavras["link"] = celulas_da_palavra(["LINK", "START!"], kx, ky, cx, cy, entrelinha=4)
-        self.palavras["nome"] = celulas_da_palavra(NOME, kx, ky, cx, cy)
+        self.palavras = {n: PalavraAcesa(celulas_da_palavra(n, k_num, k_num, cx, cy))
+                         for n in ("3", "2", "1")}
+        self.palavras["link"] = PalavraAcesa(celulas_da_palavra(["LINK", "START!"], kx, ky, cx, cy,
+                                                                entrelinha=4), CORES_LINK_START)
+        self.palavras["nome"] = PalavraAcesa(celulas_da_palavra(NOME, kx, ky, cx, cy))
 
         # convite: o cartao e medido a partir do conteudo (titulo, subtitulo, botao)
         pixel = 6 if RETRATO else 7
@@ -2092,7 +2129,7 @@ class GalaxiaDeAmor:
                                              carregar_fonte(18, False), (255, 214, 232), (20, 4, 26))
         pixel_rotulo = 4 if RETRATO else 5
         self.rotulo_constelacao = TextoDePixels(["CONSTELAÇÃO " + NOME], pixel_rotulo,
-                                                (255, 255, 244), (255, 214, 130), (210, 130, 40),
+                                                (255, 255, 255), (255, 228, 150), (230, 150, 50),
                                                 LARGURA // 2, 28)
         fonte_dica = carregar_fonte(15, False)
         linhas_dica = DICA_CONSTELACAO if RETRATO else (" ".join(DICA_CONSTELACAO),)
@@ -2424,7 +2461,7 @@ class GalaxiaDeAmor:
         """(escala final, pe do buque, topo do coracao) quando o buque terminou de
         crescer. No retrato sobra altura: o buque desce um pouco e a galaxia
         fica no ceu, entre o titulo e o coracao."""
-        maxima = min(0.85, (COLUNAS - 4) / 64.0) if RETRATO else 1.0
+        maxima = min(1.0, (COLUNAS - 4) / 56.0)
         topo = self.fim_titulo_final / float(CELULA) + 2.0
         _, sy, dy = self._anel(maxima)
         acima = dy + 0.72 * sy
@@ -2507,7 +2544,9 @@ class GalaxiaDeAmor:
         tinta, papel = g.tinta, g.papel
         g.limpar()
         ts, t = self.t_estado, self.t
+        medir = MEDIDOR.marca if MEDIDOR else (lambda nome: None)
         self.ceu.desenhar(tinta, t)
+        medir("ceu")
 
         if self.estado == self.CONVITE:
             desenhar_lua_e_planeta(tinta, t, ease_out_cubic(ts / 1.5))
@@ -2524,8 +2563,7 @@ class GalaxiaDeAmor:
                                ("link", 4.9, 6.7), ("nome", 6.9, 9.8)):
                 if a <= ts < b:
                     alfa = limitar((ts - a) / 0.25) * limitar((b - ts) / 0.35)
-                    cores = CORES_LINK_START if nome == "link" else CORES_PALAVRA
-                    desenhar_palavra_acesa(tinta, self.palavras[nome], t, alfa, cores)
+                    self.palavras[nome].desenhar(tinta, t, alfa)
             if fim > 0:                                     # as letras viram estrelas
                 self.galaxia.desenhar(tinta, t, forma=0.0, brilho=fim * 0.8, coracao=0.0)
 
@@ -2551,10 +2589,13 @@ class GalaxiaDeAmor:
             self.particulas.desenhar_fundo(tinta, self._visibilidade_chuva
                                            if self.estado == self.PEDIDO else None)
             self._desenhar_carta(tinta, papel)
-
+        medir("cena")
         self.particulas.desenhar(tinta)
+        medir("particulas")
         g.compor(tela)
+        medir("compor")
         self._desenhar_textos(tela)
+        medir("textos")
 
     def _desenhar_cena_buque(self, tinta):
         t, tb = self.t, self.t_buque
@@ -2811,8 +2852,50 @@ def detectar_toque():
 # =============================================================================
 # LOOP PRINCIPAL
 # =============================================================================
+class Medidor:
+    """Mede quanto tempo cada parte do quadro leva e imprime a media no
+    console a cada 2 s. Liga com ?medir no endereco (ou --medir no PC)."""
+
+    def __init__(self):
+        self.soma, self.quadros = {}, 0
+        self.inicio = self._t = time.perf_counter()
+
+    def comeco(self):
+        self._t = time.perf_counter()
+
+    def marca(self, nome):
+        agora = time.perf_counter()
+        self.soma[nome] = self.soma.get(nome, 0.0) + (agora - self._t)
+        self._t = agora
+
+    def quadro(self, estado):
+        self.quadros += 1
+        agora = time.perf_counter()
+        if agora - self.inicio >= 2.0:
+            partes = " ".join("%s=%.1f" % (k, 1000.0 * v / self.quadros) for k, v in self.soma.items())
+            print("[medir] %s fps=%.0f ms: %s" % (estado, self.quadros / (agora - self.inicio), partes))
+            self.soma, self.quadros, self.inicio = {}, 0, agora
+
+
+MEDIDOR = None
+
+
+def pedir_medicao():
+    if "--medir" in sys.argv:
+        return True
+    if NO_NAVEGADOR:
+        try:
+            return "medir" in str(_janela().location.search)
+        except Exception:
+            return False
+    return False
+
+
 async def main():
+    global MEDIDOR
     preparar_navegador()
+    if pedir_medicao():
+        MEDIDOR = Medidor()
     pygame.display.init()
     pygame.font.init()
     retrato = detectar_retrato()
@@ -2849,9 +2932,16 @@ async def main():
                 cena.restaurar(foto)
             ajustar_canvas()
 
+        if MEDIDOR:
+            MEDIDOR.comeco()
         cena.atualizar(dt)
+        if MEDIDOR:
+            MEDIDOR.marca("atualizar")
         cena.desenhar(tela)
         pygame.display.flip()
+        if MEDIDOR:
+            MEDIDOR.marca("flip")
+            MEDIDOR.quadro(cena.estado)
         if not avisou:
             avisar_que_carregou()
             avisou = True
