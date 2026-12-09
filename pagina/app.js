@@ -5,7 +5,7 @@
      -> constelação ligada pelo fio vermelho -> TE AMO, DARLING + tulipas
      -> cometa traz a carta -> mensagem -> ACEITAR -> QUER NAMORAR COMIGO?
    O 6º capítulo abre a lembrança de 26/09/2026 (a banheira) e, desde o
-   COMEÇAR, toca Quero Paz (Filipe Ret) pelo player oficial do YouTube.
+   COMEÇAR, toca a nossa música (arquivo de áudio do site, ver MUSICA).
    Nada de interface fica em cima do casal: o layout calcula onde ele está
    na tela (a imagem usa object-fit: cover) e usa só as áreas livres.
    ========================================================================= */
@@ -14,7 +14,7 @@
 // ---------------------------------------------------------------- textos
 const NOME = "DARLING";
 const FRASES = ["LINK START!", "DESDE 2020", "KIMI NO NA WA", "TSUNADE ♥", "AKAI ITO ♥",
-                "QUERO PAZ ♪", "MINHA ASUNA", "MELIODAS ♥ ELIZABETH", "SUKI DA ♥", "26.09.2026",
+                "SWEATER WEATHER ♪", "MINHA ASUNA", "MELIODAS ♥ ELIZABETH", "SUKI DA ♥", "26.09.2026",
                 "PARTY DE DOIS", "KAMI ♥ TSUNADE", "INFINITY ♪", "O FIO NOS UNE"];
 // a nossa história: cada estrela achada abre o próximo capítulo (em ordem)
 const ESTRELAS = [
@@ -1731,65 +1731,44 @@ async function abrirMemoria() {
 }
 
 // ======================================================================
-// A MÚSICA: Quero Paz, do Filipe Ret (player oficial do YouTube)
-// O navegador só deixa tocar com som depois de um toque: o COMEÇAR.
-// No iPhone o YouTube pede um toque no próprio player, então ele aparece.
+// A MÚSICA: um arquivo de áudio do próprio site, na pasta audio/.
+// Começa no COMEÇAR (o navegador só toca com som depois de um toque) e
+// fica com um botão de pausar no canto. Sem arquivo, nada aparece.
 // ======================================================================
-const MUSICA = { id: "0qljXSUQXrI", titulo: "Quero Paz", artista: "Filipe Ret" };
-const radio = { el: $("#radio"), player: null, pronto: false, quer: false, estado: -1, checagem: 0 };
+const MUSICA = null;          // ex.: { arquivo: "audio/nossa-musica.mp3", titulo: "Nome da música" }
+const audio = $("#musica");
+const radio = $("#radio");
 
-function carregarMusica() {
-  if (!/^https?:$/.test(location.protocol)) { radio.el.classList.add("sem-player"); return; }
-  window.onYouTubeIframeAPIReady = () => {
-    radio.player = new YT.Player("yt-player", {
-      width: 200, height: 113, videoId: MUSICA.id,
-      playerVars: { playsinline: 1, rel: 0, loop: 1, playlist: MUSICA.id, origin: location.origin },
-      events: {
-        onReady() {
-          radio.pronto = true;
-          radio.player.setVolume(80);
-          if (radio.quer) tocarMusica();
-        },
-        onStateChange(e) {
-          radio.estado = e.data;
-          if (e.data === 0 && radio.quer) radio.player.playVideo();      // acabou: de novo
-          if (e.data === 1) { radio.quer = true; radio.el.classList.remove("aberto"); }
-          if (e.data === 2) radio.quer = false;
-          radio.el.classList.toggle("tocando", e.data === 1 || e.data === 3);
-        },
-        onError() { radio.el.classList.add("sem-player"); radio.el.classList.remove("aberto"); },
-      },
-    });
-  };
-  const s = document.createElement("script");
-  s.src = "https://www.youtube.com/iframe_api";
-  s.async = true;
-  s.onerror = () => radio.el.classList.add("sem-player");
-  document.head.appendChild(s);
+function prepararMusica() {
+  if (!MUSICA) return;
+  audio.src = MUSICA.arquivo;
+  audio.preload = "auto";
+  radio.querySelector(".radio-texto").textContent = MUSICA.titulo;
+  audio.addEventListener("playing", () => radio.classList.add("tocando"));
+  audio.addEventListener("pause", () => radio.classList.remove("tocando"));
+  audio.addEventListener("error", () => { radio.hidden = true; });
 }
 
 function tocarMusica() {
-  radio.quer = true;
-  if (!radio.pronto) return;
-  radio.player.playVideo();
-  clearTimeout(radio.checagem);
-  radio.checagem = setTimeout(() => {                    // som bloqueado: mostra o player para ela tocar
-    if (radio.estado !== 1 && radio.estado !== 3 && !radio.el.classList.contains("sem-player"))
-      radio.el.classList.add("aberto");
-  }, 2600);
+  if (!MUSICA || audio.error) return;
+  mostrar(radio);
+  audio.volume = 0;
+  audio.play().catch(() => {});                          // se o navegador barrar, fica o ▶ no canto
+  const inicio = performance.now();
+  const subir = () => {                                  // entra devagarinho
+    const u = Math.min(1, (performance.now() - inicio) / 2500);
+    audio.volume = 0.85 * u;
+    if (u < 1) requestAnimationFrame(subir);
+  };
+  requestAnimationFrame(subir);
 }
 
-radio.el.querySelector(".radio-botao").addEventListener("click", (e) => {
+radio.querySelector(".radio-botao").addEventListener("click", (e) => {
   e.currentTarget.blur();                                // ESPAÇO continua sendo da história
-  if (radio.el.classList.contains("sem-player")) {
-    window.open(`https://www.youtube.com/watch?v=${MUSICA.id}`, "_blank", "noopener");
-    return;
-  }
-  if (radio.el.classList.contains("tocando")) { radio.quer = false; radio.player.pauseVideo(); }
-  else tocarMusica();
+  if (audio.paused) { audio.volume = 0.85; audio.play().catch(() => {}); }
+  else audio.pause();
 });
-radio.el.querySelector(".radio-fechar").addEventListener("click", () => radio.el.classList.remove("aberto"));
-$("#comecar").addEventListener("click", () => { mostrar(radio.el); tocarMusica(); }, { once: true });
+$("#comecar").addEventListener("click", tocarMusica, { once: true });
 $(".link-memoria").addEventListener("click", () => { if (memoria.el.hidden) abrirMemoria(); });
 
 // ======================================================================
@@ -1809,7 +1788,7 @@ requestAnimationFrame(quadro);
 
 memoria.img.addEventListener("load", prepararLuzes, { once: true });
 memoria.img.src = "img/banheira.jpg";                 // a lembrança já vai carregando
-carregarMusica();
+prepararMusica();
 
 const imagem = $("#cena");
 const comecar = () => {

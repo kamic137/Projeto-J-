@@ -108,16 +108,16 @@
     <section id="status" class="painel status" hidden>
       <div class="sistema-barra"><span class="sistema-sino" aria-hidden="true"></span><span>Status de relacionamento</span></div>
       <div class="casalzinho" aria-hidden="true">
-        <span class="nome-pixel">Tsunade</span>
+        <img class="bichinho tsunade" src="img/tsunade.png" alt="">
         <canvas class="coracaozinho"></canvas>
-        <span class="nome-pixel">Kami</span>
+        <img class="bichinho kami" src="img/kami.png" alt="">
       </div>
       <h2 class="titulo-pixel status-valor">Namorando ♥</h2>
       <p class="status-data">desde <span class="data"></span></p>
       <p class="status-historia">desde 2020 · <button class="link-memoria" title="Rever a nossa lembrança">1º encontro: 26/09/2026 ♥</button><span class="dias"></span></p>
       <div class="party" aria-label="Party">
-        <div class="membro"><span class="nome">Tsunade</span><span class="hp"><i></i></span><span class="lv">Lv. ∞</span></div>
-        <div class="membro"><span class="nome">Kami</span><span class="hp"><i></i></span><span class="lv">Lv. ∞</span></div>
+        <div class="membro"><img class="avatar" src="img/tsunade-rosto.png" alt=""><span class="nome">Tsunade</span><span class="hp"><i></i></span><span class="lv">Lv. ∞</span></div>
+        <div class="membro"><img class="avatar" src="img/kami-rosto.png" alt=""><span class="nome">Kami</span><span class="hp"><i></i></span><span class="lv">Lv. ∞</span></div>
       </div>
     </section>
   </div>
@@ -162,17 +162,14 @@
     </div>
   </div>
 
-  <!-- a nossa música: player oficial do YouTube (a música não fica guardada no site) -->
+  <!-- a nossa música: arquivo de áudio do próprio site (app.js, MUSICA) -->
   <div id="radio" class="radio" hidden>
-    <button class="radio-botao" aria-label="Tocar ou pausar Quero Paz, de Filipe Ret">
+    <button class="radio-botao" aria-label="Tocar ou pausar a música">
       <span class="radio-play" aria-hidden="true">▶</span>
       <span class="radio-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-      <span class="radio-texto">Quero Paz<span class="radio-artista"> · Filipe Ret</span></span>
+      <span class="radio-texto"></span>
     </button>
-    <div class="radio-caixa">
-      <div class="radio-player"><div id="yt-player"></div></div>
-      <p class="radio-dica">toque no ▶ para ouvir <button class="radio-fechar" aria-label="Fechar o player">✕</button></p>
-    </div>
+    <audio id="musica" loop preload="none"></audio>
   </div>
 
   <!-- capítulo 6: a lembrança do dia 26/09/2026, conversando na banheira -->
