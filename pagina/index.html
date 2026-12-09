@@ -63,7 +63,6 @@
   <!-- painéis (convite, cartinhas, carta, pedido): sempre fora do casal -->
   <div id="zona-painel" class="zona">
     <section id="convite" class="painel convite" hidden>
-      <canvas class="mascote gatinha sentada" aria-hidden="true"></canvas>
       <h1 class="titulo-pixel">Uma galáxia<br>de amor</h1>
       <p class="subtitulo">Para você, my Darling</p>
       <button id="comecar" class="botao">
@@ -97,7 +96,7 @@
         <span class="sistema-sino" aria-hidden="true"></span>
         <span id="sistema-titulo">Mensagem do sistema</span>
       </div>
-      <p class="sistema-texto"><canvas class="icone-texto morango" aria-hidden="true"></canvas>Seu Moranguinho te enviou um convite de relacionamento.</p>
+      <p class="sistema-texto"><b>Kami</b> te enviou um convite de relacionamento.</p>
       <h1 class="titulo-pixel onda sistema-pergunta"></h1>
       <div class="sistema-botoes">
         <button class="sao sao-sim"><span class="sao-icone" aria-hidden="true">○</span><span>SIM</span></button>
@@ -109,16 +108,16 @@
     <section id="status" class="painel status" hidden>
       <div class="sistema-barra"><span class="sistema-sino" aria-hidden="true"></span><span>Status de relacionamento</span></div>
       <div class="casalzinho" aria-hidden="true">
-        <canvas class="mascote gatinha"></canvas>
+        <span class="nome-pixel">Tsunade</span>
         <canvas class="coracaozinho"></canvas>
-        <canvas class="mascote morango"></canvas>
+        <span class="nome-pixel">Kami</span>
       </div>
       <h2 class="titulo-pixel status-valor">Namorando ♥</h2>
       <p class="status-data">desde <span class="data"></span></p>
-      <p class="status-historia">desde 2020 · 1º encontro: 26/09/2026<span class="dias"></span></p>
+      <p class="status-historia">desde 2020 · <button class="link-memoria" title="Rever a nossa lembrança">1º encontro: 26/09/2026 ♥</button><span class="dias"></span></p>
       <div class="party" aria-label="Party">
-        <div class="membro"><canvas class="avatar gatinha" aria-hidden="true"></canvas><span class="nome">Gatinha</span><span class="hp"><i></i></span><span class="lv">Lv. ∞</span></div>
-        <div class="membro"><canvas class="avatar morango" aria-hidden="true"></canvas><span class="nome">Moranguinho</span><span class="hp"><i></i></span><span class="lv">Lv. ∞</span></div>
+        <div class="membro"><span class="nome">Tsunade</span><span class="hp"><i></i></span><span class="lv">Lv. ∞</span></div>
+        <div class="membro"><span class="nome">Kami</span><span class="hp"><i></i></span><span class="lv">Lv. ∞</span></div>
       </div>
     </section>
   </div>
@@ -129,7 +128,6 @@
       <span class="texto"></span><span class="contador"></span>
     </div>
     <button id="continuar" class="botao" hidden>Continuar</button>
-    <a id="trilha-carta" class="pilula trilha-carta" hidden target="_blank" rel="noopener">♪ antes de abrir, coloque <b>Infinity</b> para tocar</a>
     <div id="trilha-final" class="pilula trilha" hidden>
       <span class="trilha-titulo">♪ nossa trilha</span>
       <div class="trilha-links"></div>
@@ -157,10 +155,44 @@
       <div id="ls-reg-titulo" class="ls-reg-titulo">Registro de personagem</div>
       <div class="ls-reg-corpo">
         <p>Encontramos dados de uma vida passada.<br>Deseja continuar de onde paramos?</p>
-        <div class="ls-reg-nome">DARLING ( ♥ )</div>
+        <div class="ls-reg-nome">TSUNADE ( 2020 )</div>
         <div class="ls-reg-botoes"><button class="ls-sim">SIM</button><button class="ls-nao">NÃO</button></div>
         <p class="ls-reg-aviso" hidden>Esses dados não podem ser apagados ♥</p>
       </div>
+    </div>
+  </div>
+
+  <!-- a nossa música: player oficial do YouTube (a música não fica guardada no site) -->
+  <div id="radio" class="radio" hidden>
+    <button class="radio-botao" aria-label="Tocar ou pausar Quero Paz, de Filipe Ret">
+      <span class="radio-play" aria-hidden="true">▶</span>
+      <span class="radio-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span class="radio-texto">Quero Paz<span class="radio-artista"> · Filipe Ret</span></span>
+    </button>
+    <div class="radio-caixa">
+      <div class="radio-player"><div id="yt-player"></div></div>
+      <p class="radio-dica">toque no ▶ para ouvir <button class="radio-fechar" aria-label="Fechar o player">✕</button></p>
+    </div>
+  </div>
+
+  <!-- capítulo 6: a lembrança do dia 26/09/2026, conversando na banheira -->
+  <div id="memoria" hidden>
+    <div class="memoria-fundo" aria-hidden="true"></div>
+    <div class="memoria-palco">
+      <div class="memoria-quadro">
+        <img class="memoria-img" alt="Kami e Tsunade conversando na banheira, com a cidade acesa na janela, em pixel art" decoding="async">
+        <canvas class="memoria-fx" aria-hidden="true"></canvas>
+        <div class="memoria-luz" aria-hidden="true"></div>
+      </div>
+      <span class="memoria-carimbo" aria-hidden="true">26.09.2026</span>
+    </div>
+    <div class="memoria-lado">
+      <section class="painel memoria-card" hidden role="dialog" aria-modal="true" aria-labelledby="memoria-titulo">
+        <p class="memoria-cap">capítulo 6 de 6</p>
+        <h2 id="memoria-titulo" class="titulo-pixel rosa"></h2>
+        <p class="cartinha-texto"><span class="digitado"></span><span class="cursor" aria-hidden="true">_</span></p>
+        <p class="rodinha"><span class="fechar">toque para voltar</span></p>
+      </section>
     </div>
   </div>
 

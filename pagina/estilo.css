@@ -521,7 +521,7 @@ body.pronto #cena { opacity: 1; }
 .party { display: flex; flex-direction: column; gap: 5px; text-align: left; }
 .membro {
   display: grid;
-  grid-template-columns: auto minmax(86px, auto) 1fr auto;
+  grid-template-columns: minmax(70px, auto) 1fr auto;
   align-items: center;
   gap: 10px;
   font-weight: 700;
@@ -716,43 +716,39 @@ body.pronto #cena { opacity: 1; }
 /* ---------------------------------------------------------------- saídas suaves */
 .zona .saindo:not(.painel), #linkstart > .saindo { animation: sumir 0.45s ease both !important; }
 
-/* ---------------------------------------------------------------- gatinha laranja e moranguinho */
-.mascote, .avatar, .icone-texto, .coracaozinho { image-rendering: pixelated; image-rendering: crisp-edges; }
-.painel.convite { overflow: visible; }
-.mascote.sentada {                          /* a gatinha sentada em cima do convite */
-  position: absolute;
-  right: 18px;
-  top: 0;
-  width: calc(max(var(--px), 3.5px) * 18);
-  height: auto;
-  transform: translateY(-86%);
-  filter: drop-shadow(0 3px 4px rgba(20, 8, 50, 0.55));
-  animation: respirar 2.6s ease-in-out infinite;
-}
-@keyframes respirar {
-  0%, 100% { transform: translateY(-86%); }
-  50%      { transform: translateY(-89%) scaleY(1.03); }
-}
-.icone-texto {
-  width: 20px;
-  height: auto;
-  margin-right: 6px;
-  vertical-align: -4px;
-}
+/* ---------------------------------------------------------------- Tsunade ♥ Kami */
+.coracaozinho { image-rendering: pixelated; image-rendering: crisp-edges; }
 .casalzinho {
   display: flex;
   justify-content: center;
-  align-items: flex-end;
-  gap: 8px;
-  margin: -6px 0 2px;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 0;
 }
-.casalzinho .mascote { width: calc(max(var(--px), 3.2px) * 11); height: auto; animation: pulinho 1.4s ease-in-out infinite; }
-.casalzinho .mascote.morango { animation-delay: 0.7s; }
-.casalzinho .coracaozinho { width: calc(max(var(--px), 3.2px) * 6); height: auto; margin-bottom: 10px; animation: batida 1.1s ease-in-out infinite; }
-@keyframes pulinho { 50% { transform: translateY(-5px); } }
-.avatar { width: 20px; height: auto; }
+.nome-pixel {
+  font-family: var(--pixel-fonte);
+  font-weight: 600;
+  font-size: clamp(14px, 2.6vmin, 19px);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--rosa-claro);
+  text-shadow: 0 0 10px rgba(236, 72, 153, 0.55);
+}
+.casalzinho .coracaozinho { width: calc(max(var(--px), 3.2px) * 6); height: auto; animation: batida 1.1s ease-in-out infinite; }
 .status-historia { margin: 0 0 8px; font-size: clamp(12px, 2.1vmin, 14px); color: var(--rosa-claro); line-height: 1.45; }
 .status-historia .dias { display: block; color: var(--ouro-suave); font-weight: 800; }
+.link-memoria {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted rgba(251, 207, 232, 0.7);
+  text-underline-offset: 3px;
+}
+.link-memoria:hover { color: #FFFFFF; }
+.link-memoria:focus-visible { outline: 2px dashed var(--ouro); outline-offset: 2px; }
 
 /* ---------------------------------------------------------------- trilha (abre no Spotify) */
 .trilha { display: flex; flex-direction: column; align-items: center; gap: 5px; border-radius: 16px; padding: 7px 12px; }
@@ -764,7 +760,7 @@ body.pronto #cena { opacity: 1; }
   color: var(--ouro-suave);
 }
 .trilha-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-.trilha-links a, a.trilha-carta {
+.trilha-links a {
   color: #FDF2F8;
   text-decoration: none;
   font-weight: 700;
@@ -776,5 +772,182 @@ body.pronto #cena { opacity: 1; }
   transition: background 0.2s;
 }
 .trilha-links a small { font-weight: 600; opacity: 0.75; }
-.trilha-links a:hover, a.trilha-carta:hover { background: rgba(30, 215, 96, 0.32); }
-a.trilha-carta { font-size: clamp(12px, 2.2vmin, 14px); }
+.trilha-links a:hover { background: rgba(30, 215, 96, 0.32); }
+
+/* ---------------------------------------------------------------- a música (Quero Paz) */
+.radio {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(10px, env(safe-area-inset-right));
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.radio-botao {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 10px;
+  border-radius: 999px;
+  font: 700 12px var(--texto-fonte);
+  color: var(--creme);
+  background: rgba(30, 27, 75, 0.62);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(249, 168, 212, 0.5);
+  box-shadow: 0 4px 16px rgba(20, 8, 50, 0.4);
+  cursor: pointer;
+  animation: surgir 0.6s ease both;
+}
+.radio-botao:focus-visible { outline: 2px dashed var(--ouro); outline-offset: 2px; }
+.radio-play { font-size: 10px; color: var(--rosa); }
+.radio-eq { display: none; align-items: flex-end; gap: 2px; height: 12px; }
+.radio-eq i { width: 3px; height: 30%; border-radius: 1px; background: var(--rosa); animation: eq 0.9s ease-in-out infinite; }
+.radio-eq i:nth-child(2) { animation-delay: -0.3s; background: var(--ouro-suave); }
+.radio-eq i:nth-child(3) { animation-delay: -0.6s; }
+.radio-eq i:nth-child(4) { animation-delay: -0.15s; background: var(--rosa-claro); }
+.radio.tocando .radio-eq { display: flex; }
+.radio.tocando .radio-play { display: none; }
+@keyframes eq { 0%, 100% { height: 25%; } 50% { height: 100%; } }
+.radio-artista { opacity: 0.72; font-weight: 600; }
+@media (max-width: 600px) { .radio-artista { display: none; } }
+.radio-caixa {                                  /* o player só aparece se ela precisar tocar no ▶ */
+  margin-top: 8px;
+  padding: 6px;
+  border-radius: 12px;
+  background: rgba(30, 27, 75, 0.78);
+  border: 1px solid rgba(249, 168, 212, 0.5);
+  box-shadow: 0 8px 26px rgba(20, 8, 50, 0.5);
+  opacity: 0;
+  transform: translateY(-6px) scale(0.96);
+  transform-origin: top right;
+  pointer-events: none;
+  transition: opacity 0.35s, transform 0.35s;
+  position: absolute;
+  top: 100%;
+  right: 0;
+}
+.radio.aberto .radio-caixa { opacity: 1; transform: none; pointer-events: auto; }
+.radio-player, .radio-player iframe { display: block; width: 200px; height: 113px; border: 0; border-radius: 8px; overflow: hidden; }
+.radio-dica {
+  margin: 6px 2px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--rosa-claro);
+}
+.radio-fechar { border: 0; background: none; color: inherit; font-size: 13px; cursor: pointer; padding: 2px 4px; }
+
+/* ---------------------------------------------------------------- a lembrança (26/09/2026) */
+#memoria {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 3vw, 36px);
+  padding: 16px;
+  overflow: hidden;
+  background: #170D2A;
+  cursor: pointer;
+  animation: memoriaEntrar 0.9s ease both;
+}
+#memoria.saindo { animation: memoriaSair 0.7s ease both; }
+@keyframes memoriaEntrar { from { opacity: 0; } }
+@keyframes memoriaSair { to { opacity: 0; } }
+.memoria-fundo {
+  position: absolute;
+  inset: -60px;
+  background: url(img/banheira.jpg) center / cover;
+  filter: blur(26px) brightness(0.42) saturate(1.3);
+}
+.memoria-palco {
+  position: relative;
+  flex: none;
+  width: min(calc((100vh - 32px) * 1086 / 1448), 60vw);
+  width: min(calc((100dvh - 32px) * 1086 / 1448), 60vw);
+  aspect-ratio: 1086 / 1448;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid rgba(249, 168, 212, 0.55);
+  box-shadow: 0 18px 60px rgba(10, 4, 24, 0.7), 0 0 40px rgba(253, 186, 116, 0.22);
+}
+.memoria-quadro {
+  position: absolute;
+  inset: 0;
+  transform-origin: 52% 52%;
+  animation: aproximar 16s ease-in-out infinite alternate;
+}
+@keyframes aproximar { to { transform: scale(1.05) translateY(-0.8%); } }
+.memoria-img, .memoria-fx, .memoria-luz { position: absolute; inset: 0; width: 100%; height: 100%; }
+.memoria-img { object-fit: cover; user-select: none; -webkit-user-drag: none; }
+.memoria-fx { image-rendering: pixelated; image-rendering: crisp-edges; pointer-events: none; }
+#memoria.revelando .memoria-img { animation: revelar 1.8s ease-out both; }
+@keyframes revelar {
+  from { filter: blur(8px) brightness(1.9) saturate(0.3); }
+  to   { filter: none; }
+}
+.memoria-luz {                                  /* a luz quente do quarto respirando */
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(ellipse 45% 40% at 10% 42%, rgba(255, 140, 70, 0.4), transparent 70%),
+    radial-gradient(ellipse 50% 30% at 70% 80%, rgba(255, 120, 160, 0.18), transparent 70%);
+  animation: lampada 3.4s ease-in-out infinite;
+}
+@keyframes lampada {
+  0%, 100% { opacity: 0.55; }
+  45%      { opacity: 1; }
+  52%      { opacity: 0.85; }
+  60%      { opacity: 0.95; }
+}
+.memoria-carimbo {                              /* data de câmera, no canto da foto */
+  position: absolute;
+  right: 5%;
+  bottom: 3.5%;
+  font-family: var(--pixel-fonte);
+  font-size: clamp(13px, 2.4vmin, 18px);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: #FFB066;
+  text-shadow: 0 0 2px #7C2D12, 0 0 8px rgba(255, 120, 40, 0.95), 0 0 16px rgba(255, 120, 40, 0.5);
+}
+.memoria-lado {
+  position: relative;
+  flex: 0 1 26rem;
+  max-height: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.memoria-card { width: 100%; max-height: 100%; cursor: pointer; }
+.memoria-card .titulo-pixel { font-size: clamp(22px, 4.4vmin, 34px); }
+.memoria-cap {
+  margin: 0 0 6px;
+  font-family: var(--pixel-fonte);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--ouro-suave);
+}
+@media (orientation: portrait) {
+  #memoria {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 0 0 max(12px, env(safe-area-inset-bottom));
+  }
+  .memoria-palco {
+    width: min(100vw, calc(64vh * 1086 / 1448));
+    width: min(100vw, calc(64dvh * 1086 / 1448));
+    border-radius: 0 0 18px 18px;
+    border-top: 0;
+  }
+  .memoria-lado { flex: 1 1 auto; width: 100%; min-height: 0; padding: 0 12px; }
+  .memoria-card { width: min(100%, 30rem); }
+}

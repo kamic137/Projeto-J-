@@ -4,6 +4,8 @@
      convite -> 3, 2, 1, LINK START!, DARLING -> 6 estrelas no céu (cartinhas)
      -> constelação ligada pelo fio vermelho -> TE AMO, DARLING + tulipas
      -> cometa traz a carta -> mensagem -> ACEITAR -> QUER NAMORAR COMIGO?
+   O 6º capítulo abre a lembrança de 26/09/2026 (a banheira) e, desde o
+   COMEÇAR, toca Quero Paz (Filipe Ret) pelo player oficial do YouTube.
    Nada de interface fica em cima do casal: o layout calcula onde ele está
    na tela (a imagem usa object-fit: cover) e usa só as áreas livres.
    ========================================================================= */
@@ -11,17 +13,17 @@
 
 // ---------------------------------------------------------------- textos
 const NOME = "DARLING";
-const FRASES = ["LINK START!", "DESDE 2020", "KIMI NO NA WA", "MINHA GATINHA", "AKAI ITO ♥",
-                "INFINITY ♪", "MINHA ASUNA", "MELIODAS ♥ ELIZABETH", "SUKI DA ♥", "26.09.2026",
-                "PARTY DE DOIS", "MORANGUINHO ♥", "O FIO NOS UNE"];
+const FRASES = ["LINK START!", "DESDE 2020", "KIMI NO NA WA", "TSUNADE ♥", "AKAI ITO ♥",
+                "QUERO PAZ ♪", "MINHA ASUNA", "MELIODAS ♥ ELIZABETH", "SUKI DA ♥", "26.09.2026",
+                "PARTY DE DOIS", "KAMI ♥ TSUNADE", "INFINITY ♪", "O FIO NOS UNE"];
 // a nossa história: cada estrela achada abre o próximo capítulo (em ordem)
 const ESTRELAS = [
-  ["2020", "Um grupo de anime, uma foto sua... e eu soube na hora: era com você que eu queria ficar."],
+  ["2020", "Um grupo de anime, uma tal de Tsunade e uma foto sua... e eu soube na hora: era com você que eu queria ficar."],
   ["Rima perfeita", "Rap, Batalha da Aldeia, as mesmas músicas no fone: cada gosto em comum era mais um fio nos ligando."],
   ["Link start", "Sword Art Online fez a nossa conexão crescer de um jeito que nenhum jogo explica. Você virou a minha Asuna."],
   ["Kimi no na wa", "Your Name virou o nosso anime, e a gente passou a acreditar no akai ito: o fio vermelho que nos liga desde outras vidas."],
   ["Altos e baixos", "Teve silêncio, distância e tempo sem se falar. Mas o fio vermelho estica, embaraça... e nunca arrebenta."],
-  ["26 de setembro", "O dia em que finalmente te vi de perto. Como Meliodas e Elizabeth: em todas as vidas, eu te encontro."],
+  ["26 · 09 · 2026", "O dia em que finalmente te vi de perto. A cidade acesa lá fora, a água quentinha e a gente conversando como se o tempo tivesse parado: um dos melhores momentos da minha vida."],
 ];
 const PRIMEIRO_ENCONTRO = new Date(2026, 8, 26);            // 26/09/2026
 // a nossa trilha (abre no Spotify; as músicas não ficam no site)
@@ -461,6 +463,7 @@ let ultimo = performance.now();
 function quadro(agora) {
   const dt = Math.min(0.05, (agora - ultimo) / 1000);
   ultimo = agora;
+  if (memoria.cobre) { requestAnimationFrame(quadro); return; }   // a lembrança cobre a cena
   fx.t += dt;
   const W = tela.width, H = tela.height, t = fx.t;
   ctx.clearRect(0, 0, W, H);
@@ -624,50 +627,9 @@ pintarMapa($(".espada.kirito"), ESPADA_KIRITO, PALETA_KIRITO, "rgba(150,130,206,
 pintarMapa($(".espada.asuna"), ESPADA_ASUNA, PALETA_ASUNA, "#2a0f2e");
 copiarPara($(".coracao-assinatura"), SPRITES.coracao);
 
-// ---------------------------------------------------------------- a gatinha laranja e o moranguinho
-const GATINHA = [
-  ".o.........o.",
-  ".oP.......Po.",
-  "oOPo.....oPOo",
-  "oOOOoooooOOOo",
-  "oOQOOOOOOOQOo",
-  "oOOeOOOOOeOOo",
-  "oOpOOOnOOOpOo",
-  "oOOOOmOmOOOOo",
-  ".oOQOOOOOQOo.",
-  ".oOwOOOOOwOo.",
-  "oOwwwOOOwwwOo",
-  "oOOwwwwwwwOOo",
-  ".oOOOOOOOOOo.",
-  ".oWWo...oWWo.",
-];
-const PALETA_GATINHA = { o: "#c2410c", O: "#fb923c", Q: "#fdba74", P: "#f9a8d4", e: "#1f0a12",
-                         p: "#fda4af", n: "#f472b6", m: "#7c2d12", w: "#fff7ed", W: "#ffffff" };
-const MORANGO = [
-  "....g..g....",
-  "...gGggGg...",
-  "..rgGGGGgr..",
-  ".rRRrggrRRr.",
-  "rRRsRRRRsRRr",
-  "rRRRRRRRRRRr",
-  "rRReRRRReRRr",
-  "rRbRRmmRRbRr",
-  ".rRRsRRsRRr.",
-  ".rRRRRRRRRr.",
-  "..rRRsRRRr..",
-  "...rRRRRr...",
-  ".....rr.....",
-];
-const PALETA_MORANGO = { R: "#ef4444", r: "#b91c1c", s: "#fde68a", e: "#1f0a12", m: "#7f1d1d",
-                         b: "#fca5a5", g: "#15803d", G: "#4ade80" };
-SPRITES.gatinha = spriteMapa(GATINHA, PALETA_GATINHA, "#2a0f2e");
-SPRITES.morango = spriteMapa(MORANGO, PALETA_MORANGO, "#2a0f2e");
-document.querySelectorAll("canvas.gatinha").forEach((c) => copiarPara(c, SPRITES.gatinha));
-document.querySelectorAll("canvas.morango").forEach((c) => copiarPara(c, SPRITES.morango));
 copiarPara($(".coracaozinho"), SPRITES.coracao);
 
 // a nossa trilha: links que abrem no Spotify
-$("#trilha-carta").href = linkMusica(TRILHA[0]);
 $(".trilha-links").innerHTML = TRILHA.map((m) =>
   `<a href="${linkMusica(m)}" target="_blank" rel="noopener" title="${m[0]} - ${m[1]}" ` +
   `aria-label="${m[0]}, de ${m[1]}, no Spotify">${m[0]}</a>`).join("");
@@ -1120,7 +1082,7 @@ async function linkStart() {
   const login = ov.querySelector(".ls-login");          // login (só animação, nada é pedido)
   mostrar(login);
   await espera(350);
-  await digitarLetras(login.querySelector(".conta"), "Darling", 110);
+  await digitarLetras(login.querySelector(".conta"), "Tsunade", 110);
   await espera(250);
   await digitarLetras(login.querySelector(".senha"), "••••••••", 80);
   await espera(650);
@@ -1259,6 +1221,7 @@ async function frasesFlutuando() {
 }
 
 async function abrirCartinha(i) {                     // i = capítulo (ordem em que foi achada)
+  if (i === ESTRELAS.length - 1) return abrirMemoria();  // o último é a lembrança da banheira
   const painel = $("#cartinha");
   painel.querySelector("#cartinha-titulo").textContent = ESTRELAS[i][0];
   painel.querySelector(".numero").textContent = `capítulo ${i + 1} de 6`;
@@ -1359,10 +1322,8 @@ async function cometaTrazACarta() {
   explodir(z.l + z.w / 2, z.t + z.h / 2, 26);
   brilhos(z.l + z.w / 2, z.t + z.h / 2, 18);
   dica(tocando ? "Toque na carta para abrir" : "Clique na carta ou pressione ESPAÇO para abrir", "", true);
-  mostrar($("#trilha-carta"));                         // sugestão: Infinity tocando enquanto ela lê
   await esperarClique(env.querySelector(".envelope-botao"));
   await esconder($("#dica"), false);
-  await esconder($("#trilha-carta"), false);
   explodir(...centro(desenho), 20);
   const inicio = performance.now();
   await new Promise((resolver) => {                    // a aba abre
@@ -1432,6 +1393,406 @@ async function roteiro() {
 }
 
 // ======================================================================
+// A LEMBRANÇA: 26/09/2026, conversando na banheira (capítulo 6)
+// Medidas em px da imagem (1086 x 1448). O canvas de efeitos tem 1 "pixel"
+// para cada 4 px da imagem, como a própria arte.
+// ======================================================================
+const MEM = {
+  W: 272, H: 362, Q: 4,
+  vidro: { x0: 324, x1: 862, base: 576 },              // vidro do meio da janela (céu + cidade)
+  topoVidro: (x) => 224 - (x - 320) * 0.132,            // a moldura de cima é inclinada
+  horizonte: 396,
+  antena: [810, 404],
+  avenida: [[[832, 502], [740, 580]], [[752, 583], [842, 507]]],   // faróis descendo, lanternas subindo
+  cidade: [[324, 396, 862, 576], [545, 596, 590, 700], [790, 596, 862, 640]],
+  rostos: [[330, 560, 560, 800], [585, 620, 775, 820]],
+  aguaX: [382, 1086],
+  aguaTopo: (x) => (x < 560 ? 940 : x < 800 ? 976 : 1015),
+  aguaBorda: (x) => 990 + (x - 200) * 0.19,             // borda escura da banheira
+  entreNos: [560, 778],                                  // entre os rostos: sobem os coraçõezinhos
+};
+
+const memoria = {
+  el: $("#memoria"), img: $(".memoria-img"), c: $(".memoria-fx"),
+  ativo: false, cobre: false, t: 0, ultimo: 0,
+  luzes: [], estrelas: [], vapor: [], brilhos: [], ondas: [], bolhas: [], coracoes: [], carros: [],
+  aviao: null, cadente: null, reflexo: null, acum: {},
+};
+memoria.c.width = MEM.W;
+memoria.c.height = MEM.H;
+const mg = memoria.c.getContext("2d");
+const aleatorio = (a, b) => a + Math.random() * (b - a);
+const cel = (v) => v / MEM.Q;                            // px da imagem -> pixel da arte
+
+function noRosto(x, y) {                                 // px da imagem
+  return MEM.rostos.some(([x0, y0, x1, y1]) => x > x0 && x < x1 && y > y0 && y < y1);
+}
+
+function pontoNaAgua() {
+  for (let i = 0; i < 8; i++) {
+    const x = aleatorio(...MEM.aguaX);
+    const y0 = MEM.aguaTopo(x) + 4, y1 = MEM.aguaBorda(x) - 8;
+    if (y1 - y0 > 6) return [x, aleatorio(y0, y1)];
+  }
+  return [900, 1060];
+}
+
+// as janelinhas acesas da cidade, achadas na própria imagem
+function prepararLuzes() {
+  try {
+    const c = document.createElement("canvas");
+    c.width = MEM.W; c.height = MEM.H;
+    const g = c.getContext("2d", { willReadFrequently: true });
+    g.drawImage(memoria.img, 0, 0, MEM.W, MEM.H);
+    const d = g.getImageData(0, 0, MEM.W, MEM.H).data;
+    const achadas = [];
+    for (const [x0, y0, x1, y1] of MEM.cidade)
+      for (let y = Math.ceil(cel(y0)); y < cel(y1); y++)
+        for (let x = Math.ceil(cel(x0)); x < cel(x1); x++) {
+          const i = (y * MEM.W + x) * 4, r = d[i], gg = d[i + 1], b = d[i + 2];
+          if (r > 190 && gg > 120 && r + gg > 360 && b < 210) achadas.push({ x, y, cor: `rgb(${r},${gg},${b})` });
+        }
+    achadas.sort(() => Math.random() - 0.5);
+    memoria.luzes = achadas.slice(0, 80).map((l) => ({ ...l, estado: 0, t: aleatorio(0.5, 6) }));
+  } catch (e) {
+    memoria.luzes = [];                                   // sem acesso aos pixels: a cidade só não pisca
+  }
+}
+
+function criarEstrelasDaJanela() {
+  memoria.estrelas = [];
+  for (let i = 0; i < 18; i++) {
+    const x = aleatorio(MEM.vidro.x0 + 8, MEM.vidro.x1 - 8);
+    memoria.estrelas.push({ x, y: aleatorio(MEM.topoVidro(x) + 10, MEM.horizonte - 26),
+                            fase: Math.random() * 6.3, vel: aleatorio(1.2, 3.4), grande: Math.random() < 0.3 });
+  }
+}
+criarEstrelasDaJanela();
+
+function gerarMem(chave, taxa, dt, criar) {
+  memoria.acum[chave] = (memoria.acum[chave] || 0) + taxa * dt * (MOVIMENTO_REDUZIDO ? 0.35 : 1);
+  while (memoria.acum[chave] >= 1) { memoria.acum[chave] -= 1; criar(); }
+}
+
+function px(x, y, cor, a = 1) {                          // em pixels da arte
+  mg.globalAlpha = a;
+  mg.fillStyle = cor;
+  mg.fillRect(Math.round(x), Math.round(y), 1, 1);
+}
+
+function recortarVidro() {                               // desenha só dentro do vidro da janela
+  const { x0, x1, base } = MEM.vidro;
+  mg.beginPath();
+  mg.moveTo(cel(x0), cel(MEM.topoVidro(x0)));
+  mg.lineTo(cel(x1), cel(MEM.topoVidro(x1)));
+  mg.lineTo(cel(x1), cel(base));
+  mg.lineTo(cel(x0), cel(base));
+  mg.closePath();
+  mg.clip();
+}
+
+function desenharMemoria(dt, t) {
+  mg.clearRect(0, 0, MEM.W, MEM.H);
+
+  // ------------------------------------------------ lá fora: céu, avião, estrela cadente, cidade
+  mg.save();
+  recortarVidro();
+  for (const e of memoria.estrelas) {
+    const b = 0.5 + 0.5 * Math.sin(e.fase + t * e.vel);
+    if (b < 0.2) continue;
+    const x = cel(e.x), y = cel(e.y);
+    if (e.grande && b > 0.75) {
+      px(x - 1, y, "#fde68a", b * 0.6); px(x + 1, y, "#fde68a", b * 0.6);
+      px(x, y - 1, "#fde68a", b * 0.6); px(x, y + 1, "#fde68a", b * 0.6);
+    }
+    px(x, y, "#fffbeb", b);
+  }
+
+  if (!memoria.cadente && Math.random() < dt / 9) {      // estrela cadente de vez em quando
+    const x = aleatorio(560, 840);
+    memoria.cadente = { x, y: aleatorio(MEM.topoVidro(x) + 14, 300), vida: 0, dur: aleatorio(0.6, 0.9) };
+  }
+  if (memoria.cadente) {
+    const s = memoria.cadente;
+    s.vida += dt;
+    const u = s.vida / s.dur;
+    const hx = cel(s.x) - u * 34, hy = cel(s.y) + u * 15;
+    const a = Math.sin(Math.PI * Math.min(u, 1));
+    for (let k = 0; k < 9; k++) px(hx + k * 1.6, hy - k * 0.7, k ? "#fbcfe8" : "#ffffff", a * (1 - k / 9));
+    if (u >= 1) memoria.cadente = null;
+  }
+
+  if (!memoria.aviao && Math.random() < dt / 16) memoria.aviao = { x: MEM.vidro.x1 + 10, y: aleatorio(250, 300) };
+  if (memoria.aviao) {                                   // um avião cruzando a noite, piscando
+    const v = memoria.aviao;
+    v.x -= 20 * dt;
+    v.y += 1.2 * dt;
+    const x = cel(v.x), y = cel(v.y);
+    px(x, y, "#c4b5fd", 0.55);
+    if ((t % 1.1) < 0.18) px(x - 1, y, "#ff4d4d", 1);
+    if (((t + 0.5) % 1.6) < 0.08) px(x + 1, y, "#ffffff", 1);
+    if (v.x < MEM.vidro.x0 - 10) memoria.aviao = null;
+  }
+
+  // janelas acendendo e apagando
+  for (const l of memoria.luzes) {
+    l.t -= dt;
+    if (l.t <= 0) {
+      const r = Math.random();
+      l.estado = r < 0.62 ? 0 : r < 0.8 ? 1 : 2;          // 0 normal, 1 apagada, 2 mais acesa
+      l.t = l.estado === 0 ? aleatorio(2, 9) : aleatorio(0.7, 2.6);
+    }
+    if (l.estado === 1) px(l.x, l.y, "#24142f", 0.82);
+    else if (l.estado === 2) {
+      mg.globalCompositeOperation = "lighter";
+      px(l.x, l.y, l.cor, 0.55);
+      px(l.x - 1, l.y, l.cor, 0.14); px(l.x + 1, l.y, l.cor, 0.14);
+      px(l.x, l.y - 1, l.cor, 0.14); px(l.x, l.y + 1, l.cor, 0.14);
+      mg.globalCompositeOperation = "source-over";
+    }
+  }
+
+  // carros na avenida: faróis descendo, lanternas subindo
+  MEM.avenida.forEach((faixa, n) => gerarMem("carro" + n, 1.6, dt, () =>
+    memoria.carros.push({ n, u: 0, vel: aleatorio(0.16, 0.26) })));
+  mg.globalCompositeOperation = "lighter";
+  for (const c of memoria.carros) {
+    c.u += c.vel * dt;
+    const [[ax, ay], [bx, by]] = MEM.avenida[c.n];
+    const x = cel(ax + (bx - ax) * c.u), y = cel(ay + (by - ay) * c.u);
+    const cor = c.n === 0 ? "#fff4d6" : "#ff6a3d";
+    const a = Math.min(1, c.u * 6, (1 - c.u) * 6);
+    px(x, y, cor, 0.9 * a);
+    px(x + (c.n ? -1 : 1), y, cor, 0.25 * a);
+  }
+  mg.globalCompositeOperation = "source-over";
+  memoria.carros = memoria.carros.filter((c) => c.u < 1);
+
+  // luz vermelha da antena, lá no horizonte
+  const pulso = Math.pow(Math.max(0, Math.sin(t * 2.4)), 2);
+  if (pulso > 0.05) {
+    const [ax, ay] = [cel(MEM.antena[0]), cel(MEM.antena[1])];
+    mg.globalCompositeOperation = "lighter";
+    px(ax, ay, "#ff3b3b", pulso);
+    px(ax - 1, ay, "#ff3b3b", pulso * 0.3); px(ax + 1, ay, "#ff3b3b", pulso * 0.3);
+    px(ax, ay - 1, "#ff3b3b", pulso * 0.3); px(ax, ay + 1, "#ff3b3b", pulso * 0.3);
+    mg.globalCompositeOperation = "source-over";
+  }
+
+  // um reflexo de luz passando no vidro
+  if (!memoria.reflexo && Math.random() < dt / 11) memoria.reflexo = { u: 0 };
+  if (memoria.reflexo) {
+    const r = memoria.reflexo;
+    r.u += dt / 2.6;
+    const xb = cel(MEM.vidro.x0) - 30 + r.u * (cel(MEM.vidro.x1 - MEM.vidro.x0) + 60);
+    const a = Math.sin(Math.PI * Math.min(r.u, 1));
+    mg.fillStyle = "#ffffff";
+    for (let y = cel(150); y < cel(MEM.vidro.base); y++) {
+      const x = xb + (y - cel(150)) * 0.45;
+      mg.globalAlpha = 0.06 * a; mg.fillRect(Math.round(x), y, 6, 1);
+      mg.globalAlpha = 0.04 * a; mg.fillRect(Math.round(x) + 9, y, 2, 1);
+    }
+    if (r.u >= 1) memoria.reflexo = null;
+  }
+  mg.restore();
+
+  // ------------------------------------------------ a água: brilhos, ondinhas, bolhas
+  gerarMem("brilho", 22, dt, () => {
+    const [x, y] = pontoNaAgua();
+    memoria.brilhos.push({ x: cel(x), y: cel(y), vida: 0, dur: aleatorio(0.5, 1.3) });
+  });
+  for (const b of memoria.brilhos) {
+    b.vida += dt;
+    const a = Math.sin(Math.PI * b.vida / b.dur);
+    if (a <= 0) continue;
+    px(b.x, b.y, "#ffffff", a * 0.95);
+    if (a > 0.7) {
+      px(b.x - 1, b.y, "#fbcfe8", a * 0.45); px(b.x + 1, b.y, "#fbcfe8", a * 0.45);
+      px(b.x, b.y - 1, "#fbcfe8", a * 0.3); px(b.x, b.y + 1, "#fbcfe8", a * 0.3);
+    }
+  }
+  memoria.brilhos = memoria.brilhos.filter((b) => b.vida < b.dur);
+
+  gerarMem("onda", 6, dt, () => {
+    const [x, y] = pontoNaAgua();
+    memoria.ondas.push({ x: cel(x), y: cel(y), comp: 3 + ((Math.random() * 6) | 0),
+                         vx: aleatorio(-1.5, 1.5), vida: 0, dur: aleatorio(1.8, 3.2) });
+  });
+  mg.fillStyle = "#ffe4f1";
+  for (const o of memoria.ondas) {
+    o.vida += dt;
+    o.x += o.vx * dt;
+    mg.globalAlpha = 0.42 * Math.sin(Math.PI * o.vida / o.dur);
+    if (mg.globalAlpha > 0) mg.fillRect(Math.round(o.x), Math.round(o.y), o.comp, 1);
+  }
+  memoria.ondas = memoria.ondas.filter((o) => o.vida < o.dur);
+
+  gerarMem("bolha", 7, dt, () => {
+    const x = aleatorio(...MEM.aguaX);
+    memoria.bolhas.push({ x: cel(x), y: cel(MEM.aguaTopo(x) + aleatorio(2, 40)), sobe: aleatorio(2, 6),
+                          vida: 0, dur: aleatorio(0.8, 1.8) });
+  });
+  for (const b of memoria.bolhas) {
+    b.vida += dt;
+    const u = b.vida / b.dur;
+    if (u < 0.85) px(b.x, b.y - u * b.sobe, "#ffffff", 0.75);
+    else {                                                // ploc!
+      px(b.x - 1, b.y - b.sobe - 1, "#ffffff", 0.5); px(b.x + 1, b.y - b.sobe - 1, "#ffffff", 0.5);
+      px(b.x - 1, b.y - b.sobe + 1, "#ffffff", 0.35); px(b.x + 1, b.y - b.sobe + 1, "#ffffff", 0.35);
+    }
+  }
+  memoria.bolhas = memoria.bolhas.filter((b) => b.vida < b.dur);
+
+  // ------------------------------------------------ vapor subindo da água quentinha
+  gerarMem("vapor", 11, dt, () => {
+    const x = Math.random() < 0.6 ? aleatorio(760, 1086) : aleatorio(382, 760);
+    memoria.vapor.push({ x, y: MEM.aguaTopo(x) + aleatorio(-6, 40), r: aleatorio(2, 3.5),
+                         sobe: aleatorio(22, 40), fase: Math.random() * 6.3, vida: 0, dur: aleatorio(3.5, 6.5) });
+  });
+  for (const v of memoria.vapor) {
+    v.vida += dt;
+    v.y -= v.sobe * dt;
+    const x = v.x + Math.sin(v.fase + v.vida * 0.9) * 14;
+    const u = v.vida / v.dur;
+    let a = 0.19 * Math.sin(Math.PI * u);
+    if (noRosto(x, v.y)) a *= 0.2;                       // o vapor não esconde os rostos
+    if (a <= 0.005) continue;
+    const r = v.r + u * 3, cx = cel(x), cy = cel(v.y);
+    mg.globalAlpha = a;
+    mg.fillStyle = "#fff1f7";
+    for (let dy = -Math.floor(r); dy <= r; dy++) {
+      const w = Math.round(Math.sqrt(Math.max(0, r * r - dy * dy)));
+      mg.fillRect(Math.round(cx - w), Math.round(cy + dy), 2 * w + 1, 1);
+    }
+  }
+  memoria.vapor = memoria.vapor.filter((v) => v.vida < v.dur);
+
+  // ------------------------------------------------ coraçõezinhos subindo entre os dois
+  gerarMem("coracao", 0.45, dt, () =>
+    memoria.coracoes.push({ x: MEM.entreNos[0] + aleatorio(-4, 4), y: MEM.entreNos[1], vida: 0, dur: 3.8,
+                            fase: Math.random() * 6.3 }));
+  mg.imageSmoothingEnabled = false;
+  for (const h of memoria.coracoes) {
+    h.vida += dt;
+    const u = h.vida / h.dur;
+    const x = cel(h.x + Math.sin(h.fase + h.vida * 2.2) * 6), y = cel(h.y - u * 230);
+    mg.globalAlpha = Math.min(1, u * 5, (1 - u) * 2.5) * 0.95;
+    mg.drawImage(SPRITES.coracao, Math.round(x - 4), Math.round(y - 4));
+  }
+  memoria.coracoes = memoria.coracoes.filter((h) => h.vida < h.dur);
+  mg.globalAlpha = 1;
+}
+
+function quadroMemoria(agora) {
+  if (!memoria.ativo) return;
+  const dt = Math.min(0.05, (agora - memoria.ultimo) / 1000);
+  memoria.ultimo = agora;
+  memoria.t += dt;
+  desenharMemoria(dt, memoria.t);
+  requestAnimationFrame(quadroMemoria);
+}
+
+async function abrirMemoria() {
+  const ov = memoria.el, card = ov.querySelector(".memoria-card");
+  const [titulo, texto] = ESTRELAS[ESTRELAS.length - 1];
+  card.querySelector("#memoria-titulo").textContent = titulo;
+  card.querySelector(".digitado").textContent = "";
+  card.classList.remove("terminou");
+  clarao("#fff1f2", 0.55, 0.9);                          // flashback
+  await espera(220);
+  ov.classList.remove("saindo");
+  ov.classList.add("revelando");
+  mostrar(ov);
+  if (!memoria.ativo) {
+    memoria.ativo = true;
+    memoria.ultimo = performance.now();
+    for (let i = 0; i < 90; i++) desenharMemoria(1 / 15, (memoria.t += 1 / 15));   // já começa vivo
+    requestAnimationFrame(quadroMemoria);
+  }
+  await espera(900);
+  memoria.cobre = true;
+  await espera(500);
+  mostrar(card);
+  await espera(250);
+  const escrita = digitar(card.querySelector(".digitado"), texto, 30);
+  escrita.promessa.then(() => card.classList.add("terminou"));
+  for (;;) {
+    await esperarClique(ov);
+    if (!escrita.completo) { escrita.completar(); continue; }
+    break;
+  }
+  memoria.cobre = false;
+  ov.classList.add("saindo");
+  await espera(700);
+  ov.hidden = true;
+  ov.classList.remove("saindo", "revelando");
+  card.hidden = true;
+  memoria.ativo = false;
+}
+
+// ======================================================================
+// A MÚSICA: Quero Paz, do Filipe Ret (player oficial do YouTube)
+// O navegador só deixa tocar com som depois de um toque: o COMEÇAR.
+// No iPhone o YouTube pede um toque no próprio player, então ele aparece.
+// ======================================================================
+const MUSICA = { id: "0qljXSUQXrI", titulo: "Quero Paz", artista: "Filipe Ret" };
+const radio = { el: $("#radio"), player: null, pronto: false, quer: false, estado: -1, checagem: 0 };
+
+function carregarMusica() {
+  if (!/^https?:$/.test(location.protocol)) { radio.el.classList.add("sem-player"); return; }
+  window.onYouTubeIframeAPIReady = () => {
+    radio.player = new YT.Player("yt-player", {
+      width: 200, height: 113, videoId: MUSICA.id,
+      playerVars: { playsinline: 1, rel: 0, loop: 1, playlist: MUSICA.id, origin: location.origin },
+      events: {
+        onReady() {
+          radio.pronto = true;
+          radio.player.setVolume(80);
+          if (radio.quer) tocarMusica();
+        },
+        onStateChange(e) {
+          radio.estado = e.data;
+          if (e.data === 0 && radio.quer) radio.player.playVideo();      // acabou: de novo
+          if (e.data === 1) { radio.quer = true; radio.el.classList.remove("aberto"); }
+          if (e.data === 2) radio.quer = false;
+          radio.el.classList.toggle("tocando", e.data === 1 || e.data === 3);
+        },
+        onError() { radio.el.classList.add("sem-player"); radio.el.classList.remove("aberto"); },
+      },
+    });
+  };
+  const s = document.createElement("script");
+  s.src = "https://www.youtube.com/iframe_api";
+  s.async = true;
+  s.onerror = () => radio.el.classList.add("sem-player");
+  document.head.appendChild(s);
+}
+
+function tocarMusica() {
+  radio.quer = true;
+  if (!radio.pronto) return;
+  radio.player.playVideo();
+  clearTimeout(radio.checagem);
+  radio.checagem = setTimeout(() => {                    // som bloqueado: mostra o player para ela tocar
+    if (radio.estado !== 1 && radio.estado !== 3 && !radio.el.classList.contains("sem-player"))
+      radio.el.classList.add("aberto");
+  }, 2600);
+}
+
+radio.el.querySelector(".radio-botao").addEventListener("click", (e) => {
+  e.currentTarget.blur();                                // ESPAÇO continua sendo da história
+  if (radio.el.classList.contains("sem-player")) {
+    window.open(`https://www.youtube.com/watch?v=${MUSICA.id}`, "_blank", "noopener");
+    return;
+  }
+  if (radio.el.classList.contains("tocando")) { radio.quer = false; radio.player.pauseVideo(); }
+  else tocarMusica();
+});
+radio.el.querySelector(".radio-fechar").addEventListener("click", () => radio.el.classList.remove("aberto"));
+$("#comecar").addEventListener("click", () => { mostrar(radio.el); tocarMusica(); }, { once: true });
+$(".link-memoria").addEventListener("click", () => { if (memoria.el.hidden) abrirMemoria(); });
+
+// ======================================================================
 // INÍCIO
 // ======================================================================
 let agendado = false;
@@ -1445,6 +1806,10 @@ window.addEventListener("orientationchange", aoRedimensionar);
 
 calcularLayout();
 requestAnimationFrame(quadro);
+
+memoria.img.addEventListener("load", prepararLuzes, { once: true });
+memoria.img.src = "img/banheira.jpg";                 // a lembrança já vai carregando
+carregarMusica();
 
 const imagem = $("#cena");
 const comecar = () => {
