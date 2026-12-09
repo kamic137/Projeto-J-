@@ -11,16 +11,27 @@
 
 // ---------------------------------------------------------------- textos
 const NOME = "DARLING";
-const FRASES = ["LINK START!", "KIMI NO NA WA", "AKAI ITO ♥", "MINHA ASUNA", "SUKI DA ♥",
-                "FIO VERMELHO", "PARTY DE DOIS", "MUSUBI", "O FIO NOS UNE"];
+const FRASES = ["LINK START!", "DESDE 2020", "KIMI NO NA WA", "MINHA GATINHA", "AKAI ITO ♥",
+                "INFINITY ♪", "MINHA ASUNA", "MELIODAS ♥ ELIZABETH", "SUKI DA ♥", "26.09.2026",
+                "PARTY DE DOIS", "MORANGUINHO ♥", "O FIO NOS UNE"];
+// a nossa história: cada estrela achada abre o próximo capítulo (em ordem)
 const ESTRELAS = [
-  ["O começo", "Como o cometa que cruza o céu a cada mil anos, você chegou e mudou o meu mundo inteiro."],
-  ["Akai ito", "Dizem que um fio vermelho invisível liga quem nasceu para se encontrar. O meu sempre levou até você."],
-  ["Link start", "Se a vida fosse Aincrad, eu subiria os 100 andares só para te encontrar no final."],
-  ["Seu nome", "Mesmo que um dia eu esquecesse tudo, eu escreveria na sua mão: eu te amo."],
-  ["Musubi", "Os fios se entrelaçam, se desfazem e se unem de novo. O tempo pode girar: eu sempre volto pra você."],
-  ["Party de dois", "No meu mundo não existe game over: só você e eu, numa party de dois, para sempre."],
+  ["2020", "Um grupo de anime, uma foto sua... e eu soube na hora: era com você que eu queria ficar."],
+  ["Rima perfeita", "Rap, Batalha da Aldeia, as mesmas músicas no fone: cada gosto em comum era mais um fio nos ligando."],
+  ["Link start", "Sword Art Online fez a nossa conexão crescer de um jeito que nenhum jogo explica. Você virou a minha Asuna."],
+  ["Kimi no na wa", "Your Name virou o nosso anime, e a gente passou a acreditar no akai ito: o fio vermelho que nos liga desde outras vidas."],
+  ["Altos e baixos", "Teve silêncio, distância e tempo sem se falar. Mas o fio vermelho estica, embaraça... e nunca arrebenta."],
+  ["26 de setembro", "O dia em que finalmente te vi de perto. Como Meliodas e Elizabeth: em todas as vidas, eu te encontro."],
 ];
+const PRIMEIRO_ENCONTRO = new Date(2026, 8, 26);            // 26/09/2026
+// a nossa trilha (abre no Spotify; as músicas não ficam no site)
+const TRILHA = [
+  ["Infinity", "Jaymes Young"],
+  ["Sweater Weather", "The Neighbourhood"],
+  ["Church", "Chase Atlantic"],
+];
+const linkMusica = ([titulo, artista]) =>
+  `https://open.spotify.com/search/${encodeURIComponent(`${titulo} ${artista}`)}`;
 const MENSAGEM =
   "Eu te amo muito minha princesa, a melhor coisa que me aconteceu foi ter te " +
   "conhecido e principalmente ter voltado a falar contigo esse ano. O que eu " +
@@ -613,6 +624,54 @@ pintarMapa($(".espada.kirito"), ESPADA_KIRITO, PALETA_KIRITO, "rgba(150,130,206,
 pintarMapa($(".espada.asuna"), ESPADA_ASUNA, PALETA_ASUNA, "#2a0f2e");
 copiarPara($(".coracao-assinatura"), SPRITES.coracao);
 
+// ---------------------------------------------------------------- a gatinha laranja e o moranguinho
+const GATINHA = [
+  ".o.........o.",
+  ".oP.......Po.",
+  "oOPo.....oPOo",
+  "oOOOoooooOOOo",
+  "oOQOOOOOOOQOo",
+  "oOOeOOOOOeOOo",
+  "oOpOOOnOOOpOo",
+  "oOOOOmOmOOOOo",
+  ".oOQOOOOOQOo.",
+  ".oOwOOOOOwOo.",
+  "oOwwwOOOwwwOo",
+  "oOOwwwwwwwOOo",
+  ".oOOOOOOOOOo.",
+  ".oWWo...oWWo.",
+];
+const PALETA_GATINHA = { o: "#c2410c", O: "#fb923c", Q: "#fdba74", P: "#f9a8d4", e: "#1f0a12",
+                         p: "#fda4af", n: "#f472b6", m: "#7c2d12", w: "#fff7ed", W: "#ffffff" };
+const MORANGO = [
+  "....g..g....",
+  "...gGggGg...",
+  "..rgGGGGgr..",
+  ".rRRrggrRRr.",
+  "rRRsRRRRsRRr",
+  "rRRRRRRRRRRr",
+  "rRReRRRReRRr",
+  "rRbRRmmRRbRr",
+  ".rRRsRRsRRr.",
+  ".rRRRRRRRRr.",
+  "..rRRsRRRr..",
+  "...rRRRRr...",
+  ".....rr.....",
+];
+const PALETA_MORANGO = { R: "#ef4444", r: "#b91c1c", s: "#fde68a", e: "#1f0a12", m: "#7f1d1d",
+                         b: "#fca5a5", g: "#15803d", G: "#4ade80" };
+SPRITES.gatinha = spriteMapa(GATINHA, PALETA_GATINHA, "#2a0f2e");
+SPRITES.morango = spriteMapa(MORANGO, PALETA_MORANGO, "#2a0f2e");
+document.querySelectorAll("canvas.gatinha").forEach((c) => copiarPara(c, SPRITES.gatinha));
+document.querySelectorAll("canvas.morango").forEach((c) => copiarPara(c, SPRITES.morango));
+copiarPara($(".coracaozinho"), SPRITES.coracao);
+
+// a nossa trilha: links que abrem no Spotify
+$("#trilha-carta").href = linkMusica(TRILHA[0]);
+$(".trilha-links").innerHTML = TRILHA.map((m) =>
+  `<a href="${linkMusica(m)}" target="_blank" rel="noopener" title="${m[0]} - ${m[1]}" ` +
+  `aria-label="${m[0]}, de ${m[1]}, no Spotify">${m[0]}</a>`).join("");
+
 // envelope: aba de 0 (fechada) a 1 (aberta para cima)
 function desenharEnvelope(c, abertura) {
   const W = 27, H = 26, oy = 7;                       // espaço para a aba aberta
@@ -1162,12 +1221,17 @@ async function comemorar() {
   mostrar(conquista);
   await espera(900);
   const status = $("#status");
-  status.querySelector(".data").textContent = new Date().toLocaleDateString("pt-BR");
+  const hoje = new Date();
+  status.querySelector(".data").textContent = hoje.toLocaleDateString("pt-BR");
+  const dias = Math.round((new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()) - PRIMEIRO_ENCONTRO) / 864e5);
+  status.querySelector(".dias").textContent =
+    dias > 1 ? `${dias} dias desde que te vi de perto` : dias === 1 ? "1 dia desde que te vi de perto" : "";
   mostrar(status);
-  await espera(3200);
+  await espera(1600);
+  mostrar($("#trilha-final"));                           // nossa trilha, no rodapé
+  await espera(4200);
+  await esconder(conquista);                             // a conquista dá lugar à legenda no céu
   mostrar($("#legenda-final"));
-  await espera(3500);
-  await esconder(conquista);                             // libera o céu para os fogos
 }
 
 let frasesAtivas = false;
@@ -1194,10 +1258,10 @@ async function frasesFlutuando() {
   }
 }
 
-async function abrirCartinha(i) {
+async function abrirCartinha(i) {                     // i = capítulo (ordem em que foi achada)
   const painel = $("#cartinha");
   painel.querySelector("#cartinha-titulo").textContent = ESTRELAS[i][0];
-  painel.querySelector(".numero").textContent = `estrela ${i + 1} de 6`;
+  painel.querySelector(".numero").textContent = `capítulo ${i + 1} de 6`;
   painel.classList.remove("terminou");
   $("#zona-ceu").style.opacity = L.painelNoCeu ? "0.25" : "1";
   mostrar(painel);
@@ -1246,7 +1310,7 @@ async function constelacao() {
       encontradas++;
       $("#dica .contador").textContent = `${encontradas} de 6`;
       acaoTeclado = null;
-      await abrirCartinha(i);
+      await abrirCartinha(encontradas - 1);
       ocupado = false;
       if (encontradas === 6) resolver();
       else acaoTeclado = abrirProxima;
@@ -1295,8 +1359,10 @@ async function cometaTrazACarta() {
   explodir(z.l + z.w / 2, z.t + z.h / 2, 26);
   brilhos(z.l + z.w / 2, z.t + z.h / 2, 18);
   dica(tocando ? "Toque na carta para abrir" : "Clique na carta ou pressione ESPAÇO para abrir", "", true);
+  mostrar($("#trilha-carta"));                         // sugestão: Infinity tocando enquanto ela lê
   await esperarClique(env.querySelector(".envelope-botao"));
   await esconder($("#dica"), false);
+  await esconder($("#trilha-carta"), false);
   explodir(...centro(desenho), 20);
   const inicio = performance.now();
   await new Promise((resolver) => {                    // a aba abre
