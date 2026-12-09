@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1E1B4B">
+  <title>Uma galáxia de amor - para você, my Darling</title>
+  <meta name="description" content="Uma galáxia de amor, para você, my Darling.">
+  <link rel="preload" as="image" href="img/cena.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Nunito:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <!-- cena de fundo em pixel art: o casal fica sempre no centro (ver app.js) -->
+  <img id="cena" src="img/cena.jpg" alt="Casal dançando de mãos dadas num terminal de ônibus ao pôr do sol, com uma cerejeira e a cidade ao fundo" decoding="async">
+
+  <!-- pétalas, estrelas piscando, cometa e coraçõezinhos (pixel art em canvas) -->
+  <canvas id="particulas" aria-hidden="true"></canvas>
+
+  <!-- tulipas brancas que brotam nos cantos do campo -->
+  <div id="tulipas" aria-hidden="true">
+    <canvas class="ramo esquerda"></canvas>
+    <canvas class="ramo direita"></canvas>
+  </div>
+
+  <!-- céu: constelação (estrelas + fio vermelho) e frases flutuando -->
+  <div id="zona-ceu" class="zona">
+    <svg id="fio" aria-hidden="true"></svg>
+    <div id="estrelas"></div>
+    <div id="frases" aria-hidden="true"></div>
+  </div>
+
+  <!-- títulos grandes: contagem, constelação, TE AMO, pergunta -->
+  <div id="zona-titulo" class="zona">
+    <div id="contagem" class="titulo-pixel" aria-live="polite"></div>
+    <div id="rotulo-constelacao" class="bloco-titulo" hidden>
+      <h2 class="titulo-pixel ouro">Constelação Darling</h2>
+      <p class="legenda-fio">unidas pelo akai ito, o fio vermelho do destino</p>
+    </div>
+    <h1 id="titulo-amor" class="titulo-pixel onda" hidden></h1>
+    <div id="pergunta" class="bloco-titulo" hidden>
+      <h1 class="titulo-pixel onda grande"></h1>
+      <div class="coracoes-pergunta" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <!-- painéis (convite, cartinhas, carta): sempre fora do casal -->
+  <div id="zona-painel" class="zona">
+    <section id="convite" class="painel convite" hidden>
+      <h1 class="titulo-pixel">Uma galáxia<br>de amor</h1>
+      <p class="subtitulo">Para você, my Darling</p>
+      <button id="comecar" class="botao">
+        <canvas class="espada kirito" aria-hidden="true"></canvas>
+        <span>Começar</span>
+        <canvas class="espada asuna" aria-hidden="true"></canvas>
+      </button>
+    </section>
+
+    <section id="cartinha" class="painel cartinha" hidden role="dialog" aria-modal="true" aria-labelledby="cartinha-titulo">
+      <h2 id="cartinha-titulo" class="titulo-pixel rosa"></h2>
+      <p class="cartinha-texto"><span class="digitado"></span><span class="cursor" aria-hidden="true">_</span></p>
+      <p class="rodinha"><span class="numero"></span><span class="fechar">toque para fechar</span></p>
+    </section>
+
+    <div id="envelope" hidden>
+      <button class="envelope-botao" aria-label="Abrir a carta">
+        <canvas class="envelope-desenho"></canvas>
+      </button>
+    </div>
+
+    <section id="carta" class="painel carta" hidden aria-live="polite">
+      <p class="carta-texto"><span class="digitado"></span><span class="cursor" aria-hidden="true">_</span></p>
+      <p class="assinatura"><span class="digitado"></span><canvas class="coracao-assinatura" aria-hidden="true"></canvas></p>
+      <button id="aceitar" class="botao" hidden>Aceitar</button>
+    </section>
+  </div>
+
+  <!-- ações e dicas: embaixo do casal (celular) ou junto aos painéis -->
+  <div id="zona-acoes" class="zona">
+    <div id="dica" class="pilula" hidden>
+      <span class="texto"></span><span class="contador"></span>
+    </div>
+    <button id="continuar" class="botao" hidden>Continuar</button>
+    <p id="legenda-final" class="pilula legenda" hidden>como Kirito e Asuna,<br>como Taki e Mitsuha: só nós dois</p>
+  </div>
+
+  <noscript><p class="pilula aviso">Ative o JavaScript para ver a surpresa.</p></noscript>
+  <script src="app.js"></script>
+</body>
+</html>
