@@ -144,16 +144,6 @@ const CORACAO = [".XX.XX.", "XhXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X...
 const PALETA_CORACAO = { X: "#ec4899", h: "#fbcfe8" };
 const CORACAO_MINI = [".a.a.", "aaaaa", ".aaa.", "..a.."];
 
-const TULIPA = ["I.....W.....I", "II...WWW...II", "III.WWWWW.III", "IIIPWWWWWPIII",
-                "IIIPWWWWWPIII", "IIPWWWWWWWPII", "IIPWWWWWWWPII", "IPWWWWWWWWWPI",
-                "IPWWWWWWWWWPI", "PPWWWWWWWWWPP", ".PPWWWWWWWPP.", "..GPPWWWPPG..",
-                "...GGPPPGG...", ".....GGG....."];
-const BOTAO_TULIPA = ["....W....", "...WWI...", "..IWWWP..", "..IWWWP..", ".IIWWWPP.", ".IIWWWPP.",
-                      "IIIWWWPPP", ".IIWWWPP.", ".GIWWWPG.", "..GPWPG..", "...GGG..."];
-const PALETA_TULIPA = { W: "#ffffff", I: "#ece2cc", P: "#acacc2", G: "#84829c" };
-const LACO = ["RR...RR", "RLR.RLR", ".RRORR.", "..R.R.."];
-const PALETA_LACO = { R: "#e11d48", L: "#fda4af", O: "#fde047" };
-
 const PETALAS = [
   [".a.", "abb", ".b."],
   ["ab", "bb"],
@@ -246,7 +236,6 @@ function calcularLayout() {
 
   ajustarCanvas();
   posicionarEstrelas();
-  ajustarTulipas();
 }
 
 // ======================================================================
@@ -480,7 +469,9 @@ function quadro(agora) {
   }
   ctx.globalAlpha = 1;
 
+  desenharFogos(dt);                                   // fogos sobre a cidade (depois do SIM)
   desenharMovimento(dt, t);                            // vento, giro, cabelo, reflexos, luzes
+  desenharCampo(dt);                                   // tulipas brotando no piso
 
   // pétalas da cerejeira levadas pelo vento (somem perto dos rostos)
   for (const p of fx.petalas) {
@@ -660,36 +651,174 @@ function desenharEnvelope(c, abertura) {
   }
 }
 
-// ramo de tulipas brancas com laço vermelho (o fio do destino)
-function desenharRamo(c) {
-  c.width = 36; c.height = 50;
-  const g = c.getContext("2d");
-  const tul = spriteMapa(TULIPA, PALETA_TULIPA, "#0e0610");
-  const bot = spriteMapa(BOTAO_TULIPA, PALETA_TULIPA, "#0e0610");
-  const cabecas = [[2, 12, tul], [11, 2, tul], [21, 14, tul], [28, 4, bot]];
-  const no = [17, 40];
-  for (const [x, y, s] of cabecas) {                   // caules
-    const bx = x + s.width / 2, by = y + s.height - 1;
-    linha(g, bx + 1, by, no[0] + 1, no[1], "#14532d");
-    linha(g, bx, by, no[0], no[1], (x % 2) ? "#58b648" : "#1a9c64");
-  }
-  for (const d of [-2, 0, 2]) linha(g, no[0] + d, no[1], no[0] + d * 1.5, 49, "#1a9c64");
-  poligono(g, [[16, 41], [6, 33], [1, 26], [8, 31], [15, 37]], "#4ade80");    // folhas
-  poligono(g, [[18, 41], [28, 34], [34, 29], [27, 35], [19, 38]], "#22c55e");
-  linha(g, 15, 40, 3, 28, "#166534");
-  linha(g, 19, 40, 32, 30, "#166534");
-  for (const [x, y, s] of cabecas) g.drawImage(s, x, y);
-  g.drawImage(spriteMapa(LACO, PALETA_LACO, "#4c0519"), no[0] - 4, no[1] - 2);
-}
-for (const ramo of document.querySelectorAll(".ramo")) desenharRamo(ramo);
+// ======================================================================
+// CAMPO DE TULIPAS BRANCAS: brota no piso molhado, de trás para a frente
+// ======================================================================
+const TULIPA_P = [".w.w.", "wwwww", "iwwwp", "iwwwp", ".iwp."];
+const TULIPA_G = ["w..w..w", ".w.w.w.", "wwwwwww", "iwwwwwp", "iiwwwpp", ".iiwpp.", "..ggg.."];
+const BOTAO_P = ["..w..", ".wwi.", ".wwp.", "..p.."];
+const PALETA_TUL = { w: "#ffffff", i: "#ece2cc", p: "#b4b4ca", g: "#8a879e" };
+SPRITES.tulipaP = spriteMapa(TULIPA_P, PALETA_TUL, "#1a0b1e");
+SPRITES.tulipaG = spriteMapa(TULIPA_G, PALETA_TUL, "#1a0b1e");
+SPRITES.botaoP = spriteMapa(BOTAO_P, PALETA_TUL, "#1a0b1e");
 
-function ajustarTulipas() {
-  const alt = Math.min(L.vh * 0.3, 50 * L.P * 0.9);
-  for (const ramo of document.querySelectorAll(".ramo")) {
-    ramo.style.height = `${alt}px`;
-    ramo.style.width = `${(alt * 36) / 50}px`;
+fx.campo = { ativo: false, t: 0, flores: [] };
+(function criarCampo() {
+  let semente = 11;
+  const al = () => ((semente = (semente * 16807) % 2147483647) / 2147483647);
+  const pes = (x, y) => x > 275 && x < 1115 && y < 1220;         // os pés do casal ficam livres
+  const plantar = (n, x0, x1, y0, y1) => {
+    for (let i = 0, k = 0; i < n && k < 400; k++) {
+      const x = x0 + al() * (x1 - x0), y = y0 + al() * (y1 - y0);
+      if (pes(x, y)) continue;
+      fx.campo.flores.push({ x, y, fase: al() * 6.28, botao: al() < 0.15 });
+      i++;
+    }
+  };
+  plantar(12, 0, 290, 830, 1290);        // sob o pilar e o ônibus
+  plantar(9, 1010, 1214, 830, 1290);     // à direita
+  plantar(18, 0, 1214, 1224, 1292);      // a fileira da frente
+  plantar(7, 0, 290, 790, 845);          // na beira da plataforma (é o que aparece no computador)
+  plantar(7, 1010, 1214, 790, 845);
+  for (let i = 0; i < 7; i++)            // entre os pés dos dois
+    fx.campo.flores.push({ x: 640 + al() * 120, y: 990 + al() * 220, fase: al() * 6.28, botao: al() < 0.15 });
+  fx.campo.flores.sort((a, b) => a.y - b.y);
+  for (const f of fx.campo.flores) {
+    const prof = (f.y - 830) / 460;                                  // 0 = fundo, 1 = frente
+    f.atraso = prof * 2.4 + al() * 0.5;
+    f.haste = Math.round(5 + prof * 7 + al() * 2);
+    f.grande = prof > 0.55 && al() < 0.7;
+  }
+})();
+
+function desenharFlor(xb, yb, h, bal, g, f, reflexo) {
+  const s = reflexo ? 1 : -1;                          // o reflexo cresce para baixo
+  ctx.globalAlpha = reflexo ? 0.2 : 1;
+  for (let i = 0; i < h; i++) ponto(ctx, xb + Math.round((bal * i) / h), yb + s * i, i % 3 ? "#22c55e" : "#15803d");
+  if (g > 0.45 && h > 3) {                             // folhas
+    ponto(ctx, xb - 1, yb + s * 2, "#4ade80");
+    ponto(ctx, xb - 2, yb + s * 3, "#4ade80");
+    ponto(ctx, xb + 1, yb + s * 3, "#86efac");
+  }
+  if (g > 0.5) {
+    const spr = g < 1 || f.botao ? SPRITES.botaoP : f.grande ? SPRITES.tulipaG : SPRITES.tulipaP;
+    const hx = xb + bal - Math.floor(spr.width / 2);
+    if (!reflexo) ctx.drawImage(spr, hx, yb - h - spr.height + 1);
+    else {
+      ctx.save();
+      ctx.translate(hx + Math.round(Math.sin(fx.t * 3 + f.fase) * 0.6), yb + h + spr.height - 1);
+      ctx.scale(1, -1);
+      ctx.drawImage(spr, 0, 0);
+      ctx.restore();
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+function desenharCampo(dt) {
+  const c = fx.campo;
+  if (!c.ativo) return;
+  c.t += dt;
+  for (const f of c.flores) {
+    const g = limitar((c.t - f.atraso) / 1.1, 0, 1);
+    if (g <= 0) continue;
+    const [bx, by] = imagemParaArte(f.x, f.y);
+    const xb = Math.round(bx), yb = Math.round(by);
+    if (xb < -10 || xb > tela.width + 10 || yb < -2 || yb > tela.height + 24) continue;
+    const h = Math.max(1, Math.round(f.haste * (1 - Math.pow(1 - g, 3))));
+    const bal = g >= 1 ? Math.round(Math.sin(fx.t * 1.7 + f.fase) * 1.2) : 0;   // balança com o vento
+    desenharFlor(xb, yb, h, bal, g, f, true);
+    desenharFlor(xb, yb, h, bal, g, f, false);
+    if (!f.abriu && g >= 1) {                          // ao abrir, um brilhinho
+      f.abriu = true;
+      if (!f.botao) brilhosArte(xb, yb - h - 3, 4);
+    }
   }
 }
+
+function brilhosArte(x, y, n) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.28, v = 4 + Math.random() * 8;
+    fx.faiscas.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 6, vida: 0, max: 0.6 + Math.random() * 0.5,
+                      tipo: "brilho", cor: "#fffbeb" });
+  }
+}
+
+// ======================================================================
+// FOGOS DE ARTIFÍCIO EM PIXEL ART sobre a cidade (depois do SIM)
+// ======================================================================
+const CORES_FOGOS = [["#f472b6", "#fbcfe8"], ["#fde047", "#fef3c7"], ["#67e8f9", "#e0f2fe"],
+                     ["#c084fc", "#f5d0fe"], ["#fb7185", "#ffe4e6"], ["#ffffff", "#fde68a"]];
+fx.fogos = { ativo: false, t: 0, prox: 0, foguetes: [], fagulhas: [] };
+
+function lancarFoguete() {
+  const xImg = 660 + Math.random() * 520, alvo = 70 + Math.random() * 200;
+  const [x0, y0] = imagemParaArte(xImg + (Math.random() - 0.5) * 80, 440);
+  const [x1, y1] = imagemParaArte(xImg, alvo);
+  fx.fogos.foguetes.push({ x0, y0, x1, y1, t: 0, dur: 0.85 + Math.random() * 0.45,
+                           cores: CORES_FOGOS[(Math.random() * CORES_FOGOS.length) | 0],
+                           coracao: Math.random() < 0.35 });
+}
+
+function estourar(f) {
+  const n = f.coracao ? 40 : 46;
+  for (let i = 0; i < n; i++) {
+    let vx, vy;
+    if (f.coracao) {                                   // fogos em forma de coração
+      const [hx, hy] = pontoCoracao((i / n) * Math.PI * 2);
+      vx = hx * 20; vy = hy * 20 - 2;
+    } else {
+      const a = (i / n) * Math.PI * 2 + Math.random() * 0.2, v = 14 + Math.random() * 10;
+      vx = Math.cos(a) * v; vy = Math.sin(a) * v;
+    }
+    fx.fogos.fagulhas.push({ x: f.x1, y: f.y1, vx, vy, vida: 0, max: 1.1 + Math.random() * 0.7, cor: f.cores[i % 2] });
+  }
+}
+
+function desenharFogos(dt) {
+  const F = fx.fogos;
+  if (F.ativo) {
+    F.t += dt;
+    F.prox -= dt;
+    if (F.prox <= 0) {
+      lancarFoguete();
+      F.prox = MOVIMENTO_REDUZIDO ? 3 : F.t < 10 ? 0.5 + Math.random() * 0.6 : 1.6 + Math.random() * 1.6;
+    }
+  }
+  for (const f of F.foguetes) {
+    f.t += dt;
+    const u = limitar(f.t / f.dur, 0, 1), e = 1 - Math.pow(1 - u, 2);
+    for (let i = 3; i >= 0; i--) {                     // rastro
+      const v = Math.max(0, e - i * 0.05);
+      ctx.globalAlpha = 1 - i * 0.25;
+      ponto(ctx, f.x0 + (f.x1 - f.x0) * v, f.y0 + (f.y1 - f.y0) * v, i ? "#fdba74" : "#fffbeb");
+    }
+    if (u >= 1) { f.estourou = true; estourar(f); }
+  }
+  F.foguetes = F.foguetes.filter((f) => !f.estourou);
+  for (const p of F.fagulhas) {
+    p.vida += dt;
+    const k = Math.exp(-1.7 * dt);
+    p.vx *= k;
+    p.vy = p.vy * k + 7 * dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    const resta = 1 - p.vida / p.max;
+    if (resta < 0.3 && Math.sin(p.vida * 40) > 0) continue;   // cintila antes de sumir
+    ctx.globalAlpha = Math.min(1, resta * 1.4);
+    ponto(ctx, p.x, p.y, p.cor);
+    if (resta > 0.45) {                                // começo da explosão: fagulhas maiores
+      ponto(ctx, p.x + 1, p.y, p.cor);
+      ponto(ctx, p.x - p.vx * 0.03, p.y - p.vy * 0.03, "#fffbeb");
+    }
+  }
+  F.fagulhas = F.fagulhas.filter((p) => p.vida < p.max);
+  ctx.globalAlpha = 1;
+}
+
+// troféu da conquista
+const TROFEU = ["y.yyyyy.y", "y.ywyyy.y", ".yyyyyyy.", "..yyyyy..", "...yyy...", "....y....", "...yyy...", "..bbbbb.."];
+copiarPara($(".conquista-icone"), spriteMapa(TROFEU, { y: "#fde047", w: "#fffbeb", b: "#92400e" }, "#451a03"));
 
 // ======================================================================
 // CONSTELAÇÃO: 6 estrelas sobre a curva do coração + fio vermelho
@@ -784,11 +913,21 @@ function centro(el) {
 
 function emOnda(el, texto, atraso = 0.06) {           // cada letra vira um <span> que ondula
   el.innerHTML = "";
-  [...texto].forEach((ch, i) => {
-    const s = document.createElement("span");
-    if (ch === " ") { s.className = "espaco"; s.innerHTML = "&nbsp;"; }
-    else { s.className = "letra"; s.textContent = ch; s.style.animationDelay = `${(i * 0.09).toFixed(2)}s, ${(i * atraso).toFixed(2)}s`; }
-    el.appendChild(s);
+  let i = 0;
+  texto.split(" ").forEach((palavra, n) => {
+    if (n) el.appendChild(document.createTextNode(" "));   // só quebra linha entre palavras
+    const p = document.createElement("span");
+    p.className = "palavra";
+    for (const ch of palavra) {
+      const s = document.createElement("span");
+      s.className = "letra";
+      s.textContent = ch;
+      s.style.animationDelay = `${(i * 0.09).toFixed(2)}s, ${(i * atraso).toFixed(2)}s`;
+      p.appendChild(s);
+      i++;
+    }
+    el.appendChild(p);
+    i++;
   });
 }
 
@@ -840,22 +979,195 @@ async function convite() {
   await esconder(painel);
 }
 
-async function contagem() {
-  const alvo = $("#contagem");
-  const passos = [["3", "", 1000], ["2", "", 1000], ["1", "", 1000],
-                  ["LINK START!", "link", 1700], [NOME, "nome", 2200]];
-  for (const [texto, classe, dur] of passos) {
-    alvo.innerHTML = "";
-    const s = document.createElement("span");
-    s.className = `passo ${classe}`;
-    s.textContent = texto;
-    s.style.animationDuration = `${dur / 1000}s`;
-    alvo.appendChild(s);
-    if (classe === "link") clarao("#bae6fd", 0.45, 0.8);
-    if (classe === "nome") brilhos(...centro(alvo), 18);
-    await espera(dur);
-  }
-  alvo.innerHTML = "";
+// ---------------------------------------------------------------- abertura LINK START (como no anime)
+function tunel(c, dur) {
+  return new Promise((resolver) => {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = (c.width = Math.round(window.innerWidth * dpr));
+    const H = (c.height = Math.round(window.innerHeight * dpr));
+    const g = c.getContext("2d");
+    const cores = ["#ef4444", "#facc15", "#22d3ee", "#22c55e", "#d946ef", "#111827", "#6b7280", "#f97316", "#3b82f6"];
+    const raios = Array.from({ length: MOVIMENTO_REDUZIDO ? 30 : 110 }, () => ({
+      a: Math.random() * Math.PI * 2, z: 0.15 + Math.random() * 0.85,
+      cor: cores[(Math.random() * cores.length) | 0], larg: 0.5 + Math.random() * 1.8,
+    }));
+    const R = Math.hypot(W, H) / 2;
+    const inicio = performance.now();
+    let antes = inicio;
+    const passo = (agora) => {
+      const u = (agora - inicio) / dur, dt = (agora - antes) / 1000;
+      antes = agora;
+      const vel = 0.5 + u * u * 3.2;                     // acelera, como entrando no jogo
+      g.fillStyle = "#f3f4f6";
+      g.fillRect(0, 0, W, H);
+      g.lineCap = "round";
+      for (const r of raios) {
+        r.z -= dt * vel;
+        if (r.z <= 0.03) { r.z += 1; r.a = Math.random() * Math.PI * 2; }
+        const d0 = (0.05 / r.z) * R, d1 = (0.05 / Math.max(0.025, r.z - 0.06 - 0.05 * vel)) * R;
+        g.strokeStyle = r.cor;
+        g.globalAlpha = Math.min(1, 1.3 - r.z);
+        g.lineWidth = Math.min(46 * dpr, (r.larg * dpr * 0.55) / r.z);
+        g.beginPath();
+        g.moveTo(W / 2 + Math.cos(r.a) * d0, H / 2 + Math.sin(r.a) * d0);
+        g.lineTo(W / 2 + Math.cos(r.a) * d1, H / 2 + Math.sin(r.a) * d1);
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+      const luz = g.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, R * 0.22);
+      luz.addColorStop(0, "rgba(255,255,255,1)");
+      luz.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = luz;
+      g.fillRect(0, 0, W, H);
+      if (u > 0.82) {                                    // termina num branco
+        g.fillStyle = `rgba(255,255,255,${limitar((u - 0.82) / 0.18, 0, 1)})`;
+        g.fillRect(0, 0, W, H);
+      }
+      if (u < 1) requestAnimationFrame(passo);
+      else { g.clearRect(0, 0, W, H); resolver(); }
+    };
+    requestAnimationFrame(passo);
+  });
+}
+
+async function digitarLetras(el, texto, ms) {
+  el.textContent = "";
+  for (const ch of texto) { el.textContent += ch; await espera(ms); }
+}
+
+async function linkStart() {
+  const ov = $("#linkstart");
+  const texto = ov.querySelector(".ls-texto");
+  ov.className = "fase-preta";
+  mostrar(ov);
+  await espera(350);
+  texto.textContent = "LINK START!";
+  texto.classList.add("ativo");
+  await espera(1500);
+  texto.classList.remove("ativo");
+  texto.textContent = "";
+
+  ov.className = "fase-tunel";                           // o túnel de luzes coloridas
+  await tunel($("#tunel"), MOVIMENTO_REDUZIDO ? 700 : 2700);
+
+  ov.className = "fase-branca";                          // checagem dos sentidos
+  const sentidos = ov.querySelector(".ls-sentidos");
+  mostrar(sentidos);
+  await espera(350);
+  for (const li of sentidos.querySelectorAll("li")) { li.classList.add("ok"); await espera(380); }
+  await espera(650);
+  await esconder(sentidos);
+
+  const login = ov.querySelector(".ls-login");          // login (só animação, nada é pedido)
+  mostrar(login);
+  await espera(350);
+  await digitarLetras(login.querySelector(".conta"), "Darling", 110);
+  await espera(250);
+  await digitarLetras(login.querySelector(".senha"), "••••••••", 80);
+  await espera(650);
+  await esconder(login);
+
+  const reg = ov.querySelector(".ls-registro");          // "dados de uma vida passada"
+  mostrar(reg);
+  const corpo = reg.querySelector(".ls-reg-corpo");
+  const aoNao = () => {
+    corpo.classList.remove("tremer");
+    void corpo.offsetWidth;
+    corpo.classList.add("tremer");
+    mostrar(reg.querySelector(".ls-reg-aviso"));
+  };
+  const nao = reg.querySelector(".ls-nao");
+  nao.addEventListener("click", aoNao);
+  await esperarClique(reg.querySelector(".ls-sim"));
+  nao.removeEventListener("click", aoNao);
+  await esconder(reg);
+
+  ov.classList.add("saindo");                            // entra na cena (Aincrad...)
+  clarao("#ffffff", 0.55, 1.4);
+  await espera(1000);
+  ov.hidden = true;
+  ov.className = "";
+
+  const ola = $("#boas-vindas");
+  emOnda(ola, "BEM-VINDA, " + NOME);
+  mostrar(ola);
+  await espera(2800);
+  await esconder(ola);
+}
+
+// ---------------------------------------------------------------- o pedido (mensagem do sistema)
+async function pedidoSistema() {
+  const janela = $("#sistema");
+  emOnda(janela.querySelector(".sistema-pergunta"), PERGUNTA, 0.06);
+  const sim = janela.querySelector(".sao-sim");
+  const nao = janela.querySelector(".sao-nao");
+  mostrar(janela);
+
+  const textos = ["NÃO", "tem certeza?", "pensa bem...", "erro 404", "opção removida", "o NÃO saiu da party"];
+  let tentativas = 0, ultimo = 0;
+  const fugir = (e) => {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    const agora = performance.now();
+    if (agora - ultimo < 250 || nao.classList.contains("sumindo")) return;
+    ultimo = agora;
+    tentativas++;
+    sim.style.transform = `scale(${Math.min(1.5, 1 + tentativas * 0.1)})`;
+    const rotulo = nao.querySelector(".rotulo");
+    if (tentativas >= textos.length - 1) {
+      rotulo.textContent = textos[textos.length - 1];
+      nao.classList.add("sumindo");
+      setTimeout(() => { nao.hidden = true; }, 600);
+      return;
+    }
+    rotulo.textContent = textos[tentativas];
+    // o NÃO foge para outro ponto da área livre (longe do SIM e fora do casal)
+    const r = nao.getBoundingClientRect(), rs = sim.getBoundingClientRect(), z = L.painel;
+    if (!nao.classList.contains("fugindo")) {
+      document.body.appendChild(nao);                    // sai do painel para poder andar pela tela
+      nao.classList.add("fugindo");
+      nao.style.left = `${r.left}px`;
+      nao.style.top = `${r.top}px`;
+      void nao.offsetWidth;
+    }
+    let x = r.left, y = r.top;
+    for (let k = 0; k < 30; k++) {
+      x = z.l + 8 + Math.random() * Math.max(0, z.w - r.width - 16);
+      y = z.t + 8 + Math.random() * Math.max(0, z.h - r.height - 16);
+      const longeDoSim = x > rs.right + 14 || x + r.width < rs.left - 14 || y > rs.bottom + 14 || y + r.height < rs.top - 14;
+      if (longeDoSim && Math.hypot(x - r.left, y - r.top) > 70) break;
+    }
+    nao.style.left = `${x}px`;
+    nao.style.top = `${y}px`;
+    nao.style.transform = `scale(${Math.pow(0.9, tentativas)})`;
+  };
+  nao.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") fugir(e); });
+  nao.addEventListener("pointerdown", fugir);
+  nao.addEventListener("click", fugir);
+
+  await esperarClique(sim);
+  explodir(...centro(sim), 40);
+  nao.hidden = true;
+  if (nao.parentElement === document.body) nao.remove();
+  await esconder(janela);
+  await comemorar();
+}
+
+async function comemorar() {
+  fx.fogos.ativo = true;                                 // fogos sobre a cidade
+  clarao("#fff1f2", 0.3, 0.9);
+  const [mx, my] = [L.ox + MAOS.x * L.s, L.oy + MAOS.y * L.s];
+  explodir(mx, my, 44);
+  brilhos(mx, my, 24);
+  const conquista = $("#conquista");
+  mostrar(conquista);
+  await espera(900);
+  const status = $("#status");
+  status.querySelector(".data").textContent = new Date().toLocaleDateString("pt-BR");
+  mostrar(status);
+  await espera(3200);
+  mostrar($("#legenda-final"));
+  await espera(3500);
+  await esconder(conquista);                             // libera o céu para os fogos
 }
 
 let frasesAtivas = false;
@@ -965,13 +1277,9 @@ async function teAmo() {
   emOnda(titulo, TITULO_AMOR);
   mostrar(titulo);
   await espera(800);
-  $("#tulipas").classList.add("brotando");
-  await espera(1900);
-  for (const ramo of document.querySelectorAll(".ramo")) {
-    const r = ramo.getBoundingClientRect();
-    brilhos(r.left + r.width / 2, r.top + r.height * 0.3, 12);
-  }
-  await espera(3600);
+  fx.campo.ativo = true;                               // o piso vira um campo de tulipas brancas
+  fx.campo.t = 0;
+  await espera(5600);
 }
 
 async function cometaTrazACarta() {
@@ -1047,29 +1355,14 @@ async function carta() {
   brilhos(mx, my, 20);
 }
 
-async function pedido() {
-  const caixa = $("#pergunta");
-  emOnda(caixa.querySelector("h1"), PERGUNTA, 0.07);
-  const coracoes = caixa.querySelector(".coracoes-pergunta");
-  coracoes.innerHTML = "";
-  for (let i = 0; i < 3; i++) {
-    const c = document.createElement("canvas");
-    copiarPara(c, SPRITES.coracao);
-    coracoes.appendChild(c);
-  }
-  mostrar(caixa);
-  await espera(3200);
-  mostrar($("#legenda-final"));
-}
-
 async function roteiro() {
   await convite();
-  await contagem();
+  await linkStart();
   await constelacao();
   await teAmo();
   await cometaTrazACarta();
   await carta();
-  await pedido();
+  await pedidoSistema();
 }
 
 // ======================================================================

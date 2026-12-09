@@ -1,7 +1,7 @@
-# Gera a versao web do jogo (pygbag -> WebAssembly) e publica no GitHub Pages
-# a cada push na branch main. Tambem pode ser rodado na mao pela aba Actions.
-# Alem disso guarda uma copia pronta na branch "site", que o Render publica
-# (la a galaxia fica na raiz e a carta em /carta/).
+# Publica o site (pasta pagina/: HTML, CSS e JavaScript, nada para compilar)
+# no GitHub Pages a cada push na branch main. Também pode ser rodado na mão
+# pela aba Actions. Além disso guarda uma cópia pronta na branch "site", que
+# a Cloudflare Pages publica em galaxia-darling.pages.dev.
 name: Publicar site (GitHub Pages)
 
 on:
@@ -24,40 +24,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      # carregamento.tmpl (a tela de carregamento em pixel art) foi feito a
-      # partir do template do pygbag 0.9.3: a versao fica fixa para nao quebrar
-      - name: Gerar a versao web com pygbag
+      - name: Montar o site
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install "pygbag==0.9.3"
-          python -m pygbag --build --ume_block 0 --template "$GITHUB_WORKSPACE/carregamento.tmpl" --title "Uma carta para voce" .
-
-      # a galaxia e um programa separado: vira o endereco .../galaxia/
-      - name: Gerar a galaxia com pygbag
-        run: |
-          python -m pygbag --build --ume_block 0 --template "$GITHUB_WORKSPACE/galaxia/carregamento.tmpl" --title "Uma galaxia de amor" galaxia
+          mkdir -p build/web
+          cp -r pagina/. build/web/
+          # o endereço antigo da galáxia continua levando à página nova
           mkdir -p build/web/galaxia
-          cp -r galaxia/build/web/. build/web/galaxia/
+          printf '%s\n' '<!doctype html><html lang="pt-br"><meta charset="utf-8">' \
+            '<meta http-equiv="refresh" content="0; url=../"><link rel="canonical" href="../">' \
+            '<title>Para você, my Darling</title><a href="../">Abrir</a></html>' > build/web/galaxia/index.html
 
-      # copia para o Render, ja pronta (o Render so serve os arquivos):
-      # a galaxia na raiz e a carta em /carta/, tudo dentro de public/
-      - name: Guardar o site pronto na branch "site" (Render)
+      # cópia pronta para a Cloudflare Pages (ela só serve os arquivos)
+      - name: Guardar o site pronto na branch "site"
         if: github.ref == 'refs/heads/main'
         run: |
-          mkdir -p render/public/carta
-          cp -r galaxia/build/web/. render/public/
-          cp -r build/web/. render/public/carta/
-          rm -rf render/public/carta/galaxia
+          mkdir -p render/public
+          cp -r build/web/. render/public/
           cd render
           git init -q -b site
           git add -A
           git -c user.name="github-actions[bot]" \
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-              commit -q -m "Site pronto para o Render (${GITHUB_SHA::7})"
+              commit -q -m "Site pronto (${GITHUB_SHA::7})"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" site
 
       - uses: actions/configure-pages@v5
