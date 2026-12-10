@@ -510,7 +510,7 @@ let ultimo = performance.now();
 function quadro(agora) {
   const dt = Math.min(0.05, (agora - ultimo) / 1000);
   ultimo = agora;
-  if (memoria.cobre || telaCoberta) { requestAnimationFrame(quadro); return; }   // uma cena cobre a tela
+  if (memoria.cobre) { requestAnimationFrame(quadro); return; }   // a lembrança cobre a cena
   fx.t += dt;
   const W = tela.width, H = tela.height, t = fx.t;
   ctx.clearRect(0, 0, W, H);
@@ -1433,7 +1433,6 @@ async function abrirCartinha(i) {                     // i = capítulo (ordem em
   }
   await esconder(painel);
   $("#zona-ceu").style.opacity = "1";
-  if (i === 3) await kimiNoNaWa();                      // depois de "Kimi no na wa": a palma da mão
 }
 
 async function constelacao() {
@@ -1586,118 +1585,6 @@ async function roteiro() {
   await cometaTrazACarta();
   await carta();
   await pedidoSistema();
-}
-
-// ======================================================================
-// YOUR NAME: ela escreve o nome na palma da mão do Kami, o nome some e
-// aparece すきだ ("suki da", eu te amo), como o Taki fez com a Mitsuha.
-// ======================================================================
-let telaCoberta = false;                                 // o fundo descansa enquanto a cena cobre a tela
-
-function desenharMao(c) {                                // a palma da mão do Kami, em pixel art
-  const W = 34, H = 46;
-  c.width = W; c.height = H;
-  const g = c.getContext("2d");
-  const COR = { contorno: "#4a2412", base: "#d8925e", sombra: "#b47040", luz: "#efb58a", linha: "#9c5a30" };
-  const dedos = [[8, 9, 11, 22], [13, 5, 16, 22], [18, 7, 21, 22], [23, 12, 25, 22]];
-  const palma = [8, 20, 25, 37], pulso = [11, 36, 22, 46];
-  const polegar = [[8, 35], [2, 26], [2, 22], [4, 20], [6, 21], [9, 28]];
-  const bloco = ([x0, y0, x1, y1], cor, d = 0) => {      // retângulo com os cantos de cima arredondados
-    g.fillStyle = cor;
-    g.fillRect(x0 - d, y0 - d + 1, x1 - x0 + 1 + 2 * d, y1 - y0 + 2 * d);
-    g.fillRect(x0 - d + 1, y0 - d, x1 - x0 - 1 + 2 * d, 1);
-  };
-  for (const f of [...dedos, palma, pulso]) bloco(f, COR.contorno, 1);
-  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]])
-    poligono(g, polegar.map(([x, y]) => [x + dx, y + dy]), COR.contorno);
-  for (const f of [...dedos, palma, pulso]) bloco(f, COR.base);
-  poligono(g, polegar, COR.base);
-  for (const [x0, y0, x1] of dedos) {                    // volume dos dedos e as dobrinhas
-    g.fillStyle = COR.sombra; g.fillRect(x1, y0 + 1, 1, 22 - y0);
-    g.fillStyle = COR.luz; g.fillRect(x0, y0 + 2, 1, 4);
-    g.fillStyle = COR.linha; g.fillRect(x0 + 1, y0 + Math.round((22 - y0) * 0.45), 2, 1);
-  }
-  g.fillStyle = COR.sombra;
-  g.fillRect(25, 21, 1, 16);
-  g.fillRect(9, 36, 16, 1);
-  g.fillRect(22, 37, 1, 9);
-  linha(g, 15, 24, 24, 23, COR.linha);                   // as linhas da mão
-  linha(g, 10, 24, 11, 30, COR.linha);
-  linha(g, 11, 30, 14, 35, COR.linha);
-  g.fillStyle = COR.linha;
-  g.fillRect(13, 40, 8, 1);
-}
-
-async function kimiNoNaWa() {
-  const ov = $("#kimi");
-  const palco = ov.querySelector(".mao-palco");
-  const tinta = ov.querySelector(".mao-escrita");
-  const pronto = ov.querySelector(".kimi-pronto");
-  const legenda = ov.querySelector(".kimi-legenda .digitado");
-  ov.classList.remove("terminou", "saindo");
-  palco.classList.remove("escrito");
-  tinta.classList.remove("sumindo");
-  legenda.textContent = "";
-  pronto.hidden = false;
-  desenharMao(ov.querySelector(".mao-desenho"));
-  clarao("#fed7aa", 0.4, 0.9);
-  await espera(200);
-  mostrar(ov);
-  await espera(700);
-  telaCoberta = true;
-
-  // a tinta: ela escreve com o dedo (ou o mouse)
-  const r = tinta.getBoundingClientRect(), dpr = Math.min(3, window.devicePixelRatio || 1);
-  tinta.width = Math.round(r.width * dpr);
-  tinta.height = Math.round(r.height * dpr);
-  const g = tinta.getContext("2d");
-  g.strokeStyle = "#1c1626";
-  g.fillStyle = "#1c1626";
-  g.lineWidth = 4.5 * dpr;
-  g.lineCap = "round";
-  g.lineJoin = "round";
-  let ultimo = null;
-  const ponta = (e) => { const b = tinta.getBoundingClientRect(); return [(e.clientX - b.left) * dpr, (e.clientY - b.top) * dpr]; };
-  const descer = (e) => {
-    e.preventDefault();
-    tinta.setPointerCapture(e.pointerId);
-    ultimo = ponta(e);
-    g.beginPath(); g.arc(ultimo[0], ultimo[1], g.lineWidth / 2, 0, Math.PI * 2); g.fill();
-  };
-  const mover = (e) => {
-    if (!ultimo) return;
-    const p = ponta(e);
-    g.beginPath(); g.moveTo(...ultimo); g.lineTo(...p); g.stroke();
-    ultimo = p;
-  };
-  const subir = () => { ultimo = null; };
-  tinta.addEventListener("pointerdown", descer);
-  tinta.addEventListener("pointermove", mover);
-  tinta.addEventListener("pointerup", subir);
-  tinta.addEventListener("pointercancel", subir);
-
-  await esperarClique(pronto);
-  tinta.removeEventListener("pointerdown", descer);
-  tinta.removeEventListener("pointermove", mover);
-  ultimo = null;
-  pronto.hidden = true;
-
-  tinta.classList.add("sumindo");                        // o nome some, como no filme...
-  await digitar(legenda, "No filme, os nomes somem da memória...", 30).promessa;
-  await espera(700);
-  palco.classList.add("escrito");                        // ...e fica o que ele sentia
-  const [x, y] = centro(palco);
-  brilhos(x, y, 16);
-  await espera(1500);
-  await digitar(legenda, "Mas o que eu sinto não some: すきだ (suki da), eu te amo.", 30).promessa;
-  ov.classList.add("terminou");
-  await esperarClique(ov);
-
-  telaCoberta = false;
-  ov.classList.add("saindo");
-  await espera(700);
-  ov.hidden = true;
-  ov.classList.remove("saindo");
 }
 
 // ======================================================================
