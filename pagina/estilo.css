@@ -1165,7 +1165,7 @@ body.com-letreiro #zona-acoes  { padding-top: var(--acoes-pt, 12px); }
 
 /* ---------------------------------------------------------------- datas especiais (mesversário etc.) */
 .convite-festa {
-  margin: -6px 0 16px;
+  margin: -6px 0 11px;
   font-weight: 800;
   font-size: clamp(15px, 2.6vmin, 19px);
   color: #FDE68A;

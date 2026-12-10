@@ -2406,7 +2406,7 @@ async function rolarCreditos() {
 // ======================================================================
 // DATAS ESPECIAIS: mesversário (todo mês, no dia do SIM), 26/09, 12/06
 // ======================================================================
-const ANIVERSARIO_DELA = null;                            // "dd/mm" do aniversário dela (ex.: "15/03")
+const ANIVERSARIO_DELA = "29/12";                         // o aniversário dela (dd/mm)
 function dataEspecial() {
   const hoje = dataDeISO(hojeISO()), d = hoje.getDate(), m = hoje.getMonth() + 1;
   if (ANIVERSARIO_DELA === `${doisDig(d)}/${doisDig(m)}`) return "Feliz aniversário, minha gatinha ♥";
@@ -2442,6 +2442,11 @@ function chuvaDeCoracoes(ms) {
   try { ultimaVisita = localStorage.getItem(CHAVE_VISITA); localStorage.setItem(CHAVE_VISITA, hojeISO()); } catch (e) { /* ignora */ }
   if (ultimaVisita && ultimaVisita !== hojeISO()) setTimeout(() => desbloquear("volta"), 2500);
   const festa = dataEspecial();
+  const hoje = dataDeISO(hojeISO());
+  if (ANIVERSARIO_DELA === `${doisDig(hoje.getDate())}/${doisDig(hoje.getMonth() + 1)}`) {   // parabéns pelo site todo
+    AVISOS.unshift("FELIZ ANIVERSÁRIO, TSUNADE ♥ HOJE O DIA É TODO SEU");
+    FRASES.unshift("PARABÉNS, TSUNADE ♥", "FELIZ ANIVERSÁRIO ♥");
+  }
   if (festa) {
     const p = $(".convite-festa");
     p.textContent = festa;
