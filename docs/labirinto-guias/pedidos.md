@@ -24,7 +24,7 @@ SIGA A PLANTA EXATAMENTE: paredes onde a planta tem paredes (cinza-escuro), corr
 
 Clima: concreto azulado de plataforma de ônibus, faixas no chão, luz fria, ônibus azuis bem desenhados vistos de cima.
 
-NÃO desenhe: pessoas, texto, letras, números, placas, fita zebrada, catracas, carrinhos nem portões. A legenda e as margens da planta NÃO devem aparecer: a imagem final é só o andar, ocupando a imagem toda.
+NÃO desenhe: pessoas, texto, letras, números, placas, fita zebrada, catracas, carrinhos nem portões. A bolinha amarela, as setas pretas, as listras coloridas e as bolinhas das escadas são só MARCAÇÕES da planta: não desenhe nada disso; as escadas são só degraus. A legenda e as margens cinza da planta NÃO devem aparecer. Mantenha o andar na MESMA posição, tamanho e proporção da planta (as mesmas casas nos mesmos lugares); preencha a margem em volta com o entorno do andar (parede externa ou borda do piso), sem moldura.
 ```
 
 ---
@@ -44,7 +44,7 @@ SIGA A PLANTA EXATAMENTE: paredes onde a planta tem paredes (cinza-escuro), corr
 
 Clima: piso claro e polido, luz quente e acolhedora, um painel de partidas aceso em laranja numa parede (sem nenhum texto legível, só a luz).
 
-NÃO desenhe: pessoas, texto, letras, números, placas, fita zebrada, catracas, carrinhos, filas nem portões. A legenda e as margens da planta NÃO devem aparecer: a imagem final é só o andar, ocupando a imagem toda.
+NÃO desenhe: pessoas, texto, letras, números, placas, fita zebrada, catracas, carrinhos, filas nem portões. As setas pretas, as listras coloridas e as bolinhas das escadas são só MARCAÇÕES da planta: não desenhe nada disso; as escadas são só degraus. A legenda e as margens cinza da planta NÃO devem aparecer. Mantenha o andar na MESMA posição, tamanho e proporção da planta (as mesmas casas nos mesmos lugares); preencha a margem em volta com o entorno do andar (parede externa ou borda do piso), sem moldura.
 ```
 
 ---
@@ -64,7 +64,7 @@ SIGA A PLANTA EXATAMENTE: paredes onde a planta tem paredes (cinza-escuro), corr
 
 Clima: fim de tarde roxo, rua com postes de luz acesos, luz quente nas calçadas, tudo com cara de fim de dia.
 
-NÃO desenhe: pessoas, texto, letras, números, placas, fita zebrada, catracas, carrinhos nem portões. A legenda e as margens da planta NÃO devem aparecer: a imagem final é só o andar, ocupando a imagem toda.
+NÃO desenhe: pessoas, texto, letras, números, placas, fita zebrada, catracas, carrinhos nem portões. As setas pretas, as listras coloridas e as bolinhas das escadas são só MARCAÇÕES da planta: não desenhe nada disso; as escadas são só degraus. A faixa branca tracejada da rua pode virar marcação de pista de verdade. A legenda e as margens cinza da planta NÃO devem aparecer. Mantenha o andar na MESMA posição, tamanho e proporção da planta (as mesmas casas nos mesmos lugares); preencha a margem em volta com o entorno do andar (parede externa ou borda do piso), sem moldura.
 ```
 
 ---
@@ -90,6 +90,8 @@ FUNDO TRANSPARENTE (PNG). 10 peças organizadas numa grade (2 colunas x 5 linhas
 8. Placa só com a letra "P" de estacionamento (é a ÚNICA letra permitida).
 9. Placa só com ícone: celular com um pino de mapa, para o carro de aplicativo.
 10. Um sedã preto visto DE LADO, virado para a direita, sem logotipo.
+
+Se não conseguir fundo transparente, use fundo branco liso e uniforme (para eu poder recortar as peças).
 
 NÃO desenhe: pessoas, outros textos, letras ou números (além do "P"), nem cenário de fundo.
 ```
