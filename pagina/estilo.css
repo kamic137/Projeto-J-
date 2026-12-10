@@ -832,9 +832,9 @@ body.pronto #cena { opacity: 1; }
 .memoria-palco {
   position: relative;
   flex: none;
-  width: min(calc((100vh - 32px) * 1086 / 1448), 60vw);
-  width: min(calc((100dvh - 32px) * 1086 / 1448), 60vw);
-  aspect-ratio: 1086 / 1448;
+  width: min(calc((100vh - 32px) * var(--ar, 0.75)), 60vw);
+  width: min(calc((100dvh - 32px) * var(--ar, 0.75)), 60vw);
+  aspect-ratio: var(--ar, 0.75);
   overflow: hidden;
   border-radius: 14px;
   border: 1px solid rgba(249, 168, 212, 0.55);
@@ -906,8 +906,8 @@ body.pronto #cena { opacity: 1; }
     padding: 0 0 max(12px, env(safe-area-inset-bottom));
   }
   .memoria-palco {
-    width: min(100vw, calc(64vh * 1086 / 1448));
-    width: min(100vw, calc(64dvh * 1086 / 1448));
+    width: min(100vw, calc(64vh * var(--ar, 0.75)));
+    width: min(100vw, calc(64dvh * var(--ar, 0.75)));
     border-radius: 0 0 18px 18px;
     border-top: 0;
   }
@@ -1460,3 +1460,18 @@ body.com-letreiro #zona-acoes  { padding-top: var(--acoes-pt, 12px); }
 .faixa-nome { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .faixa-nome small { font-size: 12px; font-weight: 600; opacity: 0.75; }
 .faixa-nome small::before { content: " · "; }
+
+/* ---------------------------------------------------------------- a lembrança do quarto (dormindo no meu peito) */
+#memoria.quarto .memoria-luz {
+  background: radial-gradient(ellipse 28% 24% at 14.5% 19%, rgba(255, 170, 90, 0.45), transparent 70%);
+}
+#memoria.quarto .memoria-luz::after {                   /* a luz azul da TV, piscando de leve */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 20% 24% at 94% 19%, rgba(90, 120, 255, 0.38), transparent 70%);
+  animation: luzTv 2.6s steps(1) infinite;
+}
+@keyframes luzTv {
+  0% { opacity: 0.7; } 18% { opacity: 1; } 31% { opacity: 0.55; } 47% { opacity: 0.9; } 63% { opacity: 0.65; } 80% { opacity: 1; }
+}

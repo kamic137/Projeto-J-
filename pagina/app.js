@@ -1640,7 +1640,7 @@ function prepararLuzes() {
     const c = document.createElement("canvas");
     c.width = MEM.W; c.height = MEM.H;
     const g = c.getContext("2d", { willReadFrequently: true });
-    g.drawImage(memoria.img, 0, 0, MEM.W, MEM.H);
+    g.drawImage(FOTO_BANHEIRA, 0, 0, MEM.W, MEM.H);
     const d = g.getImageData(0, 0, MEM.W, MEM.H).data;
     const achadas = [];
     for (const [x0, y0, x1, y1] of MEM.cidade)
@@ -1880,43 +1880,249 @@ function desenharMemoria(dt, t) {
   mg.globalAlpha = 1;
 }
 
+// ----------------------------------------------------------------------
+// A PRIMEIRA VEZ QUE ELA DORMIU NO MEU PEITO (vem antes da banheira)
+// Medidas em px da imagem (1215 x 1295); 1 "pixel" da arte = 4 px.
+// ----------------------------------------------------------------------
+const TEXTO_QUARTO =
+  "A primeira vez que você dormiu no meu peito. Tão linda, tão confortável, se sentindo segura… " +
+  "foi a melhor sensação da minha vida. Você ficou um pouquinho brava por eu ter tirado a foto, " +
+  "mas ela é uma das minhas memórias favoritas.";
+const QTO = {
+  W: 304, H: 324,
+  janela: { x0: 318, y0: 52, x1: 988, y1: 500 },
+  ceu: { x0: 322, y0: 64, x1: 985, y1: 232 },
+  molduras: [[412, 445], [781, 812]],                    // as colunas da janela (sem estrelas ali)
+  predios: [[452, 225, 522, 240], [893, 168, 972, 240], [695, 240, 765, 245]],
+  cidade: [[320, 170, 988, 500]],
+  excluir: [[120, 360, 448, 680]],                       // a cabeça dele
+  agua: { x0: 880, y0: 482, x1: 1180, y1: 528 },
+  abajur: [175, 245],
+  coracao: [468, 600],
+  zzz: [508, 588],
+};
+const FOTO_QUARTO = new Image(), FOTO_BANHEIRA = new Image();
+const quarto = { luzes: [], estrelas: [], brilhos: [], bolhas: [], coracoes: [], zzz: [], poeira: [], cadente: null, acum: {} };
+
+function luzesDaImagem(foto, W, H, retangulos, excluir = []) {   // janelinhas acesas, achadas na foto
+  try {
+    const c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    const g = c.getContext("2d", { willReadFrequently: true });
+    g.drawImage(foto, 0, 0, W, H);
+    const d = g.getImageData(0, 0, W, H).data;
+    const fora = (x, y) => excluir.some(([a, b, c2, e]) => x * 4 > a && x * 4 < c2 && y * 4 > b && y * 4 < e);
+    const achadas = [];
+    for (const [x0, y0, x1, y1] of retangulos)
+      for (let y = Math.ceil(cel(y0)); y < cel(y1); y++)
+        for (let x = Math.ceil(cel(x0)); x < cel(x1); x++) {
+          if (fora(x, y)) continue;
+          const i = (y * W + x) * 4, r = d[i], gg = d[i + 1], b = d[i + 2];
+          if (r > 190 && gg > 120 && r + gg > 360 && b < 210) achadas.push({ x, y, cor: `rgb(${r},${gg},${b})` });
+        }
+    achadas.sort(() => Math.random() - 0.5);
+    return achadas.slice(0, 80).map((l) => ({ ...l, estado: 0, t: aleatorio(0.5, 6) }));
+  } catch (e) {
+    return [];                                            // sem acesso aos pixels: a cidade só não pisca
+  }
+}
+function prepararLuzesQuarto() {
+  quarto.luzes = luzesDaImagem(FOTO_QUARTO, QTO.W, QTO.H, QTO.cidade, QTO.excluir);
+}
+(function criarEstrelasDoQuarto() {
+  for (let n = 0, tentativas = 0; n < 22 && tentativas < 600; tentativas++) {
+    const x = aleatorio(QTO.ceu.x0, QTO.ceu.x1), y = aleatorio(QTO.ceu.y0, QTO.ceu.y1);
+    if (QTO.molduras.some(([a, b]) => x > a && x < b)) continue;
+    if (QTO.predios.some(([a, b, c2, e]) => x > a && x < c2 && y > b && y < e)) continue;
+    quarto.estrelas.push({ x, y, fase: Math.random() * 6.3, vel: aleatorio(1.2, 3.4), grande: Math.random() < 0.3 });
+    n++;
+  }
+})();
+for (let i = 0; i < 12; i++) quarto.poeira.push({ a: Math.random() * 6.3, r: aleatorio(18, 70), vel: aleatorio(0.15, 0.4), fase: Math.random() * 6.3 });
+
+const ZZZ = [["xxxx", "..x.", ".x..", "xxxx"], ["xxxxx", "...x.", "..x..", ".x...", "xxxxx"]];
+function desenharZ(x, y, grande, a) {                  // cada "pixel" do z vale 2x2 da arte
+  const mapa = ZZZ[grande ? 1 : 0], k = 2;
+  mg.globalAlpha = a;
+  for (const [dx, dy, cor] of [[-1, 0, "#4c1d95"], [1, 0, "#4c1d95"], [0, -1, "#4c1d95"], [0, 1, "#4c1d95"], [0, 0, "#ede9fe"]]) {
+    mg.fillStyle = cor;
+    for (let l = 0; l < mapa.length; l++)
+      for (let c = 0; c < mapa[l].length; c++)
+        if (mapa[l][c] === "x") mg.fillRect(x + c * k + dx, y + l * k + dy, k, k);
+  }
+  mg.globalAlpha = 1;
+}
+
+function gerarQuarto(chave, taxa, dt, criar) {
+  quarto.acum[chave] = (quarto.acum[chave] || 0) + taxa * dt * (MOVIMENTO_REDUZIDO ? 0.35 : 1);
+  while (quarto.acum[chave] >= 1) { quarto.acum[chave] -= 1; criar(); }
+}
+
+function desenharQuarto(dt, t) {
+  mg.clearRect(0, 0, QTO.W, QTO.H);
+  // lá fora: estrelas, estrela cadente e as janelas da cidade
+  mg.save();
+  mg.beginPath();
+  mg.rect(cel(QTO.janela.x0), cel(QTO.janela.y0), cel(QTO.janela.x1 - QTO.janela.x0), cel(QTO.janela.y1 - QTO.janela.y0));
+  mg.clip();
+  for (const e of quarto.estrelas) {
+    const b = 0.5 + 0.5 * Math.sin(e.fase + t * e.vel);
+    if (b < 0.2) continue;
+    const x = cel(e.x), y = cel(e.y);
+    if (e.grande && b > 0.75) {
+      px(x - 1, y, "#fde68a", b * 0.6); px(x + 1, y, "#fde68a", b * 0.6);
+      px(x, y - 1, "#fde68a", b * 0.6); px(x, y + 1, "#fde68a", b * 0.6);
+    }
+    px(x, y, "#fffbeb", b);
+  }
+  if (!quarto.cadente && Math.random() < dt / 8) quarto.cadente = { x: aleatorio(560, 960), y: aleatorio(70, 150), vida: 0, dur: aleatorio(0.6, 0.9) };
+  if (quarto.cadente) {
+    const s = quarto.cadente;
+    s.vida += dt;
+    const u = s.vida / s.dur, a = Math.sin(Math.PI * Math.min(u, 1));
+    const hx = cel(s.x) - u * 30, hy = cel(s.y) + u * 13;
+    for (let k = 0; k < 9; k++) px(hx + k * 1.6, hy - k * 0.7, k ? "#fbcfe8" : "#ffffff", a * (1 - k / 9));
+    if (u >= 1) quarto.cadente = null;
+  }
+  for (const l of quarto.luzes) {
+    l.t -= dt;
+    if (l.t <= 0) {
+      const r = Math.random();
+      l.estado = r < 0.62 ? 0 : r < 0.8 ? 1 : 2;
+      l.t = l.estado === 0 ? aleatorio(2, 9) : aleatorio(0.7, 2.6);
+    }
+    if (l.estado === 1) px(l.x, l.y, "#24142f", 0.82);
+    else if (l.estado === 2) {
+      mg.globalCompositeOperation = "lighter";
+      px(l.x, l.y, l.cor, 0.55);
+      px(l.x - 1, l.y, l.cor, 0.14); px(l.x + 1, l.y, l.cor, 0.14);
+      px(l.x, l.y - 1, l.cor, 0.14); px(l.x, l.y + 1, l.cor, 0.14);
+      mg.globalCompositeOperation = "source-over";
+    }
+  }
+  mg.restore();
+
+  // poeirinha dourada na luz do abajur
+  mg.globalCompositeOperation = "lighter";
+  for (const p of quarto.poeira) {
+    p.a += p.vel * dt;
+    const x = cel(QTO.abajur[0] + Math.cos(p.a) * p.r), y = cel(QTO.abajur[1] + Math.sin(p.a * 1.3) * p.r * 0.8);
+    px(x, y, "#fde68a", 0.25 + 0.25 * Math.sin(p.fase + t * 2));
+  }
+  mg.globalCompositeOperation = "source-over";
+
+  // a banheira ao fundo: brilhos e bolhinhas
+  gerarQuarto("brilho", 7, dt, () => quarto.brilhos.push({ x: cel(aleatorio(QTO.agua.x0, QTO.agua.x1)), y: cel(aleatorio(QTO.agua.y0, QTO.agua.y1)), vida: 0, dur: aleatorio(0.5, 1.2) }));
+  for (const b of quarto.brilhos) {
+    b.vida += dt;
+    const a = Math.sin(Math.PI * b.vida / b.dur);
+    if (a <= 0) continue;
+    px(b.x, b.y, "#ffffff", a * 0.9);
+    if (a > 0.7) { px(b.x - 1, b.y, "#c7d2fe", a * 0.4); px(b.x + 1, b.y, "#c7d2fe", a * 0.4); }
+  }
+  quarto.brilhos = quarto.brilhos.filter((b) => b.vida < b.dur);
+  gerarQuarto("bolha", 3, dt, () => quarto.bolhas.push({ x: cel(aleatorio(QTO.agua.x0 + 20, QTO.agua.x1 - 20)), y: cel(aleatorio(QTO.agua.y0 + 10, QTO.agua.y1)), sobe: aleatorio(2, 4), vida: 0, dur: aleatorio(0.8, 1.6) }));
+  for (const b of quarto.bolhas) {
+    b.vida += dt;
+    px(b.x, b.y - (b.vida / b.dur) * b.sobe, "#ffffff", 0.7 * (1 - b.vida / b.dur));
+  }
+  quarto.bolhas = quarto.bolhas.filter((b) => b.vida < b.dur);
+
+  // "z z z" saindo dela, dormindo
+  gerarQuarto("zzz", 0.6, dt, () => quarto.zzz.push({ x: QTO.zzz[0], y: QTO.zzz[1], vida: 0, dur: 3.2, grande: Math.random() < 0.5, fase: Math.random() * 6.3 }));
+  for (const z of quarto.zzz) {
+    z.vida += dt;
+    const u = z.vida / z.dur;
+    const x = cel(z.x + u * 70 + Math.sin(z.fase + z.vida * 2) * 8), y = cel(z.y - u * 150);
+    desenharZ(Math.round(x), Math.round(y), z.grande, Math.min(1, u * 4, (1 - u) * 2.5) * 0.9);
+  }
+  quarto.zzz = quarto.zzz.filter((z) => z.vida < z.dur);
+
+  // coraçõezinhos subindo
+  gerarQuarto("coracao", 0.35, dt, () => quarto.coracoes.push({ x: QTO.coracao[0] + aleatorio(-6, 6), y: QTO.coracao[1], vida: 0, dur: 3.8, fase: Math.random() * 6.3 }));
+  mg.imageSmoothingEnabled = false;
+  for (const h of quarto.coracoes) {
+    h.vida += dt;
+    const u = h.vida / h.dur;
+    mg.globalAlpha = Math.min(1, u * 5, (1 - u) * 2.5) * 0.95;
+    mg.drawImage(SPRITES.coracao, Math.round(cel(h.x + Math.sin(h.fase + h.vida * 2.2) * 6) - 4), Math.round(cel(h.y - u * 210) - 4));
+  }
+  quarto.coracoes = quarto.coracoes.filter((h) => h.vida < h.dur);
+  mg.globalAlpha = 1;
+}
+
 function quadroMemoria(agora) {
   if (!memoria.ativo) return;
   const dt = Math.min(0.05, (agora - memoria.ultimo) / 1000);
   memoria.ultimo = agora;
   memoria.t += dt;
-  desenharMemoria(dt, memoria.t);
+  (memoria.cena === "quarto" ? desenharQuarto : desenharMemoria)(dt, memoria.t);
   requestAnimationFrame(quadroMemoria);
+}
+
+// as lembranças do capítulo 6, nesta ordem
+const MEMORIAS = [
+  { cena: "quarto", foto: "img/quarto.jpg", w: 1215, h: 1295, titulo: "No meu peito", texto: TEXTO_QUARTO, carimbo: "",
+    alt: "Tsunade dormindo no peito do Kami, num quarto com a cidade acesa na janela, em pixel art" },
+  { cena: "banheira", foto: "img/banheira.jpg", w: 1086, h: 1448, titulo: ESTRELAS[5][0], texto: ESTRELAS[5][1], carimbo: "26.09.2026",
+    ceu: true, alt: "Kami e Tsunade conversando na banheira, com a cidade acesa na janela, em pixel art" },
+];
+
+function prepararCena(m, i) {
+  const ov = memoria.el, card = ov.querySelector(".memoria-card");
+  memoria.cena = m.cena;
+  ov.classList.toggle("quarto", m.cena === "quarto");
+  memoria.c.width = Math.ceil(m.w / MEM.Q);
+  memoria.c.height = Math.ceil(m.h / MEM.Q);
+  ov.querySelector(".memoria-palco").style.setProperty("--ar", (m.w / m.h).toFixed(4));
+  ov.querySelector(".memoria-fundo").style.backgroundImage = `url(${m.foto})`;
+  memoria.img.src = m.foto;
+  memoria.img.alt = m.alt;
+  const carimbo = ov.querySelector(".memoria-carimbo");
+  carimbo.textContent = m.carimbo;
+  carimbo.hidden = !m.carimbo;
+  card.querySelector(".memoria-cap").textContent = `capítulo 6 de 6 · lembrança ${i + 1} de ${MEMORIAS.length}`;
+  card.querySelector("#memoria-titulo").textContent = m.titulo;
+  card.querySelector(".digitado").textContent = "";
+  card.querySelector(".fechar").textContent = i < MEMORIAS.length - 1 ? "toque para a próxima lembrança" : "toque para voltar";
+  card.querySelector(".ceu-abrir").hidden = !m.ceu;
+  card.classList.remove("terminou");
+  const desenhar = m.cena === "quarto" ? desenharQuarto : desenharMemoria;
+  for (let k = 0; k < 90; k++) desenhar(1 / 15, (memoria.t += 1 / 15));   // já começa vivo
 }
 
 async function abrirMemoria() {
   const ov = memoria.el, card = ov.querySelector(".memoria-card");
-  const [titulo, texto] = ESTRELAS[ESTRELAS.length - 1];
-  card.querySelector("#memoria-titulo").textContent = titulo;
-  card.querySelector(".digitado").textContent = "";
-  card.classList.remove("terminou");
   clarao("#fff1f2", 0.55, 0.9);                          // flashback
   await espera(220);
-  ov.classList.remove("saindo");
-  ov.classList.add("revelando");
-  mostrar(ov);
-  if (!memoria.ativo) {
-    memoria.ativo = true;
-    memoria.ultimo = performance.now();
-    for (let i = 0; i < 90; i++) desenharMemoria(1 / 15, (memoria.t += 1 / 15));   // já começa vivo
-    requestAnimationFrame(quadroMemoria);
-  }
-  await espera(900);
-  memoria.cobre = true;
-  await espera(500);
-  mostrar(card);
-  await espera(250);
-  const escrita = digitar(card.querySelector(".digitado"), texto, 30);
-  escrita.promessa.then(() => card.classList.add("terminou"));
-  for (;;) {
-    await esperarClique(ov);
-    if (!escrita.completo) { escrita.completar(); continue; }
-    break;
+  for (let i = 0; i < MEMORIAS.length; i++) {
+    prepararCena(MEMORIAS[i], i);
+    ov.classList.remove("saindo", "revelando");
+    void ov.offsetWidth;
+    ov.classList.add("revelando");
+    if (i === 0) {
+      mostrar(ov);
+      if (!memoria.ativo) {
+        memoria.ativo = true;
+        memoria.ultimo = performance.now();
+        requestAnimationFrame(quadroMemoria);
+      }
+      await espera(900);
+      memoria.cobre = true;
+      await espera(500);
+    } else {
+      await espera(1100);
+    }
+    mostrar(card);
+    await espera(250);
+    const escrita = digitar(card.querySelector(".digitado"), MEMORIAS[i].texto, 30);
+    escrita.promessa.then(() => card.classList.add("terminou"));
+    for (;;) {
+      await esperarClique(ov);
+      if (!escrita.completo) { escrita.completar(); continue; }
+      break;
+    }
+    if (i < MEMORIAS.length - 1) await esconder(card);    // a próxima lembrança
   }
   memoria.cobre = false;
   ov.classList.add("saindo");
@@ -2840,7 +3046,8 @@ window.addEventListener("orientationchange", aoRedimensionar);
 calcularLayout();
 requestAnimationFrame(quadro);
 
-memoria.img.addEventListener("load", prepararLuzes, { once: true });
+FOTO_BANHEIRA.addEventListener("load", prepararLuzes, { once: true });
+FOTO_QUARTO.addEventListener("load", prepararLuzesQuarto, { once: true });
 desenharEnvelope($(".previsao-icone"), 0);              // a previsão lacrada, no convite
 {
   const sim = diaDoSim(false);                           // ela já disse sim neste aparelho?
@@ -2853,7 +3060,8 @@ desenharEnvelope($(".previsao-icone"), 0);              // a previsão lacrada, 
     $(".previsao-lacrada").hidden = true;                // ela já conhece a previsão (ela ainda abre no final)
   }
 }
-memoria.img.src = "img/banheira.jpg";                 // a lembrança já vai carregando
+FOTO_QUARTO.src = "img/quarto.jpg";                    // as lembranças já vão carregando
+FOTO_BANHEIRA.src = "img/banheira.jpg";
 
 const imagem = $("#cena");
 const comecar = () => {
