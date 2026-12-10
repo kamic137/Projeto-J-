@@ -1738,11 +1738,14 @@ async function abrirMemoria() {
 // (Filipe Ret). A trilha só toca quando nenhum outro som está tocando.
 // O navegador só libera som depois de um toque: o COMEÇAR.
 // ======================================================================
-const TRILHA_FUNDO = ["audio/moon-bright.mp3", "audio/come-closer.mp3"];
+// No link da Cloudflare os áudios vêm da cópia do GitHub Pages: a Cloudflare
+// não entrega "pedaços" do arquivo, e o Safari do iPhone exige isso para tocar.
+const AUDIO = location.hostname.endsWith(".pages.dev") ? "https://kamic137.github.io/Projeto-J-/audio/" : "audio/";
+const TRILHA_FUNDO = [AUDIO + "moon-bright.mp3", AUDIO + "come-closer.mp3"];
 const VOLUME = { efeito: 1, trilha: 0.8, queroPaz: 0.7 };
 const radio = $("#radio");
 const som = {
-  efeito: new Audio("audio/link-start.mp3"),
+  efeito: new Audio(AUDIO + "link-start.mp3"),
   queroPaz: new Audio(),
   trilha: new Audio(),
   faixa: 0, mudo: false, comecou: false,
@@ -1837,7 +1840,7 @@ botaoQueroPaz.addEventListener("click", (e) => {
   const qp = som.queroPaz;
   if (!qp.paused) { qp.pause(); return; }
   if (som.mudo) mudarSom(false);
-  if (!qp.getAttribute("src")) qp.src = "audio/quero-paz.mp3";
+  if (!qp.getAttribute("src")) qp.src = AUDIO + "quero-paz.mp3";
   pausarTrilha(500);
   qp.volume = VOLUME.queroPaz;
   qp.play().catch(queroPazParou);
