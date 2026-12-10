@@ -1143,7 +1143,28 @@ const ARTE_LAB = (() => {
     }
   }
 
-  return { CASA: C, W, H, andar, animar, desenharCasal, desenharSeda };
+  // as pegadas da dica: um par de pés alternados por casa, rosa quente com contorno escuro (legível nos três pisos)
+  function pegadas(g, casas, t, parado = false) {         // casas: { x, y, dx, dy }[] (dx, dy: o rumo do passo)
+    casas.forEach((c, i) => {
+      const a = parado ? 0.6 : 0.6 + 0.35 * Math.sin(t * 4.5 - i * 0.8);
+      const lado = i % 2 ? 1 : -1;
+      const eixoX = c.dx !== 0;
+      // o pé tem 2 x 4 (largura x comprimento) e fica um pouco para o lado do caminho
+      const cx = c.x * C + 8 + (eixoX ? 0 : lado * 2), cy = c.y * C + 8 + (eixoX ? lado * 2 : 0);
+      const w = eixoX ? 4 : 2, h = eixoX ? 2 : 4;
+      const x0 = Math.round(cx - w / 2), y0 = Math.round(cy - h / 2);
+      g.save();
+      g.globalAlpha = a * 0.55;
+      ret(g, x0 - 1, y0 - 1, w + 2, h + 2, "#3a0f2e");   // contorno
+      g.globalAlpha = a;
+      ret(g, x0, y0, w, h, "#ff8fb8");
+      const dedo = eixoX ? [c.dx > 0 ? x0 + w - 1 : x0, y0] : [x0, c.dy > 0 ? y0 + h - 1 : y0];
+      ret(g, dedo[0], dedo[1], 1, 1, "#ffd0e2");          // a ponta do pé
+      g.restore();
+    });
+  }
+
+  return { CASA: C, W, H, andar, animar, pegadas, desenharCasal, desenharSeda };
 })();
 
 // os dois de mãos dadas: (x, y) é o canto de cima à esquerda da casa onde estão

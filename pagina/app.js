@@ -3094,7 +3094,7 @@ async function labirintoDaTiete() {
   let tranco = null;                                     // esbarrou num bloqueio
   let final = null;                                      // o Uber chegando
   let some = 0;                                          // os dois entrando no carro (0 a 1)
-  let fechando = false, encerrado = false, resolver;
+  let fechando = false, encerrado = false, resolver, dicaLigada = false;
 
   function andar([dx, dy]) {
     direcao = NOMES[`${dx},${dy}`];
@@ -3152,6 +3152,11 @@ async function labirintoDaTiete() {
   }
 
   function atualizar(dt) {
+    const parado = (performance.now() - jogo.inicio) / 1000;
+    if (!jogo.fim) {
+      if (parado >= DICA_S) dicaLigada = true;
+      if (parado >= PULAR_S && pular.hidden) pular.hidden = false;
+    }
     if (troca) {
       troca.t += dt;
       if (!troca.foto && !troca.trocou && troca.t >= TROCA / 2) { troca.trocou = true; trocarAndar(); }
@@ -3204,10 +3209,41 @@ async function labirintoDaTiete() {
     if (t >= dur && !final.acabou) { final.acabou = true; terminar(); }
   }
 
+  // dica: as próximas casas do caminho que estão neste andar (recalculado a cada passo)
+  const DICA_S = 35, PULAR_S = 50, PEGADAS = 6;
+  let rotaDica = { chave: "", casas: [] };
+  function casasDaDica() {
+    const chave = `${estado.andar},${estado.x},${estado.y},${andarVisto}`;
+    if (rotaDica.chave === chave) return rotaDica.casas;
+    const rota = LAB.caminho(estado), casas = [];
+    let ant = estado.andar === andarVisto ? { x: estado.x, y: estado.y } : null;
+    for (let i = 0; i < rota.length && casas.length < PEGADAS; i++) {
+      const p = rota[i];
+      if (p.andar !== andarVisto) {
+        if (ant) {                       // a próxima casa é a escada: marca a escada também
+          for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+            if (!/[1-9]/.test(LAB.casa(andarVisto, ant.x + dx, ant.y + dy))) continue;
+            casas.push({ x: ant.x + dx, y: ant.y + dy, dx, dy });
+            break;
+          }
+        }
+        break;
+      }
+      if (!ant) { ant = { x: p.x, y: p.y }; continue; }  // acabou de chegar de outro andar: parte daqui
+      const dx = Math.sign(p.x - ant.x), dy = Math.sign(p.y - ant.y);
+      if (dx && dy) break;
+      casas.push({ x: p.x, y: p.y, dx, dy });
+      ant = { x: p.x, y: p.y };
+    }
+    rotaDica = { chave, casas };
+    return casas;
+  }
+
   function desenhar(seg) {
     const arte = ARTE_LAB.andar(andarVisto, estado.errados);
     g.drawImage(arte.fundo, 0, 0);
     ARTE_LAB.animar(g, andarVisto, seg);
+    if (dicaLigada && !final) ARTE_LAB.pegadas(g, casasDaDica(), seg, MOVIMENTO_REDUZIDO);
     let x = pos.x, y = pos.y, linha = pos.y, quadro = 0;
     if (mov) {
       const u = limitar(mov.t / PASSO, 0, 1);
@@ -3275,6 +3311,8 @@ async function labirintoDaTiete() {
     },
   };
   jogoAtual = jogo;
+  const aoPular = () => jogo.fechar(true);
+  ouvir(pular, "click", aoPular);
 
   let ultimo = performance.now();
   function quadroJogo(agora) {
