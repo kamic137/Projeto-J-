@@ -233,7 +233,7 @@ function calcularLayout() {
   const cabe = (z, w, h) => z.w >= w && z.h >= h;
   const porArea = (a, b) => b.w * b.h - a.w * a.h;
   const parte = (z, t0, t1) => ({ nome: z.nome, l: z.l, t: z.t + z.h * t0, w: z.w, h: z.h * (t1 - t0) });
-  const ACOES = 92;
+  const ACOES = vh < 640 ? 70 : 92;                   // celulares baixos: sobra mais para os painéis
 
   // painéis: a maior área livre onde cabe um painel
   let painel = [topo, base, esq, dir].filter((z) => cabe(z, 260, 200)).sort(porArea)[0];
@@ -937,8 +937,10 @@ function desenharFio(pts = posicoesEstrelas()) {
 // ======================================================================
 let acaoTeclado = null;
 document.addEventListener("keydown", (e) => {
-  if (e.key === "r" || e.key === "R") { location.reload(); return; }
-  if ((e.key === " " || e.key === "Enter" || e.key === "Escape") && acaoTeclado) {
+  if (e.key !== " " && e.key !== "Enter" && e.key !== "Escape") return;
+  if (!$("#conquistas").hidden) return;                  // o painel de conquistas cuida do próprio teclado
+  if (!$("#ceu-real").hidden) { e.preventDefault(); fecharCeuReal(); return; }   // o céu fecha antes da lembrança
+  if (acaoTeclado) {
     e.preventDefault();
     acaoTeclado(e.key);
   }
@@ -1037,7 +1039,9 @@ async function convite() {
   const painel = $("#convite");
   mostrar(painel);
   if (painel.scrollHeight > painel.clientHeight + 1) $(".previsao-lacrada").hidden = true;   // o botão nunca some
+  $("#comecar").scrollIntoView({ block: "nearest" });
   await esperarClique($("#comecar"));
+  comecarSons();                                         // também quando ela começa pelo teclado
   explodir(...centro($("#comecar")), 26);
   await esconder(painel);
 }
@@ -1235,6 +1239,10 @@ async function pedidoSistema() {
   const sim = janela.querySelector(".sao-sim");
   const nao = janela.querySelector(".sao-nao");
   mostrar(janela);
+  const zonaPainel = $("#zona-painel");
+  if (janela.scrollHeight > janela.clientHeight + 1 && Math.abs(L.acoes.t - (L.painel.t + L.painel.h)) < 2)
+    zonaPainel.style.height = `${L.painel.h + L.acoes.h}px`;   // tela pequena: o pedido usa também a faixa de baixo
+  sim.scrollIntoView({ block: "nearest" });             // e o SIM nunca fica escondido
 
   const textos = ["NÃO", "tem certeza?", "pensa bem...", "erro 404", "opção removida", "o NÃO saiu da party"];
   let tentativas = 0, ultimo = 0;
@@ -1278,6 +1286,7 @@ async function pedidoSistema() {
   nao.addEventListener("click", fugir);
 
   await esperarClique(sim);
+  zonaPainel.style.height = "";
   explodir(...centro(sim), 40);
   nao.hidden = true;
   if (nao.parentElement === document.body) nao.remove();
@@ -2302,6 +2311,7 @@ function ateOSom(seg, alternativa) {
 }
 
 function comecarSons() {                                 // dentro do toque no COMEÇAR
+  if (som.comecou) return;
   som.comecou = true;
   mostrar(radio);
   som.efeito.volume = VOLUME.efeito;
@@ -2703,6 +2713,8 @@ function abrirCeuReal(e) {
 }
 async function fecharCeuReal() {
   const ov = $("#ceu-real");
+  if (ov.hidden || ov.classList.contains("saindo")) return;
+  ov.removeEventListener("click", fecharCeuReal);
   ov.classList.add("saindo");
   await espera(450);
   ov.hidden = true;

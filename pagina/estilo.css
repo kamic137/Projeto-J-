@@ -1179,7 +1179,7 @@ body.com-letreiro #zona-acoes  { padding-top: var(--acoes-pt, 12px); }
 }
 .radio-trofeu:focus-visible { outline: 2px dashed var(--ouro); outline-offset: 2px; }
 .trofeu-icone { width: 15px; height: auto; image-rendering: pixelated; image-rendering: crisp-edges; }
-@media (max-width: 480px) { .letreiro { width: 38vw; } }
+@media (max-width: 480px) { .letreiro { width: max(90px, calc(100vw - 218px)); } }   /* não encosta nos botões do canto */
 .toast {
   position: fixed;
   top: calc(max(10px, env(safe-area-inset-top)) + 40px);
@@ -1499,3 +1499,16 @@ body.com-letreiro #zona-acoes  { padding-top: var(--acoes-pt, 12px); }
 .jogo-topo .jogo-rotulo { color: #7DD3FC; text-shadow: 0 0 8px rgba(56, 189, 248, 0.8); }
 #jogo.achou .jogo-topo { border-color: rgba(192, 132, 252, 0.85); box-shadow: 0 0 22px rgba(168, 85, 247, 0.6), inset 0 0 12px rgba(168, 85, 247, 0.25); }
 #jogo.achou #jogo-titulo { color: #F3E8FF; text-shadow: 0 0 14px rgba(168, 85, 247, 0.9); }
+
+/* ---------------------------------------------------------------- celulares baixos (ex.: 320 x 568) */
+@media (max-height: 640px) and (orientation: portrait) {
+  .zona { padding: 8px; gap: 8px; }
+  .painel { padding: 10px 14px; }
+  .convite .titulo-pixel { font-size: 22px; }
+  .subtitulo { margin: 4px 0 10px; font-size: 14px; }
+  .botao { padding-top: 0.55em; padding-bottom: 0.55em; }
+  .previsao-lacrada { margin-top: 8px; }
+  .sistema-barra { margin-bottom: 8px; padding: 6px 12px; }
+  .sistema-texto { margin-bottom: 6px; font-size: 14px; }
+  .sistema-pergunta { font-size: 20px; margin-bottom: 10px; }
+}
