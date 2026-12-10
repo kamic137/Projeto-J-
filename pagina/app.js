@@ -1622,7 +1622,7 @@ const MEM = {
 };
 
 const memoria = {
-  el: $("#memoria"), img: $(".memoria-img"), c: $(".memoria-fx"),
+  el: $("#memoria"), img: $(".memoria-img"), c: $(".memoria-fx"), luz: $(".memoria-luz"),
   ativo: false, cobre: false, t: 0, ultimo: 0,
   luzes: [], estrelas: [], vapor: [], brilhos: [], ondas: [], bolhas: [], coracoes: [], carros: [],
   aviao: null, cadente: null, reflexo: null, acum: {},
@@ -2065,7 +2065,9 @@ function desenharQuarto(dt, t) {
 
 // ----------------------------------------------------------------------
 // A CAMINHO DO HOTEL, COM A FOTO DA LIBERDADE (a primeira lembrança)
-// Medidas em px da imagem (1086 x 1448); 1 "pixel" da arte = 4 px.
+// O fim de tarde entrando pela janela do carro. Medidas em px da imagem na
+// escala 1086 x 1448 (o arquivo tem 863 x 1152, a mesma proporção);
+// 1 "pixel" da arte = 4 px.
 // ----------------------------------------------------------------------
 const TEXTO_CARRO =
   "A caminho do hotel, no mesmo dia, depois de passar pela Liberdade. Eu completamente travado em algumas " +
@@ -2073,72 +2075,165 @@ const TEXTO_CARRO =
   "a sua… e ela tá até hoje na capinha do meu celular.";
 const CAR = {
   W: 272, H: 362,
-  foto: [[163, 808], [697, 736], [742, 1118], [178, 1197]],   // a foto instantânea (um pouco torta)
-  teto: { x0: 0, y0: 10, x1: 1086, y1: 330 },               // o escuro do carro, onde passam as luzes da rua
-  coracao: [455, 960],
+  foto: [[124, 822], [670, 744], [736, 1120], [128, 1213]],   // a foto instantânea (um pouco torta)
+  sol: [-30, -20],                                           // o sol baixo, lá fora, pela janela do canto
+  feixes: [[0.4, 0.05, 1], [0.62, 0.085, 0.75], [0.84, 0.04, 1.1], [1.07, 0.07, 0.7]],   // raios: [ângulo, abertura, força]
+  mancha: { x: 560, y: 330, w: 380, h: 330 },                // o pedaço de sol andando pelo colo dos dois
+  coracao: [425, 975],
 };
-const carro = { bokeh: [], poste: null, brilhoFoto: null, coracoes: [], acum: {} };
-const CORES_RUA = ["#fdba74", "#fb923c", "#f9a8d4", "#fde68a", "#67e8f9", "#c4b5fd"];
+// sombras de quem passa lá fora: postes, árvores e prédios
+const SOMBRAS = {
+  poste:  { larg: [3, 5],    dur: [0.5, 0.7], a: 0.34, apaga: 0.5 },
+  arvore: { larg: [22, 38],  dur: [1, 1.4],   a: 0.3,  apaga: 0.6 },
+  predio: { larg: [80, 140], dur: [1.8, 2.5], a: 0.32, apaga: 0.82 },
+};
+const INCLINA = 0.55;                                        // as sombras e o brilho passam na diagonal
+const REFLEXOS = [[0.3, 2, "#fde68a", 0.16], [0.48, 5, "#fb923c", 0.06], [0.66, 1.5, "#a5f3fc", 0.14],
+  [0.95, 9, "#f9a8d4", 0.035], [1.2, 3, "#c4b5fd", 0.08]];  // os reflexos da lente: [onde, raio, cor, força]
+const carro = { sombras: [], poeira: [], brilhoFoto: null, coracoes: [], acum: {}, sol: 1, solCss: -1 };
+const sombraTela = document.createElement("canvas");      // cada sombra é desenhada inteira aqui e entra de uma vez
+sombraTela.width = CAR.W;
+sombraTela.height = CAR.H;
+const sg = sombraTela.getContext("2d");
 
 function gerarCarro(chave, taxa, dt, criar) {
   carro.acum[chave] = (carro.acum[chave] || 0) + taxa * dt * (MOVIMENTO_REDUZIDO ? 0.35 : 1);
   while (carro.acum[chave] >= 1) { carro.acum[chave] -= 1; criar(); }
 }
 
-function discoArte(cx, cy, r, cor, a) {                   // um círculo "pixelado" (luz desfocada)
-  mg.globalAlpha = a;
-  mg.fillStyle = cor;
+function discoArte(cx, cy, r, cor, a, g = mg) {           // um círculo "pixelado" (luz desfocada)
+  g.globalAlpha = a;
+  g.fillStyle = cor;
   for (let dy = -Math.floor(r); dy <= r; dy++) {
     const w = Math.round(Math.sqrt(Math.max(0, r * r - dy * dy)));
-    mg.fillRect(Math.round(cx - w), Math.round(cy + dy), 2 * w + 1, 1);
+    g.fillRect(Math.round(cx - w), Math.round(cy + dy), 2 * w + 1, 1);
   }
+}
+
+function novaSombra() {
+  const r = Math.random();
+  const tipo = r < 0.5 ? "poste" : r < 0.8 || carro.sombras.some((s) => s.tipo === "predio") ? "arvore" : "predio";
+  const s = SOMBRAS[tipo], larg = aleatorio(...s.larg), folhas = [];
+  if (tipo === "arvore")                                  // a copa: tufos de folhas, com o sol passando entre eles
+    for (let y = -12; y < CAR.H + 12; y += aleatorio(6, 12)) {
+      folhas.push({ y, p: aleatorio(0, larg), r: aleatorio(4, 10) });
+      if (Math.random() < 0.45) folhas.push({ y: y + aleatorio(-4, 4), p: aleatorio(-6, larg + 6), r: aleatorio(2, 5) });
+    }
+  carro.sombras.push({ tipo, u: 0, larg, dur: aleatorio(...s.dur), a: s.a, apaga: s.apaga, folhas });
+}
+
+function desenharSombra(s) {                              // em sg, opaca; entra na cena com a força da sombra
+  sg.clearRect(0, 0, CAR.W, CAR.H);
+  if (s.folhas.length) {
+    for (const f of s.folhas) discoArte(s.x - f.y * INCLINA + f.p, f.y, f.r + 1, "#120818", 0.5, sg);
+    for (const f of s.folhas) discoArte(s.x - f.y * INCLINA + f.p, f.y, f.r, "#120818", 1, sg);
+  } else {
+    sg.fillStyle = "#120818";
+    for (let y = 0; y < CAR.H; y++) {
+      const x = Math.round(s.x - y * INCLINA), w = Math.round(s.larg);
+      if (x > CAR.W || x + w < 0) continue;
+      sg.globalAlpha = 0.5; sg.fillRect(x - 1, y, 1, 1); sg.fillRect(x + w, y, 1, 1);   // a meia-sombra
+      sg.globalAlpha = 1; sg.fillRect(x, y, w, 1);
+    }
+  }
+  sg.globalAlpha = 1;
+  mg.globalAlpha = s.a;
+  mg.drawImage(sombraTela, 0, 0);
 }
 
 function desenharCarro(dt, t) {
   mg.clearRect(0, 0, CAR.W, CAR.H);
-  // as luzes da cidade passando lá fora (desfocadas), da direita para a esquerda
-  gerarCarro("bokeh", 2.2, dt, () => carro.bokeh.push({
-    x: CAR.W + 10, y: cel(aleatorio(CAR.teto.y0, CAR.teto.y1)), r: aleatorio(2, 6), vx: aleatorio(-55, -30),
-    cor: CORES_RUA[(Math.random() * CORES_RUA.length) | 0], a: aleatorio(0.1, 0.24) }));
-  mg.globalCompositeOperation = "lighter";
-  for (const b of carro.bokeh) {
-    b.x += b.vx * dt;
-    discoArte(b.x, b.y, b.r, b.cor, b.a);
-    discoArte(b.x, b.y, b.r * 0.45, "#ffffff", b.a * 0.5);
-  }
-  carro.bokeh = carro.bokeh.filter((b) => b.x > -12);
+  const sx = cel(CAR.sol[0]), sy = cel(CAR.sol[1]);
 
-  // a luz de um poste atravessando o carro de vez em quando
-  if (!carro.poste && Math.random() < dt / 3.2) carro.poste = { u: 0, dur: aleatorio(1.1, 1.6) };
-  if (carro.poste) {
-    const p = carro.poste;
-    p.u += dt / p.dur;
-    const a = Math.sin(Math.PI * Math.min(p.u, 1));
-    const xb = -60 + p.u * (CAR.W + 120);
-    for (let y = 0; y < CAR.H; y++) {
-      const x = xb - y * 0.55;
-      mg.globalAlpha = 0.07 * a; mg.fillStyle = "#fdba74"; mg.fillRect(Math.round(x), y, 26, 1);
-      mg.globalAlpha = 0.05 * a; mg.fillStyle = "#fde68a"; mg.fillRect(Math.round(x) + 8, y, 10, 1);
-    }
-    if (p.u >= 1) carro.poste = null;
+  // quanto sol entra agora: cai quando uma sombra passa pela janela do canto
+  if (Math.random() < dt * 0.5 * (MOVIMENTO_REDUZIDO ? 0.35 : 1)) novaSombra();
+  let alvo = 1;
+  for (const s of carro.sombras) {
+    s.u += dt / s.dur;
+    s.x = -s.larg - 14 + s.u * (CAR.W + CAR.H * INCLINA + s.larg + 28);   // borda esquerda, na linha 0
+    const xs = s.x - 10 * INCLINA;
+    const cobre = Math.max(0, Math.min(xs + s.larg, 18) - Math.max(xs, 0)) / Math.min(18, s.larg);
+    alvo = Math.min(alvo, 1 - cobre * s.apaga);
   }
+  carro.sombras = carro.sombras.filter((s) => s.u < 1);
+  carro.sol += (alvo - carro.sol) * Math.min(1, dt * 9);
+  const sol = carro.sol * (0.9 + 0.1 * Math.sin(t * 0.37) * Math.sin(t * 1.13 + 1));
+
+  mg.globalCompositeOperation = "lighter";
+  // os raios de sol entrando pela janela, tremendo com o carro
+  mg.fillStyle = "#fdba74";
+  CAR.feixes.forEach(([ang, abre, forca], i) => {
+    const osc = 0.65 + 0.35 * Math.sin(t * (0.7 + i * 0.23) + i * 1.9);
+    const meio = ang + Math.sin(t * 0.21 + i) * 0.015;
+    const c1 = 1 / Math.tan(meio - abre / 2), c2 = 1 / Math.tan(meio + abre / 2);
+    for (let y = 0; y < CAR.H; y++) {
+      const dy = y - sy, xa = sx + dy * c2;
+      const a = 0.085 * forca * osc * sol * (1 - dy / Math.sin(meio) / 330);
+      if (xa > CAR.W || a <= 0.004) break;
+      mg.globalAlpha = a;
+      mg.fillRect(Math.round(xa), y, Math.max(1, Math.round(dy * (c1 - c2))), 1);
+    }
+  });
+
+  // o pedaço de sol no colo, indo e voltando com as curvas
+  const m = CAR.mancha;
+  const mx = cel(m.x + Math.sin(t * 0.17) * 70 + Math.sin(t * 0.41 + 1) * 25), my = cel(m.y + Math.sin(t * 0.23 + 2) * 20);
+  const mw = cel(m.w), mh = cel(m.h);
+  mg.fillStyle = "#ffc58a";
+  for (let k = 0; k < mh; k++) {
+    const y = Math.round(my + k), v = k / mh;
+    if (y < 0 || y >= CAR.H) continue;
+    const borda = Math.min(1, v * 5, (1 - v) * 5) * sol;
+    const xl = Math.round(mx - k * INCLINA);
+    mg.globalAlpha = 0.06 * borda; mg.fillRect(xl, y, Math.round(mw), 1);
+    mg.globalAlpha = 0.04 * borda; mg.fillRect(xl + Math.round(mw * 0.2), y, Math.round(mw * 0.6), 1);
+    mg.globalAlpha = 0.03 * borda; mg.fillRect(xl - 3, y, 3, 1); mg.fillRect(xl + Math.round(mw), y, 3, 1);
+  }
+
+  // poeirinha dourada flutuando no sol (brilha mais dentro dos raios)
+  if (!carro.poeira.length)
+    for (let k = 0; k < 70; k++)
+      carro.poeira.push({ x: aleatorio(0, 200), y: aleatorio(0, 230), vx: aleatorio(-1.5, 2.5), vy: aleatorio(-1, 2),
+        fase: aleatorio(0, 6.3), vel: aleatorio(1.5, 4), grande: Math.random() < 0.15 });
+  for (const p of carro.poeira) {
+    p.x += (p.vx + Math.sin(t * 0.6 + p.fase) * 2) * dt;
+    p.y += (p.vy + Math.cos(t * 0.45 + p.fase * 1.3) * 1.5) * dt;
+    if (p.x < -2) p.x += 204; else if (p.x > 202) p.x -= 204;
+    if (p.y < -2) p.y += 234; else if (p.y > 232) p.y -= 234;
+    const ang = Math.atan2(p.y - sy, p.x - sx), dist = Math.hypot(p.x - sx, p.y - sy);
+    let luz = 0;
+    for (const [a0, abre, forca] of CAR.feixes) luz = Math.max(luz, forca * Math.max(0, 1 - Math.abs(ang - a0) / (abre / 2 + 0.04)));
+    const a = (0.12 + 0.88 * Math.min(1, luz)) * Math.max(0, 1 - dist / 240) * sol * (0.45 + 0.55 * Math.sin(p.fase + t * p.vel) ** 2);
+    if (a < 0.03) continue;
+    px(p.x, p.y, "#fff1d6", a * 0.85);
+    if (p.grande && a > 0.35) { px(p.x - 1, p.y, "#fdba74", a * 0.3); px(p.x + 1, p.y, "#fdba74", a * 0.3); }
+  }
+
+  // as sombras de quem passa lá fora atravessando o carro
+  mg.globalCompositeOperation = "source-over";
+  for (const s of carro.sombras) desenharSombra(s);
+
+  // os reflexos da lente, na linha do sol
+  mg.globalCompositeOperation = "lighter";
+  const lx = CAR.W * 0.56 - sx, ly = CAR.H * 0.5 - sy, deriva = Math.sin(t * 0.3) * 0.02;
+  for (const [k, r, cor, a] of REFLEXOS) discoArte(sx + lx * (k + deriva), sy + ly * (k + deriva), r, cor, a * sol * sol);
   mg.globalCompositeOperation = "source-over";
 
   // um brilho passando pela foto instantânea
   if (!carro.brilhoFoto && Math.random() < dt / 4.5) carro.brilhoFoto = { u: 0 };
   if (carro.brilhoFoto) {
     const s = carro.brilhoFoto;
-    s.u += dt / 1.3;
+    s.u += dt / 1.4;
     mg.save();
     mg.beginPath();
     CAR.foto.forEach(([x, y], i) => (i ? mg.lineTo(cel(x), cel(y)) : mg.moveTo(cel(x), cel(y))));
     mg.closePath();
     mg.clip();
-    const a = Math.sin(Math.PI * Math.min(s.u, 1));
-    const xb = cel(140) + s.u * cel(700);
+    const a = Math.sin(Math.PI * Math.min(s.u, 1)) * (0.6 + 0.4 * sol);
+    const y0 = cel(735), xb = cel(60) + s.u * cel(1080);
     mg.fillStyle = "#ffffff";
-    for (let y = Math.floor(cel(720)); y < cel(1210); y++) {
-      const x = xb - (y - cel(720)) * 0.6;
+    for (let y = Math.floor(y0); y < cel(1225); y++) {
+      const x = xb - (y - y0) * 0.6;
       mg.globalAlpha = 0.28 * a; mg.fillRect(Math.round(x), y, 5, 1);
       mg.globalAlpha = 0.16 * a; mg.fillRect(Math.round(x) + 8, y, 2, 1);
     }
@@ -2157,6 +2252,10 @@ function desenharCarro(dt, t) {
   }
   carro.coracoes = carro.coracoes.filter((h) => h.vida < h.dur);
   mg.globalAlpha = 1;
+
+  // o brilho do sol na janela (a luz por cima da cena) acompanha
+  const brilho = Math.round((0.3 + 0.7 * sol) * 50) / 50;
+  if (brilho !== carro.solCss) memoria.luz.style.setProperty("--sol", (carro.solCss = brilho));
 }
 
 function quadroMemoria(agora) {
@@ -2172,7 +2271,7 @@ function quadroMemoria(agora) {
 const DESENHAR_CENA = { carro: (dt, t) => desenharCarro(dt, t), quarto: (dt, t) => desenharQuarto(dt, t), banheira: (dt, t) => desenharMemoria(dt, t) };
 const MEMORIAS = [
   { cena: "carro", foto: "img/liberdade.jpg", w: 1086, h: 1448, titulo: "A foto da Liberdade", texto: TEXTO_CARRO, carimbo: "26.09.2026",
-    alt: "A mão do Kami no colo da Tsunade, no carro a caminho do hotel, segurando a foto instantânea dos dois na Liberdade, em pixel art" },
+    alt: "No carro a caminho do hotel, com o sol do fim de tarde entrando pela janela: a mão do Kami no colo da Tsunade e ela segurando a foto instantânea dos dois na Liberdade, em pixel art" },
   { cena: "quarto", foto: "img/quarto.jpg", w: 1215, h: 1295, titulo: "No meu peito", texto: TEXTO_QUARTO, carimbo: "",
     alt: "Tsunade dormindo no peito do Kami, num quarto com a cidade acesa na janela, em pixel art" },
   { cena: "banheira", foto: "img/banheira.jpg", w: 1086, h: 1448, titulo: ESTRELAS[5][0], texto: ESTRELAS[5][1], carimbo: "26.09.2026",
