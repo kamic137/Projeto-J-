@@ -2951,6 +2951,7 @@ const TECLAS_JOGO = {
 };
 // de onde vem a direção: as teclas seguradas (na ordem), o botão de seta na tela e o dedo
 // ("cima", "baixo", "esquerda", "direita" ou null; os dois últimos ficam para os controles de toque)
+const CHAVE_CONTROLE = "galaxia-darling:controle";      // "setas" (padrão) ou "deslizar", por aparelho
 const entradaJogo = { teclas: [], botao: null, dedo: null };
 const vezDaEntrada = { conta: 0, vez: {}, visto: {} };
 let jogoAtual = null;                                    // { fim, inicio, fechar(pulou) } enquanto o jogo está aberto
@@ -2995,6 +2996,7 @@ function escalarJogo() {                                 // a tela de 176 x 272 
   const s = inteiro >= cabe * 0.88 ? inteiro : cabe;
   tela.style.width = `${ARTE_LAB.W * s}px`;
   tela.style.height = `${ARTE_LAB.H * s}px`;
+  tela.parentElement.classList.toggle("apertado", ARTE_LAB.W * s < 270);   // mapa pequeno: os selinhos não cabem lado a lado
 }
 
 async function labirintoDaTiete() {
@@ -3019,8 +3021,65 @@ async function labirintoDaTiete() {
   const g = tela.getContext("2d");
   LAB.ANDARES.forEach((_, i) => ARTE_LAB.andar(i, estado.errados));   // os três andares já desenhados
   limparEntradaJogo();
+
+  // controles de toque: setas na tela (padrão) ou deslizar o dedo no mapa
+  const botaoControle = ov.querySelector(".jogo-controle");
+  const setas = [...ov.querySelectorAll(".jogo-seta")];
+  let modoControle = "setas";
+  try { if (localStorage.getItem(CHAVE_CONTROLE) === "deslizar") modoControle = "deslizar"; } catch (e) { /* sem armazenamento */ }
+  const aplicarControle = () => {
+    ov.classList.toggle("deslizar", modoControle === "deslizar");
+    botaoControle.textContent = modoControle === "deslizar" ? "deslizar" : "setas";
+    limparControlesToque();
+    escalarJogo();
+  };
+  const desligarSetas = () => { entradaJogo.botao = null; setas.forEach((b) => b.classList.remove("ligada")); };
+  let dedoId = null, dedoOrigem = null, setaId = null;
+  function limparControlesToque() { desligarSetas(); setaId = null; entradaJogo.dedo = null; dedoId = null; dedoOrigem = null; }
+  const aoTrocarControle = () => {
+    modoControle = modoControle === "setas" ? "deslizar" : "setas";
+    try { localStorage.setItem(CHAVE_CONTROLE, modoControle); } catch (e) { /* ignora */ }
+    aplicarControle();
+  };
+  const aoApertarSeta = (e) => {
+    if (setaId !== null) return;                         // um dedo por vez
+    e.preventDefault();
+    setaId = e.pointerId;
+    entradaJogo.botao = e.currentTarget.dataset.dir;
+    e.currentTarget.classList.add("ligada");
+  };
+  const aoSoltarSeta = (e) => { if (e.pointerId === setaId) { setaId = null; desligarSetas(); } };
+  const aoApertarMapa = (e) => {
+    if (modoControle !== "deslizar" || dedoId !== null) return;
+    dedoId = e.pointerId;
+    dedoOrigem = { x: e.clientX, y: e.clientY };
+    try { tela.setPointerCapture(e.pointerId); } catch (err) { /* sem captura: o resto cobre */ }
+  };
+  const aoMoverMapa = (e) => {
+    if (e.pointerId !== dedoId) return;
+    const dx = e.clientX - dedoOrigem.x, dy = e.clientY - dedoOrigem.y;
+    if (Math.hypot(dx, dy) <= 10) return;                // abaixo de 10 px ainda não é um deslize
+    entradaJogo.dedo = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? "direita" : "esquerda") : (dy > 0 ? "baixo" : "cima");
+  };
+  const aoSoltarMapa = (e) => { if (e.pointerId === dedoId) { dedoId = null; dedoOrigem = null; entradaJogo.dedo = null; } };
+  const aoMenuMapa = (e) => e.preventDefault();          // segurar não abre menu de contexto
+  const ouvintes = [];
+  const ouvir = (alvo, tipo, fn) => { alvo.addEventListener(tipo, fn); ouvintes.push(() => alvo.removeEventListener(tipo, fn)); };
+  ouvir(botaoControle, "click", aoTrocarControle);
+  for (const b of setas) {
+    ouvir(b, "pointerdown", aoApertarSeta);
+    for (const t of ["pointerup", "pointercancel", "pointerleave"]) ouvir(b, t, aoSoltarSeta);
+    ouvir(b, "contextmenu", aoMenuMapa);
+  }
+  ouvir(tela, "pointerdown", aoApertarMapa);
+  ouvir(tela, "pointermove", aoMoverMapa);
+  for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) ouvir(tela, t, aoSoltarMapa);
+  ouvir(tela, "contextmenu", aoMenuMapa);
+  ouvir(window, "blur", limparControlesToque);
+  ouvir(document, "visibilitychange", limparControlesToque);
+
   mostrar(ov);
-  escalarJogo();
+  aplicarControle();
   const palco = ov.querySelector(".jogo-palco");          // a escala acompanha o espaço (fonte, giro, janela)
   const observador = window.ResizeObserver ? new ResizeObserver(escalarJogo) : null;
   if (observador) observador.observe(palco);
@@ -3201,6 +3260,8 @@ async function labirintoDaTiete() {
       jogo.fim = true;
       jogo.pulou = pulou;
       limparEntradaJogo();
+      limparControlesToque();
+      ouvintes.forEach((tirar) => tirar());
       telaCobertaJogo = false;
       ov.classList.add("saindo");
       await espera(650);
