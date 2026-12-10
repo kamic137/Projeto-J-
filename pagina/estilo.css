@@ -1512,3 +1512,106 @@ body.com-letreiro #zona-acoes  { padding-top: var(--acoes-pt, 12px); }
   .sistema-texto { margin-bottom: 6px; font-size: 14px; }
   .sistema-pergunta { font-size: 20px; margin-bottom: 10px; }
 }
+
+/* ---------------------------------------------------------------- a viagem dela (Pancas -> Tietê) */
+#viagem {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 3vw, 36px);
+  padding: 16px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, #1b1450 0%, #090717 75%);
+  cursor: pointer;
+  animation: memoriaEntrar 0.8s ease both;
+}
+#viagem.saindo { animation: memoriaSair 0.6s ease both; }
+.viagem-palco {
+  position: relative;
+  flex: none;
+  width: min(calc((100vh - 32px) * 240 / 189), 60vw);
+  width: min(calc((100dvh - 32px) * 240 / 189), 60vw);
+  aspect-ratio: 240 / 189;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid rgba(249, 168, 212, 0.55);
+  box-shadow: 0 18px 60px rgba(10, 4, 24, 0.7), 0 0 40px rgba(167, 139, 250, 0.25);
+}
+.viagem-mapa, .viagem-fx { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
+.viagem-cidade, .viagem-tiete {
+  position: absolute;
+  transform: translate(-50%, 6px);
+  padding: 1px 6px;
+  font: 600 11px var(--pixel-fonte);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: #FDF2F8;
+  background: rgba(11, 16, 48, 0.82);
+  border-radius: 6px;
+  pointer-events: none;
+}
+.viagem-cidade.pancas { left: 83.5%; top: 42%; }
+.viagem-cidade.campo { left: 43.7%; top: 78.1%; transform: translate(-100%, -50%) translateX(-6px); }
+.viagem-tiete { opacity: 0; transition: opacity 0.6s; color: #FDE68A; }
+.viagem-tiete.visivel { opacity: 1; }
+#viagem.chegou .viagem-cidade.campo { opacity: 0; }
+.viagem-pin {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 0.5s;
+  pointer-events: none;
+}
+.viagem-pin.visivel { opacity: 1; }
+.viagem-pin img {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(30, 27, 75, 0.85);
+  border: 2px solid #F9A8D4;
+  box-shadow: 0 0 10px rgba(236, 72, 153, 0.7);
+}
+.viagem-pin span { font: 600 11px var(--pixel-fonte); color: #FBCFE8; text-shadow: 0 1px 2px #0b1030, 0 0 6px #0b1030; }
+.viagem-pin.ele.chegou { transform: translate(-10%, -100%); }   /* lado a lado na Tietê */
+.viagem-pin.ela.chegou { transform: translate(-90%, -100%); }
+.viagem-pin.chegou span { opacity: 0; }                       /* juntinhos: os nomes não se sobrepõem */
+.viagem-km {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  margin: 0;
+  padding: 2px 8px;
+  font: 600 13px var(--pixel-fonte);
+  letter-spacing: 0.04em;
+  color: #FDE68A;
+  background: rgba(11, 16, 48, 0.8);
+  border-radius: 6px;
+}
+.viagem-km:empty { display: none; }
+.viagem-lado { position: relative; flex: 0 1 26rem; max-height: 100%; min-width: 0; display: flex; align-items: center; justify-content: center; }
+.viagem-card { width: 100%; max-height: 100%; cursor: pointer; }
+.viagem-card .titulo-pixel { font-size: clamp(22px, 4.4vmin, 34px); }
+@media (orientation: portrait) {
+  #viagem { flex-direction: column; justify-content: flex-start; gap: 10px; padding: 0 0 max(12px, env(safe-area-inset-bottom)); }
+  .viagem-palco { width: 100vw; border-radius: 0 0 18px 18px; border-top: 0; }
+  .viagem-lado { flex: 1 1 auto; width: 100%; min-height: 0; padding: 0 12px; }
+  .viagem-card { width: min(100%, 30rem); }
+}
+.bilhete-viagem {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted rgba(154, 52, 18, 0.7);
+  text-underline-offset: 2px;
+}
+.bilhete-viagem:focus-visible { outline: 2px dashed #9A3412; outline-offset: 2px; }

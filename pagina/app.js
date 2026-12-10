@@ -14,7 +14,7 @@
 // ---------------------------------------------------------------- textos
 const NOME = "DARLING";
 const FRASES = ["LINK START!", "DESDE 2020", "MY DARLING ♥", "KIMI NO NA WA", "TSUNADE ♥", "AKAI ITO ♥",
-                "TIETÊ · 26.09", "QUERO PAZ ♪", "MINHA ASUNA", "JIAN: SÓ VOAMOS EM PAR", "MELIODAS ♥ ELIZABETH",
+                "TIETÊ · 26.09", "1.000 KM POR NÓS ♥", "QUERO PAZ ♪", "MINHA ASUNA", "JIAN: SÓ VOAMOS EM PAR", "MELIODAS ♥ ELIZABETH",
                 "SUKI DA ♥", "PERDIDOS, MAS JUNTOS", "PARTY DE DOIS", "KAMI ♥ TSUNADE", "INFINITY ♪", "O FIO NOS UNE"];
 // a nossa história: cada estrela achada abre o próximo capítulo (em ordem)
 const ESTRELAS = [
@@ -38,6 +38,7 @@ const MOTIVOS = [
   "Porque Your Name virou o nosso anime.",
   "Porque o 26 de setembro foi um dos melhores dias da minha vida.",
   "Porque até perdido na Tietê, do seu lado, foi incrível.",
+  "Porque você atravessou quase 1.000 km pra gente se ver.",
   "Porque com você eu voo, como um jian: só em par.",
   "Porque eu sinto que o nosso amor vem de outras vidas.",
   "Porque eu quero passar todas as minhas vidas com você.",
@@ -46,6 +47,7 @@ const MOTIVOS = [
 // as missões da party: feita, aberta ou infinita ("SIM" = a data em que ela disse sim)
 const MISSOES = [
   ["feita", "Se conhecer num grupo de anime", "2020"],
+  ["feita", "Atravessar quase 1.000 km pra gente se ver", "26/09/2026"],
   ["feita", "Se ver de perto pela primeira vez", "26/09/2026"],
   ["feita", "Se perder juntos na Tietê", "26/09/2026"],
   ["feita", "Virar namorados", "SIM"],
@@ -1162,7 +1164,8 @@ async function linkStart() {
   mostrar(ola);
   await espera(2800);
   await esconder(ola);
-  await areaDescoberta();
+  await viagemDela();                                    // de Pancas até a Tietê...
+  await areaDescoberta();                                // ...e a rodoviária onde a gente se perdeu
 }
 
 // ---------------------------------------------------------------- Rodoviária Tietê: a área e o letreiro
@@ -3206,6 +3209,121 @@ function chuvaDeCoracoes(ms) {
     setTimeout(() => { chuvaDeCoracoes(5000); desbloquear("especial"); }, 1400);
   }
 }
+
+// ======================================================================
+// A VIAGEM DELA: de Pancas (ES) até a Rodoviária Tietê (SP), 26/09/2026
+// O mapa (img/mapa.png, 240 x 189) foi desenhado com a malha oficial do
+// IBGE; as posições abaixo estão nos pixels desse mapa.
+// ======================================================================
+const VIAGEM = {
+  W: 240, H: 189,
+  pancas: [200.5, 79.3], campo: [104.9, 147.6], tiete: [107.5, 152.9],
+  curva: [142, 84],                                      // o ônibus atravessa Minas (perto de BH)
+  km: 1000,                                              // ~1.000 km de estrada (999 a 1.026 km, conforme a rota)
+  texto: "De Pancas até São Paulo: quase 1.000 km e quase 20 horas de ônibus. Você atravessou tudo isso pra gente " +
+         "finalmente se ver. Foi o dia em que o fio vermelho, esticado por tantos quilômetros, finalmente encurtou.",
+};
+const ONIBUS = [".WWWWWWW", "WBWBWBWW", "WWWWWWWW", ".K....K."];
+const PALETA_ONIBUS = { W: "#f5f5f4", B: "#1e40af", K: "#111827" };
+
+function bezier(a, c, b, u) {
+  const v = 1 - u;
+  return [v * v * a[0] + 2 * v * u * c[0] + u * u * b[0], v * v * a[1] + 2 * v * u * c[1] + u * u * b[1]];
+}
+function fioVermelho(g, a, b, progresso = 1) {           // o fio, com uma curvinha para baixo
+  const meio = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + Math.min(18, Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.12)];
+  let ant = a;
+  const passos = 40;
+  for (let i = 1; i <= passos * progresso; i++) {
+    const p = bezier(a, meio, b, i / passos);
+    linha(g, ant[0], ant[1], p[0], p[1], "#f43f5e");
+    ant = p;
+  }
+}
+
+async function viagemDela() {
+  const ov = $("#viagem");
+  if (!ov.hidden) return;
+  const c = ov.querySelector(".viagem-fx"), g = c.getContext("2d");
+  const card = ov.querySelector(".viagem-card"), km = ov.querySelector(".viagem-km");
+  const pinEla = ov.querySelector(".viagem-pin.ela"), pinEle = ov.querySelector(".viagem-pin.ele"), tiete = ov.querySelector(".viagem-tiete");
+  c.width = VIAGEM.W; c.height = VIAGEM.H;
+  const pct = ([x, y]) => [`${(x / VIAGEM.W) * 100}%`, `${(y / VIAGEM.H) * 100}%`];
+  const posicionar = (el, p) => { const [l, t] = pct(p); el.style.left = l; el.style.top = t; };
+  posicionar(pinEla, VIAGEM.pancas);
+  posicionar(pinEle, VIAGEM.campo);
+  posicionar(tiete, VIAGEM.tiete);
+  [pinEla, pinEle, tiete].forEach((el) => el.classList.remove("visivel", "chegou"));
+  km.textContent = "";
+  card.hidden = true;
+  card.classList.remove("terminou");
+  card.querySelector(".digitado").textContent = "";
+  ov.classList.remove("saindo", "chegou");
+  mostrar(ov);
+  telaCobertaJogo = true;
+
+  const onibus = spriteMapa(ONIBUS, PALETA_ONIBUS, "#0b1030");
+  const coracoes = [];
+  const t0 = performance.now();
+  let pular = false, chegou = false, fim = false;
+  const T = { pins: 0.4, fio: 1.2, parte: 2.6, viagem: 6.2, ele: 1.4 };   // segundos
+  const quadroViagem = (agora) => {
+    let t = (agora - t0) / 1000;
+    if (pular) t = 99;
+    g.clearRect(0, 0, VIAGEM.W, VIAGEM.H);
+    if (t > T.pins) { pinEla.classList.add("visivel"); pinEle.classList.add("visivel"); }
+    const u = limitar((t - T.parte) / T.viagem, 0, 1);              // a viagem do ônibus
+    const ue = limitar((t - T.parte - T.viagem + T.ele) / T.ele, 0, 1);   // ele indo até a Tietê
+    const ela = u > 0 ? bezier(VIAGEM.pancas, VIAGEM.curva, VIAGEM.tiete, u) : VIAGEM.pancas;
+    const ele = [VIAGEM.campo[0] + (VIAGEM.tiete[0] - VIAGEM.campo[0]) * ue, VIAGEM.campo[1] + (VIAGEM.tiete[1] - VIAGEM.campo[1]) * ue];
+    posicionar(pinEla, ela);
+    posicionar(pinEle, ele);
+    if (u > 0) {                                                       // o rastro da viagem
+      g.fillStyle = "#f9a8d4";
+      for (let k = 0; k < 60 * u; k += 2) {
+        const p = bezier(VIAGEM.pancas, VIAGEM.curva, VIAGEM.tiete, k / 60);
+        g.fillRect(Math.round(p[0]), Math.round(p[1]), 1, 1);
+      }
+    }
+    if (t > T.fio && u < 1) fioVermelho(g, ela, ele, limitar((t - T.fio) / 1.2, 0, 1));   // o fio vai encurtando
+    if (u > 0 && u < 1) g.drawImage(onibus, Math.round(ela[0] - 5), Math.round(ela[1]));   // ela vai em cima do ônibus
+    if (!chegou) km.textContent = u > 0 ? `${Math.round(VIAGEM.km * u).toLocaleString("pt-BR")} km` : "";
+    if (u >= 1 && ue >= 1 && !chegou) {                                // chegaram: a Tietê
+      chegou = true;
+      tiete.classList.add("visivel");
+      ov.classList.add("chegou");
+      pinEla.classList.add("chegou"); pinEle.classList.add("chegou");
+      km.textContent = "≈ 1.000 km de estrada · quase 20 h de ônibus";
+      for (let i = 0; i < 18; i++)
+        coracoes.push({ x: VIAGEM.tiete[0], y: VIAGEM.tiete[1] - 4, vx: (Math.random() - 0.5) * 50, vy: -15 - Math.random() * 30, vida: 1.4 + Math.random() });
+    }
+    for (const h of coracoes) {
+      h.vida -= 1 / 60; h.x += h.vx / 60; h.y += h.vy / 60; h.vy += 0.5;
+      if (h.vida > 0) { g.globalAlpha = Math.min(1, h.vida); g.drawImage(SPRITES.coracao, Math.round(h.x - 4), Math.round(h.y - 4)); }
+    }
+    g.globalAlpha = 1;
+    if (!fim) requestAnimationFrame(quadroViagem);
+  };
+  requestAnimationFrame(quadroViagem);
+
+  await espera(900);
+  mostrar(card);
+  await espera(250);
+  const escrita = digitar(card.querySelector(".digitado"), VIAGEM.texto, 30);
+  escrita.promessa.then(() => card.classList.add("terminou"));
+  for (;;) {
+    await esperarClique(ov);
+    if (!escrita.completo || !chegou) { escrita.completar(); pular = true; await espera(60); continue; }
+    break;
+  }
+  fim = true;
+  telaCobertaJogo = false;
+  ov.classList.add("saindo");
+  await espera(650);
+  ov.hidden = true;
+  ov.classList.remove("saindo");
+}
+$(".bilhete-viagem").addEventListener("click", (e) => { e.currentTarget.blur(); viagemDela(); });
 
 // ======================================================================
 // INÍCIO
