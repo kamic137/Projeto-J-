@@ -1593,7 +1593,7 @@ async function carta() {
 async function roteiro() {
   await convite();
   await linkStart();
-  await encontreOKami();                                 // a gente se perdeu na Tietê: ela me acha
+  await labirintoDaTiete();                              // a gente se perdeu na Tietê: os dois atrás do Uber
   await constelacao();
   await teAmo();
   await cometaTrazACarta();
@@ -2832,7 +2832,7 @@ const CHAVE_CONQ = "galaxia-darling:conquistas";
 const CHAVE_VISITA = "galaxia-darling:visita";
 const CONQUISTAS = [            // id, nome, como conseguiu, dica (enquanto trancada)
   ["sim", "Player 2 para sempre", "disse SIM", "diga a palavra mágica"],
-  ["kami", "Achou o Monarca", "encontrou o Monarca das Sombras na Tietê", "alguém está perdido na rodoviária"],
+  ["kami", "Achamos o Uber", "saiu da Tietê com o Kami e achou o Uber", "alguém está perdido na rodoviária"],
   ["sol", "Segredo do céu", "tocou 5 vezes no céu entre nós dois", "o céu entre nós dois guarda um segredo"],
   ["jian", "Jian avistado", "tocou num jian voando", "às vezes, algo voa em par pelo céu"],
   ["motivos", "Colecionadora de motivos", "leu 10 motivos", "o pote de motivos nunca acaba"],
@@ -2940,270 +2940,292 @@ $("#cena").addEventListener("pointerdown", (e) => {
 });
 
 // ======================================================================
-// ENCONTRE O KAMI NA TIETÊ: um minijogo (a gente se perdeu lá!)
+// LABIRINTO DA TIETÊ: um minijogo (a gente se perdeu lá… juntos!)
+// Os dois, de mãos dadas, procurando o ponto do Uber pelos andares da rodoviária.
+// Mapas e lógica em labirinto.js (LAB); a pixel art em labirinto-arte.js (ARTE_LAB).
 // ======================================================================
-const PELES = ["#f5d0b5", "#e8b48f", "#c98e62", "#a86b45", "#7a4a2e", "#5a3520"];
-const CABELOS = ["#1f1410", "#3b2416", "#6b4423", "#c9a15a", "#8a2b1d", "#9ca3af", "#e5e7eb"];
-const ROUPAS = ["#ef4444", "#f97316", "#facc15", "#22c55e", "#14b8a6", "#3b82f6", "#a855f7",
-                "#ec4899", "#f5f5f4", "#64748b", "#0ea5e9", "#84cc16", "#fb7185", "#c084fc"];
-const CALCAS = ["#1e3a8a", "#374151", "#78350f", "#4b5563", "#1e40af", "#57534e", "#0f766e", "#7c2d12"];
-const TIPOS_CABELO = ["curto", "curto", "longo", "longo", "bone", "careca", "coque"];
-const KAMI = { pele: "#c98e62", cabelo: "#140c08", tipo: "cacheado", camisa: "#18181b", miolo: "#f5f5f4",
-               calca: "#111827", sapato: "#f5f5f4", oculos: true, bigode: true, kami: true };
-const sorteio = (lista) => lista[(Math.random() * lista.length) | 0];
+const DIRECOES_JOGO = { cima: [0, -1], baixo: [0, 1], esquerda: [-1, 0], direita: [1, 0] };
+const TECLAS_JOGO = {
+  ArrowUp: "cima", ArrowDown: "baixo", ArrowLeft: "esquerda", ArrowRight: "direita",
+  w: "cima", s: "baixo", a: "esquerda", d: "direita",
+};
+// de onde vem a direção: as teclas seguradas (na ordem), o botão de seta na tela e o dedo
+// ("cima", "baixo", "esquerda", "direita" ou null; os dois últimos ficam para os controles de toque)
+const entradaJogo = { teclas: [], botao: null, dedo: null };
+const vezDaEntrada = { conta: 0, vez: {}, visto: {} };
+let jogoAtual = null;                                    // { fim, inicio, fechar(pulou) } enquanto o jogo está aberto
 
-function novaPessoa() {                                   // ninguém além do Kami tem cabelo cacheado e jaqueta preta
-  return { pele: sorteio(PELES), cabelo: sorteio(CABELOS), tipo: sorteio(TIPOS_CABELO), camisa: sorteio(ROUPAS),
-           calca: sorteio(CALCAS), sapato: sorteio(["#f5f5f4", "#1f2937", "#78350f", "#dc2626"]),
-           bone: sorteio(ROUPAS), oculos: Math.random() < 0.15, mala: Math.random() < 0.28 ? sorteio(ROUPAS) : null };
-}
-
-function desenharPessoa(g, x, y, p, passo, acenando) {
-  x = Math.round(x); y = Math.round(y);
-  const r = (dx, dy, cor, w = 1, h = 1) => { g.fillStyle = cor; g.fillRect(x + dx, y + dy, w, h); };
-  // pernas e sapatos
-  r(2, 10, p.calca, 3, 1);
-  if (passo) { r(1, 11, p.calca, 1, 2); r(5, 11, p.calca, 1, 2); r(0, 13, p.sapato, 2, 1); r(5, 13, p.sapato, 2, 1); }
-  else { r(2, 11, p.calca, 1, 2); r(4, 11, p.calca, 1, 2); r(1, 13, p.sapato, 2, 1); r(4, 13, p.sapato, 2, 1); }
-  // corpo e braços
-  r(1, 5, p.camisa, 5, 5);
-  if (p.miolo) r(3, 5, p.miolo, 1, 4);
-  else r(3, 5, p.pele);
-  r(0, 6, p.camisa, 1, 3); r(0, 9, p.pele);
-  if (acenando) { r(6, 2, p.camisa, 1, 3); r(6, 1, p.pele); }
-  else { r(6, 6, p.camisa, 1, 3); r(6, 9, p.pele); }
-  // cabeça
-  r(2, 1, p.pele, 3, 4);
-  if (p.oculos) { r(1, 3, "#111"); r(2, 3, "#bfdbfe"); r(3, 3, "#111"); r(4, 3, "#bfdbfe"); r(5, 3, "#111"); }
-  else { r(2, 3, "#2a1a12"); r(4, 3, "#2a1a12"); }
-  if (p.bigode) r(2, 4, "#1f1410", 3, 1);
-  // cabelo
-  const c = p.cabelo;
-  switch (p.tipo) {
-    case "cacheado": r(1, -1, c); r(3, -1, c); r(5, -1, c); r(0, 0, c, 7, 1); r(0, 1, c, 7, 1); r(0, 2, c, 2, 1); r(5, 2, c, 2, 1); break;
-    case "curto": r(2, 0, c, 3, 1); r(1, 1, c, 1, 2); r(2, 1, c, 3, 1); break;
-    case "longo": r(2, 0, c, 3, 1); r(1, 1, c, 5, 1); r(1, 2, c, 1, 5); r(5, 2, c, 1, 5); break;
-    case "bone": r(1, 0, p.bone, 5, 1); r(2, 1, c, 3, 1); r(5, 1, p.bone, 2, 1); break;
-    case "coque": r(3, -1, c); r(2, 0, c, 3, 1); r(2, 1, c, 3, 1); break;
-    default: break;                                       // careca
+function direcaoJogo() {                                 // vale a origem ligada por último que ainda está ativa
+  const agora = {
+    teclas: TECLAS_JOGO[entradaJogo.teclas[entradaJogo.teclas.length - 1]] || null,
+    botao: entradaJogo.botao,
+    dedo: entradaJogo.dedo,
+  };
+  let melhor = null;
+  for (const k of ["teclas", "botao", "dedo"]) {
+    if (agora[k] !== vezDaEntrada.visto[k]) {
+      vezDaEntrada.visto[k] = agora[k];
+      if (agora[k]) vezDaEntrada.vez[k] = ++vezDaEntrada.conta;
+    }
+    if (agora[k] && DIRECOES_JOGO[agora[k]] && (!melhor || vezDaEntrada.vez[k] > vezDaEntrada.vez[melhor])) melhor = k;
   }
+  return melhor ? DIRECOES_JOGO[agora[melhor]] : null;
+}
+function limparEntradaJogo() { entradaJogo.teclas = []; entradaJogo.botao = null; entradaJogo.dedo = null; }
+
+function teclaDoJogo(e) {                                // setas e WASD (Espaço, Enter e Esc são da história)
+  if (!jogoAtual || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (!TECLAS_JOGO[k]) return;
+  if (k.startsWith("Arrow")) e.preventDefault();         // as setas não rolam a página
+  const i = entradaJogo.teclas.indexOf(k);
+  if (e.type === "keydown") { if (i < 0) entradaJogo.teclas.push(k); }
+  else if (i >= 0) entradaJogo.teclas.splice(i, 1);
+}
+document.addEventListener("keydown", teclaDoJogo);
+document.addEventListener("keyup", teclaDoJogo);
+window.addEventListener("blur", limparEntradaJogo);      // trocou de janela ou de aba: os dois param
+document.addEventListener("visibilitychange", limparEntradaJogo);
+
+function escalarJogo() {                                 // a tela de 176 x 272 cabe inteira, sem borrar
+  const palco = $("#jogo .jogo-palco"), tela = $("#jogo .jogo-tela");
+  const dpr = window.devicePixelRatio || 1;
+  const cabe = Math.min(palco.clientWidth / ARTE_LAB.W, palco.clientHeight / ARTE_LAB.H);
+  const inteiro = Math.floor(cabe * dpr) / dpr;          // pixels inteiros na tela, quando perde pouco espaço
+  const s = inteiro >= cabe * 0.88 ? inteiro : cabe;
+  tela.style.width = `${ARTE_LAB.W * s}px`;
+  tela.style.height = `${ARTE_LAB.H * s}px`;
 }
 
-function desenharRodoviaria(W, H, chao) {                 // o cenário, desenhado uma vez
-  const c = document.createElement("canvas");
-  c.width = W; c.height = H;
-  const g = c.getContext("2d");
-  const faixas = ["#2e1065", "#4c1d95", "#7e22ce", "#c026d3", "#ec4899", "#fb923c"];
-  const alto = chao - 2;
-  faixas.forEach((cor, i) => { g.fillStyle = cor; g.fillRect(0, Math.round((alto * i) / faixas.length), W, Math.ceil(alto / faixas.length)); });
-  g.fillStyle = "#fde68a";                                // o sol se pondo
-  g.beginPath(); g.arc(W * 0.7, alto - 2, Math.max(6, alto * 0.22), Math.PI, 0); g.fill();
-  for (let x = 6; x < W; x += 47) {                       // ônibus estacionados
-    g.fillStyle = "#e5e7eb"; g.fillRect(x, alto - 13, 30, 11);
-    g.fillStyle = "#334155"; g.fillRect(x + 2, alto - 11, 26, 4);
-    g.fillStyle = "#111827"; g.fillRect(x + 4, alto - 2, 4, 2); g.fillRect(x + 22, alto - 2, 4, 2);
-  }
-  g.fillStyle = "#1e1033"; g.fillRect(0, 0, W, 4);        // teto e pilares
-  for (let x = 20; x < W; x += 38) { g.fillStyle = "#2a1b40"; g.fillRect(x, 0, 4, chao); g.fillStyle = "#4c3970"; g.fillRect(x, 0, 1, chao); }
-  const pw = Math.min(40, W - 10), px0 = Math.round((W - pw) / 2);   // painel de partidas
-  g.fillStyle = "#111"; g.fillRect(px0 + 6, 4, 1, 4); g.fillRect(px0 + pw - 7, 4, 1, 4);
-  g.fillStyle = "#0b0b0f"; g.fillRect(px0, 8, pw, 9);
-  g.fillStyle = "#ff9f1c";
-  for (let i = 0; i < pw - 4; i++) { if (Math.random() < 0.55) g.fillRect(px0 + 2 + i, 10, 1, 1); if (Math.random() < 0.45) g.fillRect(px0 + 2 + i, 13, 1, 1); }
-  g.fillStyle = "#9ca3af"; g.fillRect(0, chao - 2, W, 2);  // plataforma
-  g.fillStyle = "#3f2d5c"; g.fillRect(0, chao, W, H - chao);
-  g.fillStyle = "#4c3970";
-  for (let y = chao + 8; y < H; y += 9) g.fillRect(0, y, W, 1);
-  for (let x = 0; x < W; x += 16) g.fillRect(x, chao, 1, H - chao);
-  g.fillStyle = "#facc15"; g.fillRect(0, chao + 4, W, 1);  // piso tátil amarelo
-  return c;
-}
-
-// o Kami como o Monarca das Sombras (Solo Leveling): sobretudo preto com veias roxas,
-// olhos roxos acesos, cabelo escuro, uma adaga e a sombra no chão
-function desenharMonarca(g, x, y, passo, ergue, t) {
-  x = Math.round(x); y = Math.round(y);
-  const r = (dx, dy, cor, w = 1, h = 1) => { g.fillStyle = cor; g.fillRect(x + dx, y + dy, w, h); };
-  const preto = "#0b0814", roxo = "#a855f7", brilho = "#f3e8ff", pele = "#c98e62", cabelo = "#120a1c", lamina = "#c4b5fd";
-  g.globalAlpha = 0.5; r(-1, 13, "#05030a", 9, 2); g.globalAlpha = 1;
-  r(2, 10, preto, 3, 1);
-  if (passo) { r(1, 11, preto, 1, 2); r(5, 11, preto, 1, 2); r(0, 13, "#1f1530", 2, 1); r(5, 13, "#1f1530", 2, 1); }
-  else { r(2, 11, preto, 1, 2); r(4, 11, preto, 1, 2); r(1, 13, "#1f1530", 2, 1); r(4, 13, "#1f1530", 2, 1); }
-  r(1, 5, preto, 5, 6); r(0, 9, preto, 1, 3); r(6, 9, preto, 1, 3);          // o sobretudo longo
-  g.globalAlpha = 0.65 + 0.35 * Math.sin(t * 5);                             // a cruz roxa no peito
-  r(3, 5, roxo, 1, 4); r(2, 6, roxo, 3, 1); r(1, 8, roxo); r(5, 10, roxo);
-  g.globalAlpha = 1;
-  r(0, 6, preto, 1, 3); r(0, 9, pele);
-  if (ergue) { r(6, 2, preto, 1, 3); r(6, 1, pele); r(6, -2, lamina, 1, 3); }
-  else { r(6, 6, preto, 1, 3); r(6, 9, pele); r(7, 8, lamina, 1, 3); }
-  r(2, 1, pele, 3, 4);
-  r(2, 3, brilho); r(4, 3, brilho);                                          // os olhos acesos
-  g.globalAlpha = 0.55; r(1, 3, roxo); r(5, 3, roxo); g.globalAlpha = 1;
-  r(1, -1, cabelo); r(3, -2, cabelo); r(5, -1, cabelo); r(0, 0, cabelo, 7, 1);
-  r(0, 1, cabelo, 2, 1); r(2, 1, cabelo, 3, 1); r(5, 1, cabelo, 2, 1); r(1, 2, cabelo); r(5, 2, cabelo);
-}
-const SOLDADO = { pele: "#0b0814", cabelo: "#0b0814", tipo: "curto", camisa: "#0b0814", calca: "#0b0814", sapato: "#0b0814" };
-
-async function encontreOKami() {
-  const ov = $("#jogo"), tela2 = ov.querySelector(".jogo-tela"), retorno = ov.querySelector(".jogo-retorno");
+async function labirintoDaTiete() {
+  const ov = $("#jogo"), tela = ov.querySelector(".jogo-tela"), retorno = ov.querySelector(".jogo-retorno");
   const pular = ov.querySelector(".jogo-pular"), titulo = ov.querySelector("#jogo-titulo");
-  titulo.textContent = "Encontre o Monarca das Sombras";
+  const selo = ov.querySelector(".jogo-selo"), contador = ov.querySelector(".jogo-contador");
+  const { CASA, W, H } = ARTE_LAB;
+  const PASSO = 0.15, TROCA = 0.3;                       // segundos por casa e da troca de andar
+  const NOMES = { "0,-1": "cima", "0,1": "baixo", "-1,0": "esquerda", "1,0": "direita" };
+
+  const estado = LAB.novoEstado();
+  const mostrarAndar = () => { selo.textContent = LAB.ANDARES[estado.andar].nome; };
+  const contar = () => { contador.textContent = `lugares errados: ${estado.errados.size}`; };
+  const falar = (texto) => { if (retorno.textContent !== texto) retorno.textContent = texto; };
+  titulo.textContent = "Encontre o ponto do Uber";
   retorno.textContent = "";
   pular.hidden = true;
+  mostrarAndar();
+  contar();
   ov.classList.remove("achou", "saindo");
+  tela.width = W; tela.height = H;
+  const g = tela.getContext("2d");
+  LAB.ANDARES.forEach((_, i) => ARTE_LAB.andar(i, estado.errados));   // os três andares já desenhados
+  limparEntradaJogo();
   mostrar(ov);
-  tela2.style.height = "";
-  await espera(60);
-  const caixa = tela2.getBoundingClientRect();
-  const A = innerWidth < 700 ? 3 : 4;                     // tamanho do "pixel"
-  const W = Math.max(60, Math.floor(caixa.width / A)), H = Math.max(60, Math.floor(caixa.height / A));
-  tela2.width = W; tela2.height = H;
-  tela2.style.height = `${caixa.height}px`;
-  const g = tela2.getContext("2d");
-  const chao = Math.round(H * 0.4);
-  const fundo = desenharRodoviaria(W, H, chao);
+  escalarJogo();
+  const palco = ov.querySelector(".jogo-palco");          // a escala acompanha o espaço (fonte, giro, janela)
+  const observador = window.ResizeObserver ? new ResizeObserver(escalarJogo) : null;
+  if (observador) observador.observe(palco);
+  else window.addEventListener("resize", escalarJogo);
   telaCobertaJogo = true;
 
-  const n = limitar(Math.round((W * (H - chao)) / 420), 14, 34);
-  const gente = [];
-  for (let i = 0; i < n; i++) {
-    const v = (5 + Math.random() * 5) * (Math.random() < 0.5 ? -1 : 1);
-    gente.push({ x: Math.random() * W, y: chao - 6 + Math.random() * (H - chao - 9), vx: v, p: novaPessoa(), t: Math.random() });
-  }
-  const kami = { x: W * (0.25 + Math.random() * 0.5), y: chao + (H - chao) * (0.25 + Math.random() * 0.4), vx: 3, p: KAMI, t: 0, pausa: 0 };
-  gente.push(kami);
+  let andarVisto = estado.andar;                         // o andar na tela (troca no meio da escada)
+  let pos = { x: estado.x, y: estado.y };                // onde os dois estão desenhados (em casas)
+  let direcao = "baixo", passos = 0, sobra = 0;          // começam de frente, ao lado do ônibus dela
+  let mov = null;                                        // andando de uma casa para outra
+  let troca = null;                                      // subindo ou descendo a escada
+  let tranco = null;                                     // esbarrou num bloqueio
+  let final = null;                                      // o Uber chegando
+  let some = 0;                                          // os dois entrando no carro (0 a 1)
+  let fechando = false, encerrado = false, resolver;
 
-  let tempo = 0, achou = false, marcas = [], coracoes = [], ultimo = performance.now();
-  const inicioJogo = performance.now();
-  const decorrido = () => (performance.now() - inicioJogo) / 1000;   // relógio real (dicas e tempo)
-  const FALAS = ["Esse não sou eu…", "Quase! Procura o Monarca das Sombras.", "Não sou eu, mas parece gente boa.",
-                 "Procura de novo, Darling!", "Eu tô todo de preto, com os olhos roxos ♥"];
-  let sombras = [], soldados = [], raio = 0;
-  let fala = 0;
-
-  await new Promise((resolver) => {
-    function quadroJogo(agora) {
-      const dt = Math.min(0.05, (agora - ultimo) / 1000);
-      ultimo = agora;
-      tempo += dt;
-      g.drawImage(fundo, 0, 0);
-      const dica = !achou && decorrido() > 12;
-      for (const q of gente) {
-        q.t += dt;
-        if (q === kami) {
-          if (achou || dica) q.vx = 0;
-          else {
-            q.pausa -= dt;
-            if (q.pausa <= 0) { q.vx = Math.random() < 0.35 ? 0 : (Math.random() < 0.5 ? -3 : 3); q.pausa = 1 + Math.random() * 2; }
-          }
-        }
-        q.x += q.vx * dt;
-        if (q.x < -10) q.x = W + 6;
-        if (q.x > W + 10) q.x = -8;
-      }
-      gente.sort((a, b) => a.y - b.y);
-      for (const q of gente) {
-        if (q.p.mala) { g.fillStyle = q.p.mala; const mx = q.vx > 0 ? q.x - 4 : q.x + 8; g.fillRect(Math.round(mx), Math.round(q.y) + 9, 3, 4); }
-        const andando = q.vx !== 0;
-        const pulo = q === kami && achou ? Math.round(Math.abs(Math.sin(tempo * 7)) * -3) : 0;
-        const acena = q === kami && (achou || dica) && Math.sin(tempo * 9) > 0;
-        if (q === kami) desenharMonarca(g, q.x, q.y + pulo, andando && Math.floor(q.t * 5) % 2, acena, tempo);
-        else desenharPessoa(g, q.x, q.y + pulo, q.p, andando && Math.floor(q.t * 5) % 2, acena);
-      }
-      // a aura de sombras subindo dele (mais forte na dica e quando ela acha)
-      const forte = dica || achou;
-      for (let i = 0; i < (forte ? 3 : 1); i++)
-        if (Math.random() < dt * (forte ? 9 : 5))
-          sombras.push({ x: kami.x - 1 + Math.random() * 9, y: kami.y + 4 + Math.random() * 10, vy: -(6 + Math.random() * 8),
-                         fase: Math.random() * 6, vida: 0, dur: 0.8 + Math.random() * 0.7,
-                         cor: ["#1e0b2e", "#4c1d95", "#7c3aed", "#c084fc"][(Math.random() * 4) | 0] });
-      sombras = sombras.filter((s) => (s.vida += dt) < s.dur);
-      for (const s of sombras) {
-        s.y += s.vy * dt;
-        g.globalAlpha = (forte ? 0.85 : 0.5) * Math.sin(Math.PI * (s.vida / s.dur));
-        g.fillStyle = s.cor;
-        g.fillRect(Math.round(s.x + Math.sin(s.fase + s.vida * 6) * 1.2), Math.round(s.y), 1, 1);
-      }
-      g.globalAlpha = 1;
-      if (forte && (raio -= dt) <= 0) {                   // um raio roxo estalando na adaga
-        raio = 0.35 + Math.random() * 0.6;
-        g.strokeStyle = "#e9d5ff"; g.lineWidth = 1;
-        g.beginPath();
-        let rx = kami.x + 7.5, ry = kami.y + (achou ? -2 : 8);
-        g.moveTo(rx, ry);
-        for (let k = 0; k < 4; k++) { rx += 1 + Math.random() * 2; ry += (Math.random() - 0.5) * 4; g.lineTo(rx, ry); }
-        g.stroke();
-      }
-      // ARISE: soldados de sombra saindo do chão em volta dele
-      for (const so of soldados) {
-        so.vida += dt;
-        const u = limitar(so.vida / 0.9, 0, 1), sobe = Math.round((1 - u) * 15);
-        g.save();
-        g.beginPath(); g.rect(so.x - 2, 0, 12, so.y + 14); g.clip();
-        g.globalAlpha = 0.9;
-        desenharPessoa(g, so.x, so.y + sobe, SOLDADO, false, false);
-        g.fillStyle = "#c084fc"; g.fillRect(Math.round(so.x) + 2, Math.round(so.y + sobe) + 3, 1, 1); g.fillRect(Math.round(so.x) + 4, Math.round(so.y + sobe) + 3, 1, 1);
-        g.restore();
-      }
-      g.globalAlpha = 1;
-      if (dica || achou) {                                // um coração em cima do Kami
-        if (Math.sin(tempo * 6) > -0.3 || achou) g.drawImage(SPRITES.coracao, Math.round(kami.x - 1), Math.round(kami.y - 12));
-        if (decorrido() > 22 && !achou) {
-          g.strokeStyle = "#fde047"; g.lineWidth = 1;
-          g.beginPath(); g.arc(kami.x + 3.5, kami.y + 7, 12 + Math.sin(tempo * 5) * 1.5, 0, Math.PI * 2); g.stroke();
-        }
-      }
-      marcas = marcas.filter((m) => (m.vida -= dt) > 0);  // "?" em quem não é o Kami
-      g.fillStyle = "#fde047";
-      for (const m of marcas) g.fillRect(Math.round(m.x), Math.round(m.y), 2, 3), g.fillRect(Math.round(m.x), Math.round(m.y) + 4, 2, 1);
-      coracoes = coracoes.filter((h) => (h.vida -= dt) > 0);
-      for (const h of coracoes) {
-        h.x += h.vx * dt; h.y += h.vy * dt; h.vy += 20 * dt;
-        g.globalAlpha = Math.min(1, h.vida);
-        g.drawImage(SPRITES.coracao, Math.round(h.x), Math.round(h.y));
-        g.globalAlpha = 1;
-      }
-      if (decorrido() > 25 && !achou && pular.hidden) pular.hidden = false;
-      if (ov.hidden) return resolver();
-      requestAnimationFrame(quadroJogo);
+  function andar([dx, dy]) {
+    direcao = NOMES[`${dx},${dy}`];
+    const de = { x: estado.x, y: estado.y }, adiantado = sobra;
+    sobra = 0;
+    const ev = LAB.tentarAndar(estado, dx, dy);
+    if (ev.tipo === "parede") return;
+    if (ev.tipo === "bloqueio") {
+      falar(LAB.FALAS_BLOQUEIO[ev.bloqueio]);
+      if (!tranco) tranco = { dx, dy, t: 0 };
+      return;
     }
-    requestAnimationFrame(quadroJogo);
+    passos++;
+    const vai = (para, depois) => { mov = { de, para, t: adiantado, depois }; };
+    if (ev.tipo === "andou") vai({ x: estado.x, y: estado.y });
+    else if (ev.tipo === "errado") {
+      if (ev.novo) contar();
+      falar(LAB.FALAS_ERRADO[ev.lugar]);
+      vai({ x: estado.x, y: estado.y });
+    } else if (ev.tipo === "escada") {
+      const degrau = { x: de.x + dx, y: de.y + dy };
+      if (MOVIMENTO_REDUZIDO) {                          // sem movimento: só esmaece de um andar para o outro
+        const foto = document.createElement("canvas");
+        foto.width = W; foto.height = H;
+        foto.getContext("2d").drawImage(tela, 0, 0);
+        trocarAndar();
+        troca = { t: 0, foto };
+      } else vai(degrau, () => { troca = { t: 0 }; });
+    } else if (ev.tipo === "uber") vai({ x: estado.x, y: estado.y }, chegouNoUber);
+  }
 
-    const tocar = (e) => {
-      if (achou) return;
-      const b = tela2.getBoundingClientRect();
-      const x = ((e.clientX - b.left) / b.width) * W, y = ((e.clientY - b.top) / b.height) * H;
-      const naFrente = [...gente].sort((a, b2) => b2.y - a.y)
-        .find((q) => x >= q.x - 1 && x <= q.x + 8 && y >= q.y - 2 && y <= q.y + 15);
-      if (!naFrente) return;
-      if (naFrente === kami) {
-        achou = true;
-        for (let i = 0; i < 16; i++)
-          coracoes.push({ x: kami.x, y: kami.y, vx: (Math.random() - 0.5) * 40, vy: -20 - Math.random() * 25, vida: 1.6 + Math.random() });
-        titulo.textContent = "ARISE ♥ Me achou!";
-        retorno.textContent = `[Missão concluída] Perdidos? Nunca mais. (em ${Math.max(1, Math.round(decorrido()))} s)`;
-        for (const [dx, dy] of [[-12, -2], [12, -2], [-20, 3], [20, 3]])
-          soldados.push({ x: kami.x + dx, y: kami.y + dy, vida: -Math.random() * 0.4 });
-        ov.classList.add("achou");
-        pular.hidden = true;
-        desbloquear("kami");
-        setTimeout(() => esperarClique(ov).then(() => fechar()), 900);
-      } else {
-        marcas.push({ x: naFrente.x + 2, y: naFrente.y - 7, vida: 0.9 });
-        retorno.textContent = FALAS[fala++ % FALAS.length];
+  function trocarAndar() {
+    andarVisto = estado.andar;
+    pos = { x: estado.x, y: estado.y };
+    mostrarAndar();
+  }
+
+  function chegouNoUber() {
+    const segundos = (performance.now() - jogo.inicio) / 1000;
+    jogo.fim = true;
+    direcao = "baixo";
+    final = { t: 0, segundos };
+  }
+
+  async function terminar() {                            // depois do carro: missão concluída
+    if (fechando) return;
+    titulo.textContent = "Missão concluída ♥";
+    ov.classList.add("achou");
+    retorno.textContent = LAB.resumo(estado.errados, final.segundos);
+    desbloquear("kami");
+    await espera(500);
+    if (fechando) return;
+    await esperarClique(ov);
+    jogo.fechar(false);
+  }
+
+  function atualizar(dt) {
+    if (troca) {
+      troca.t += dt;
+      if (!troca.foto && !troca.trocou && troca.t >= TROCA / 2) { troca.trocou = true; trocarAndar(); }
+      if (troca.t >= TROCA) troca = null;
+      return;
+    }
+    if (tranco && (tranco.t += dt) >= 0.2) tranco = null;
+    if (mov) {
+      mov.t += dt;
+      if (mov.t < PASSO) return;
+      sobra = Math.min(mov.t - PASSO, PASSO);
+      pos = mov.para;
+      const depois = mov.depois;
+      mov = null;
+      if (depois) { sobra = 0; depois(); return; }
+    }
+    if (final) return atualizarFinal(dt);
+    const d = direcaoJogo();
+    if (d) andar(d);
+    sobra = 0;
+  }
+
+  // o final: o sedã preto vem pela rua, encosta, os dois entram, pisca o alerta e sai (≈ 2,5 s)
+  const PARADA = { x: 7 * CASA + 8 - 17, y: 14 * CASA - 3 }, PISTA = 15 * CASA - 4;
+  function atualizarFinal(dt) {
+    final.t += dt;
+    const t = final.t;
+    if (MOVIMENTO_REDUZIDO) {                            // sem movimento: o carro aparece e some esmaecendo
+      final.x = PARADA.x; final.y = PARADA.y;
+      final.alfa = t < 0.5 ? t / 0.5 : t < 1.9 ? 1 : Math.max(0, 1 - (t - 1.9) / 0.5);
+      some = limitar((t - 0.6) / 0.4, 0, 1);
+      final.alerta = t > 1.1 && t < 1.9 && Math.floor((t - 1.1) / 0.4) % 2 === 0;
+    } else {
+      final.alfa = 1;
+      if (t < 1) {                                       // chega pela pista e encosta no meio-fio
+        const u = 1 - Math.pow(1 - t, 3);
+        final.x = -40 + (PARADA.x + 40) * u;
+        final.y = PISTA + (PARADA.y - PISTA) * limitar((t - 0.45) / 0.5, 0, 1);
+      } else if (t < 2) {
+        final.x = PARADA.x; final.y = PARADA.y;
+      } else {                                           // e vai embora pela direita
+        const u = Math.pow(t - 2, 2) * 4;
+        final.x = PARADA.x + u * 90;
       }
-    };
-    tela2.addEventListener("pointerdown", tocar);
-    pular.onclick = () => fechar();
-    async function fechar() {
-      tela2.removeEventListener("pointerdown", tocar);
+      some = limitar((t - 1.05) / 0.4, 0, 1);
+      final.alerta = t > 1.45 && t < 2.3 && Math.floor((t - 1.45) / 0.14) % 2 === 0;
+    }
+    final.roda = Math.floor(final.x / 3);
+    const dur = MOVIMENTO_REDUZIDO ? 2.4 : 2.55;
+    if (t >= dur && !final.acabou) { final.acabou = true; terminar(); }
+  }
+
+  function desenhar(seg) {
+    const arte = ARTE_LAB.andar(andarVisto, estado.errados);
+    g.drawImage(arte.fundo, 0, 0);
+    ARTE_LAB.animar(g, andarVisto, seg);
+    let x = pos.x, y = pos.y, linha = pos.y, quadro = 0;
+    if (mov) {
+      const u = limitar(mov.t / PASSO, 0, 1);
+      x = mov.de.x + (mov.para.x - mov.de.x) * u;
+      y = mov.de.y + (mov.para.y - mov.de.y) * u;
+      linha = Math.max(mov.de.y, mov.para.y);
+      quadro = passos % 2 ? 1 : 2;
+    }
+    let px = x * CASA, py = y * CASA;
+    if (tranco && !MOVIMENTO_REDUZIDO) {                 // um empurrãozinho contra o bloqueio
+      const e = Math.sin((tranco.t / 0.2) * Math.PI) * 2;
+      px += tranco.dx * e; py += tranco.dy * e;
+    }
+    if (troca && !troca.foto) {                          // descendo/subindo: some na escada
+      const u = limitar(troca.t / (TROCA / 2), 0, 1);
+      if (!troca.trocou) g.globalAlpha = 1 - u;
+    }
+    if (some < 1) {
+      g.globalAlpha *= 1 - some;
+      desenharCasal(g, Math.round(px), Math.round(py + some * 5), direcao, quadro);
+      g.globalAlpha = 1;
+    }
+    g.globalAlpha = 1;
+    for (let r = linha + 1; r <= linha + 2; r++) if (arte.frente[r]) g.drawImage(arte.frente[r].c, 0, arte.frente[r].y);
+    if (final && final.x !== undefined) {
+      g.globalAlpha = final.alfa;
+      ARTE_LAB.desenharSeda(g, final.x, final.y, final.alerta, final.roda);
+      g.globalAlpha = 1;
+    }
+    if (troca) {
+      if (troca.foto) {                                  // movimento reduzido: o andar antigo esmaece
+        g.globalAlpha = 1 - limitar(troca.t / TROCA, 0, 1);
+        g.drawImage(troca.foto, 0, 0);
+      } else {                                           // escurece e clareia
+        g.globalAlpha = 1 - Math.abs(troca.t / (TROCA / 2) - 1);
+        g.fillStyle = "#07040f";
+        g.fillRect(0, 0, W, H);
+      }
+      g.globalAlpha = 1;
+    }
+  }
+
+  const jogo = {
+    fim: false,
+    inicio: performance.now(),
+    // pulou: fechou antes do fim (a conquista só vem pelo final, em terminar())
+    async fechar(pulou) {
+      if (fechando) return;
+      fechando = true;
+      jogo.fim = true;
+      jogo.pulou = pulou;
+      limparEntradaJogo();
       telaCobertaJogo = false;
       ov.classList.add("saindo");
       await espera(650);
+      encerrado = true;
+      if (observador) observador.disconnect();
+      else window.removeEventListener("resize", escalarJogo);
       ov.hidden = true;
       ov.classList.remove("saindo");
-    }
-  });
+      if (jogoAtual === jogo) jogoAtual = null;
+      resolver();
+    },
+  };
+  jogoAtual = jogo;
+
+  let ultimo = performance.now();
+  function quadroJogo(agora) {
+    if (encerrado) return;
+    const dt = Math.min(0.05, Math.max(0, (agora - ultimo) / 1000));
+    ultimo = agora;
+    atualizar(dt);
+    desenhar(agora / 1000);
+    requestAnimationFrame(quadroJogo);
+  }
+  requestAnimationFrame(quadroJogo);
+  await new Promise((r) => { resolver = r; });
 }
 let telaCobertaJogo = false;
 

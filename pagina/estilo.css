@@ -1307,7 +1307,7 @@ body.com-letreiro #zona-acoes  { padding-top: var(--acoes-pt, 12px); }
 .creditos-fim p { margin: 0; font-weight: 800; font-size: clamp(15px, 2.6vmin, 19px); color: var(--rosa-claro); }
 .creditos-fim small { margin-top: 6px; font-size: 13px; color: #C4B5FD; animation: piscar 2s ease-in-out infinite; }
 
-/* ---------------------------------------------------------------- minijogo: encontre o Kami na Tietê */
+/* ---------------------------------------------------------------- minijogo: o labirinto da Tietê */
 #jogo {
   position: fixed;
   inset: 0;
@@ -1327,18 +1327,42 @@ body.com-letreiro #zona-acoes  { padding-top: var(--acoes-pt, 12px); }
 .jogo-rotulo { margin: 0; font-family: var(--pixel-fonte); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ouro-suave); }
 #jogo-titulo { margin: 4px 0; font-size: clamp(18px, 4.2vmin, 30px); color: #FEF3C7; }
 .jogo-dica { margin: 0; font-size: 13px; font-weight: 700; color: var(--rosa-claro); }
-.jogo-tela {
+.jogo-palco {                                   /* o espaço que sobra: a tela cabe inteira aqui dentro */
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
-  max-width: 1100px;
-  border-radius: 10px;
-  border: 1px solid rgba(249, 168, 212, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.jogo-quadro { position: relative; line-height: 0; }
+.jogo-tela {                                    /* 176 x 272 por dentro; o app.js escala sem borrar */
+  display: block;
+  width: 176px;
+  height: 272px;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px rgba(249, 168, 212, 0.45), 0 0 26px rgba(124, 58, 237, 0.35);
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   touch-action: manipulation;
-  cursor: pointer;
 }
+.jogo-selo, .jogo-contador {                    /* os selinhos nos cantos de baixo do mapa */
+  position: absolute;
+  bottom: 5px;
+  padding: 3px 7px 4px;
+  border-radius: 4px;
+  font-family: var(--pixel-fonte);
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  background: rgba(12, 7, 26, 0.82);
+  border: 1px solid rgba(125, 211, 252, 0.55);
+  color: #BAE6FD;
+  pointer-events: none;
+}
+.jogo-selo { left: 5px; }
+.jogo-contador { right: 5px; border-color: rgba(249, 168, 212, 0.55); color: var(--rosa-claro); }
 .jogo-retorno { flex: none; margin: 0; min-height: 1.4em; font-weight: 800; font-size: 15px; color: #FFF7FB; }
 #jogo.achou .jogo-retorno { color: #FDE68A; }
 .jogo-pular { flex: none; cursor: pointer; font-size: 13px; padding: 0.35em 1em; }
