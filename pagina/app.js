@@ -13,9 +13,9 @@
 
 // ---------------------------------------------------------------- textos
 const NOME = "DARLING";
-const FRASES = ["LINK START!", "DESDE 2020", "KIMI NO NA WA", "TSUNADE ♥", "AKAI ITO ♥",
-                "QUERO PAZ ♪", "MINHA ASUNA", "MELIODAS ♥ ELIZABETH", "SUKI DA ♥", "26.09.2026",
-                "PARTY DE DOIS", "KAMI ♥ TSUNADE", "INFINITY ♪", "O FIO NOS UNE"];
+const FRASES = ["LINK START!", "DESDE 2020", "MY DARLING ♥", "KIMI NO NA WA", "TSUNADE ♥", "AKAI ITO ♥",
+                "TIETÊ · 26.09", "QUERO PAZ ♪", "MINHA ASUNA", "JIAN: SÓ VOAMOS EM PAR", "MELIODAS ♥ ELIZABETH",
+                "SUKI DA ♥", "PERDIDOS, MAS JUNTOS", "PARTY DE DOIS", "KAMI ♥ TSUNADE", "INFINITY ♪", "O FIO NOS UNE"];
 // a nossa história: cada estrela achada abre o próximo capítulo (em ordem)
 const ESTRELAS = [
   ["2020", "Um grupo de anime, uma tal de Tsunade e uma foto sua... e eu soube na hora: era com você que eu queria ficar."],
@@ -23,7 +23,7 @@ const ESTRELAS = [
   ["Link start", "Sword Art Online fez a nossa conexão crescer de um jeito que nenhum jogo explica. Você virou a minha Asuna."],
   ["Kimi no na wa", "Your Name virou o nosso anime, e a gente passou a acreditar no akai ito: o fio vermelho que nos liga desde outras vidas."],
   ["Altos e baixos", "Teve silêncio, distância e tempo sem se falar. Mas o fio vermelho estica, embaraça... e nunca arrebenta."],
-  ["26 · 09 · 2026", "O dia em que finalmente te vi de perto. A cidade acesa lá fora, a água quentinha e a gente conversando como se o tempo tivesse parado: um dos melhores momentos da minha vida."],
+  ["26 · 09 · 2026", "O dia em que finalmente te vi de perto. A gente se perdeu na Tietê e foi incrível mesmo assim: estávamos juntos. À noite, a cidade acesa lá fora e a gente conversando como se o tempo tivesse parado."],
 ];
 const PRIMEIRO_ENCONTRO = new Date(2026, 8, 26);            // 26/09/2026
 // o pote de motivos (rascunho feito com as suas palavras: edite e acrescente à vontade)
@@ -37,6 +37,8 @@ const MOTIVOS = [
   "Porque nem o tempo sem se falar fez o nosso fio vermelho arrebentar.",
   "Porque Your Name virou o nosso anime.",
   "Porque o 26 de setembro foi um dos melhores dias da minha vida.",
+  "Porque até perdido na Tietê, do seu lado, foi incrível.",
+  "Porque com você eu voo, como um jian: só em par.",
   "Porque eu sinto que o nosso amor vem de outras vidas.",
   "Porque eu quero passar todas as minhas vidas com você.",
   "Porque você é a minha gatinha.",
@@ -45,6 +47,7 @@ const MOTIVOS = [
 const MISSOES = [
   ["feita", "Se conhecer num grupo de anime", "2020"],
   ["feita", "Se ver de perto pela primeira vez", "26/09/2026"],
+  ["feita", "Se perder juntos na Tietê", "26/09/2026"],
   ["feita", "Virar namorados", "SIM"],
   ["aberta", "Assistir Your Name juntinhos", ""],
   ["aberta", "Subir a escadaria de Your Name, no Japão", ""],
@@ -285,6 +288,7 @@ function calcularLayout() {
     raiz.setProperty(`--${nome}-t`, `${z.t}px`);
     raiz.setProperty(`--${nome}-w`, `${z.w}px`);
     raiz.setProperty(`--${nome}-h`, `${z.h}px`);
+    raiz.setProperty(`--${nome}-pt`, `${z.t < 46 ? Math.max(12, 48 - z.t) : 12}px`);   // folga do letreiro
   }
   raiz.setProperty("--px", `${limitar(P, 2.5, 6)}px`);
   raiz.setProperty("--estrela-px", `${limitar(P * 0.9, 3, 5)}px`);
@@ -526,6 +530,7 @@ function quadro(agora) {
   }
   ctx.globalAlpha = 1;
 
+  desenharJian(dt);                                    // um par de jians cruzando o céu
   desenharFogos(dt);                                   // fogos sobre a cidade (depois do SIM)
   desenharMovimento(dt, t);                            // vento, giro, cabelo, reflexos, luzes
   desenharCampo(dt);                                   // tulipas brotando no piso
@@ -1159,6 +1164,73 @@ async function linkStart() {
   mostrar(ola);
   await espera(2800);
   await esconder(ola);
+  await areaDescoberta();
+}
+
+// ---------------------------------------------------------------- Rodoviária Tietê: a área e o letreiro
+async function areaDescoberta() {                      // como um jogo, ao entrar num lugar novo
+  const area = $("#area");
+  mostrar(area);
+  iniciarLetreiro();
+  await espera(4600);
+  await esconder(area);
+}
+
+const AVISOS = [
+  "RODOVIÁRIA TIETÊ · SÃO PAULO",
+  "ATENÇÃO, PASSAGEIRA TSUNADE: O SEU DARLING TE ESPERA NA PLATAFORMA ∞",
+  "PRÓXIMA PARTIDA: PARA SEMPRE · EMBARQUE IMEDIATO",
+  "26/09/2026 · A GENTE SE PERDEU AQUI… E SE ACHOU",
+  "PERDIDOS? NÃO: JUNTOS ♥",
+  "DESTINO: TODAS AS VIDAS · ASSENTO: DO SEU LADO",
+  "JIAN 002 · SÓ VOA EM PAR",
+  "BOA VIAGEM, MY DARLING",
+];
+let avisoAtual = 0, letreiroLigado = false;
+function iniciarLetreiro() {
+  if (letreiroLigado) return;
+  letreiroLigado = true;
+  mostrar($("#letreiro"));
+  document.body.classList.add("com-letreiro");
+  proximoAviso();
+}
+function proximoAviso() {
+  const caixa = $("#letreiro"), t = caixa.querySelector(".letreiro-texto");
+  t.textContent = AVISOS[avisoAtual++ % AVISOS.length];
+  if (MOVIMENTO_REDUZIDO || !t.animate) { t.style.transform = "translateX(8px)"; setTimeout(proximoAviso, 4500); return; }
+  const W = caixa.clientWidth, w = t.scrollWidth;
+  const anim = t.animate([{ transform: `translateX(${W}px)` }, { transform: `translateX(${-w}px)` }],
+                         { duration: ((W + w) / 52) * 1000, easing: "linear" });
+  anim.onfinish = proximoAviso;
+}
+
+// ---------------------------------------------------------------- Darling in the Franxx: o jian
+// o pássaro de uma asa só: metade rosa, metade lilás, só voa em par
+const JIAN = [
+  ["r........b", ".r......b.", "..rr..bb..", "....PQ....", "..........", ".........."],
+  ["..........", "..........", "..........", "rrrrPQbbbb", "..........", ".........."],
+  ["..........", "..........", "..........", "..rrPQbb..", ".r......b.", "r........b"],
+];
+const PALETA_JIAN = { r: "#fbcfe8", P: "#f472b6", b: "#ddd6fe", Q: "#a78bfa" };
+const jian = { voo: null, espera: 7 };
+function desenharJian(dt) {
+  if (!SPRITES.jian) SPRITES.jian = JIAN.map((m) => spriteMapa(m, PALETA_JIAN, "#2a0f2e"));
+  if (!jian.voo) {
+    jian.espera -= dt;
+    if (jian.espera > 0) return;
+    const [, y] = imagemParaArte(0, 70 + Math.random() * 150);
+    jian.voo = { x: -14, y, t: 0, vel: 16 + Math.random() * 6, fase: Math.random() * 6 };
+  }
+  const v = jian.voo;
+  v.t += dt;
+  v.x += v.vel * dt;
+  const y = v.y + Math.sin(v.fase + v.t * 1.6) * 3;
+  const quadros = [0, 1, 2, 1];
+  const s = SPRITES.jian[quadros[Math.floor(v.t * 7) % 4]];
+  ctx.globalAlpha = 0.95;
+  ctx.drawImage(s, Math.round(v.x - 6), Math.round(y - 4));
+  ctx.globalAlpha = 1;
+  if (v.x > tela.width + 14) { jian.voo = null; jian.espera = 12 + Math.random() * 10; }
 }
 
 // ---------------------------------------------------------------- o pedido (mensagem do sistema)
@@ -1232,6 +1304,7 @@ async function comemorar() {
   const dataSim = sim.toLocaleDateString("pt-BR");
   const namorando = diasAteHoje(sim);
   status.querySelector(".data").textContent = dataSim;
+  $(".data-carimbo").textContent = dataSim;             // carimbo da passagem
   status.querySelector(".ha").textContent = namorando > 0 ? ` · há ${namorando} ${namorando === 1 ? "dia" : "dias"}` : "";
   const dias = diasAteHoje(PRIMEIRO_ENCONTRO);
   status.querySelector(".dias").textContent =

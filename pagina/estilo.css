@@ -977,10 +977,11 @@ body.pronto #cena { opacity: 1; }
 .status-data .ha { color: var(--rosa-claro); font-weight: 700; }
 
 /* ---------------------------------------------------------------- rodapé final + motivos, missões e trilha */
-.menu-final { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 6px; }
+.menu-final { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 5px; }
 .menu-final button {
-  padding: 6px 12px;
-  font: 700 13px var(--texto-fonte);
+  padding: 5px 8px;
+  font: 700 12px var(--texto-fonte);
+  white-space: nowrap;
   color: var(--creme);
   background: rgba(236, 72, 153, 0.16);
   border: 1px solid rgba(249, 168, 212, 0.55);
@@ -1126,3 +1127,132 @@ body.pronto #cena { opacity: 1; }
 }
 .kimi-continuar { margin: 0; font-size: 13px; color: var(--rosa-claro); opacity: 0; }
 #kimi.terminou .kimi-continuar { opacity: 0.9; animation: piscar 2s ease-in-out infinite; }
+
+/* ---------------------------------------------------------------- Rodoviária Tietê: área descoberta */
+body.com-letreiro #zona-titulo { padding-top: var(--titulo-pt, 12px); }
+body.com-letreiro #zona-painel { padding-top: var(--painel-pt, 12px); }
+body.com-letreiro #zona-acoes  { padding-top: var(--acoes-pt, 12px); }
+.area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 26px 12px;
+  text-align: center;
+  color: #FEF3C7;
+  background: linear-gradient(90deg, transparent, rgba(30, 27, 75, 0.72) 18%, rgba(30, 27, 75, 0.72) 82%, transparent);
+  border-top: 1px solid rgba(253, 186, 116, 0.55);
+  border-bottom: 1px solid rgba(253, 186, 116, 0.55);
+  animation: areaEntrar 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+.area small {
+  font-family: var(--pixel-fonte);
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ouro-suave);
+}
+.area strong { font-size: clamp(24px, 5.6vmin, 46px); color: #FFF7ED; text-shadow: 0 2px 0 #7C2D12, 0 0 16px rgba(253, 186, 116, 0.7); }
+.area span { font-weight: 800; font-size: clamp(13px, 2.3vmin, 16px); color: var(--rosa-claro); }
+.area em { font-size: clamp(13px, 2.3vmin, 16px); font-weight: 700; color: #FFF7FB; }
+@keyframes areaEntrar {
+  from { opacity: 0; letter-spacing: 0.3em; transform: scaleX(1.15); filter: blur(4px); }
+  to   { opacity: 1; letter-spacing: normal; transform: none; filter: none; }
+}
+
+/* ---------------------------------------------------------------- letreiro de LED da rodoviária */
+.letreiro {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  left: max(10px, env(safe-area-inset-left));
+  z-index: 50;
+  width: min(48vw, 460px);
+  height: 31px;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: 6px;
+  background-color: #120A05;
+  background-image: radial-gradient(rgba(255, 140, 30, 0.13) 1px, transparent 1.3px);
+  background-size: 3px 3px;
+  border: 1px solid rgba(255, 159, 28, 0.45);
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.9), 0 4px 16px rgba(20, 8, 50, 0.45);
+  animation: surgir 0.6s ease both;
+}
+.letreiro-texto {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  margin-top: -0.62em;
+  white-space: nowrap;
+  font-family: var(--pixel-fonte);
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.24;
+  letter-spacing: 0.08em;
+  color: #FF9F1C;
+  text-shadow: 0 0 6px rgba(255, 140, 30, 0.85);
+  will-change: transform;
+}
+
+/* ---------------------------------------------------------------- Darling in the Franxx: sincronia */
+.sincronia {
+  margin: 8px 0 0;
+  font-family: var(--pixel-fonte);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: #C4B5FD;
+}
+.sincronia b { color: var(--rosa); }
+
+/* ---------------------------------------------------------------- a passagem (Tietê -> para sempre) */
+.bilhete {
+  position: relative;
+  padding: 10px 14px 10px 18px;
+  text-align: left;
+  color: #2A1A12;
+  background: #FFF7ED;
+  border-radius: 8px;
+  border-left: 3px dashed #FDBA74;
+  box-shadow: 0 6px 18px rgba(20, 8, 50, 0.4);
+  overflow: hidden;
+}
+.bilhete-topo {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--pixel-fonte);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #9A3412;
+}
+.bilhete-rota { display: flex; align-items: center; gap: 8px; margin: 4px 0 6px; font-family: var(--pixel-fonte); font-size: 17px; white-space: nowrap; }
+.bilhete-rota b { font-weight: 700; }
+.bilhete-rota i { font-style: normal; color: #EC4899; }
+.bilhete-dados { margin: 0; display: grid; gap: 2px; }
+.bilhete-dados div { display: grid; grid-template-columns: 6em 1fr; gap: 6px; font-size: 12.5px; }
+.bilhete-dados dt { font-weight: 700; color: #9A3412; }
+.bilhete-dados dd { margin: 0; font-weight: 800; }
+.bilhete-codigo {
+  height: 16px;
+  margin-top: 6px;
+  background: repeating-linear-gradient(90deg, #2A1A12 0 2px, transparent 2px 4px, #2A1A12 4px 5px, transparent 5px 8px, #2A1A12 8px 11px, transparent 11px 13px);
+  opacity: 0.85;
+}
+.bilhete-carimbo {
+  position: absolute;
+  right: 10px;
+  bottom: 12px;
+  padding: 3px 8px;
+  font-family: var(--pixel-fonte);
+  font-size: 12px;
+  line-height: 1.15;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+  color: #DC2626;
+  border: 2px solid #DC2626;
+  border-radius: 6px;
+  transform: rotate(-12deg);
+  opacity: 0.78;
+}
