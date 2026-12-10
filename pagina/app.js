@@ -77,14 +77,6 @@ function diaDoSim(guardar) {
   }
   return sim;
 }
-// a nossa trilha (abre no Spotify; as músicas não ficam no site)
-const TRILHA = [
-  ["Infinity", "Jaymes Young"],
-  ["Sweater Weather", "The Neighbourhood"],
-  ["Church", "Chase Atlantic"],
-];
-const linkMusica = ([titulo, artista]) =>
-  `https://open.spotify.com/search/${encodeURIComponent(`${titulo} ${artista}`)}`;
 const MENSAGEM =
   "Eu te amo muito minha princesa, a melhor coisa que me aconteceu foi ter te " +
   "conhecido e principalmente ter voltado a falar contigo esse ano. O que eu " +
@@ -99,7 +91,7 @@ const PERGUNTA = "QUER NAMORAR COMIGO?";
 // NUCLEO = rostos, troncos, mãos e cabelo do casal: a interface nunca fica
 // em cima dele (no celular em pé as pernas podem ficar sob um painel, porque
 // ali não sobra outro espaço). FOCO = ponto mantido no centro da tela.
-const IMG = { w: 1214, h: 1295 };
+const IMG = { w: 1215, h: 1295 };                   // as três cenas (dia, tarde e noite) têm o mesmo tamanho
 const NUCLEO = { x0: 300, y0: 278, x1: 1000, y1: 700 };
 const FOCO = { x: 620, y: 490 };
 const MAOS = { x: 610, y: 645 };
@@ -682,11 +674,6 @@ pintarMapa($(".espada.asuna"), ESPADA_ASUNA, PALETA_ASUNA, "#2a0f2e");
 copiarPara($(".coracao-assinatura"), SPRITES.coracao);
 
 copiarPara($(".coracaozinho"), SPRITES.coracao);
-
-// a nossa trilha: links que abrem no Spotify
-$(".trilha-links").innerHTML = TRILHA.map((m) =>
-  `<a href="${linkMusica(m)}" target="_blank" rel="noopener" title="${m[0]} - ${m[1]}" ` +
-  `aria-label="${m[0]}, de ${m[1]}, no Spotify">${m[0]}</a>`).join("");
 
 // envelope: aba de 0 (fechada) a 1 (aberta para cima)
 function desenharEnvelope(c, abertura) {
@@ -1950,16 +1937,24 @@ async function abrirMemoria() {
 // não entrega "pedaços" do arquivo, e o Safari do iPhone exige isso para tocar.
 const AUDIO = location.hostname.endsWith(".pages.dev") ? "https://kamic137.github.io/Projeto-J-/audio/" : "audio/";
 const TRILHA_FUNDO = [AUDIO + "moon-bright.mp3", AUDIO + "come-closer.mp3"];
-const VOLUME = { efeito: 1, trilha: 0.8, queroPaz: 0.7 };
+const VOLUME = { efeito: 1, trilha: 0.8, musica: 0.7 };
+// as nossas músicas: tocam no próprio site, uma de cada vez (a trilha de fundo pausa)
+const MUSICAS = {
+  infinity: ["Infinity", "Jaymes Young", "infinity.mp3"],
+  sweater: ["Sweater Weather", "The Neighbourhood", "sweater-weather.mp3"],
+  church: ["Church", "Chase Atlantic", "church.mp3"],
+  queroPaz: ["Quero Paz", "Filipe Ret", "quero-paz.mp3"],
+};
 const radio = $("#radio");
 const som = {
   efeito: new Audio(AUDIO + "link-start.mp3"),
-  queroPaz: new Audio(),
+  musica: new Audio(),
+  atual: null,
   trilha: new Audio(),
   faixa: 0, mudo: false, comecou: false,
 };
 som.efeito.preload = "auto";
-som.queroPaz.preload = "none";
+som.musica.preload = "none";
 som.trilha.preload = "none";
 
 function volumeSuave(a, alvo, ms, depois) {             // (no iPhone o volume é fixo: só pausa/toca)
@@ -1972,7 +1967,7 @@ function volumeSuave(a, alvo, ms, depois) {             // (no iPhone o volume �
   }, 30);
 }
 
-const nenhumOutroSom = () => som.efeito.paused && som.queroPaz.paused;
+const nenhumOutroSom = () => som.efeito.paused && som.musica.paused;
 
 function tocarTrilha() {
   if (som.mudo || !som.comecou || !nenhumOutroSom()) return;
@@ -2022,18 +2017,42 @@ som.trilha.addEventListener("ended", () => {             // uma faixa depois da 
 
 const botaoQueroPaz = radio.querySelector(".radio-botao");
 const botaoSom = radio.querySelector(".radio-som");
-function queroPazParou() {
-  radio.classList.remove("tocando");
-  botaoQueroPaz.setAttribute("aria-label", "Tocar Quero Paz, de Filipe Ret");
-  setTimeout(tocarTrilha, 250);                          // a trilha volta
+function atualizarMusicas() {                            // o botão do canto e a lista da trilha
+  const tocando = som.musica.paused ? null : som.atual;
+  radio.classList.toggle("tocando", tocando === "queroPaz");
+  botaoQueroPaz.setAttribute("aria-label", tocando === "queroPaz" ? "Pausar Quero Paz" : "Tocar Quero Paz, de Filipe Ret");
+  document.querySelectorAll(".faixa").forEach((b) => {
+    const esta = b.dataset.musica === tocando, [titulo, artista] = MUSICAS[b.dataset.musica];
+    b.classList.toggle("tocando", esta);
+    b.setAttribute("aria-label", `${esta ? "Pausar" : "Tocar"} ${titulo}, de ${artista}`);
+  });
 }
-som.queroPaz.addEventListener("playing", () => {
-  radio.classList.add("tocando");
-  botaoQueroPaz.setAttribute("aria-label", "Pausar Quero Paz");
+function musicaParou() {
+  atualizarMusicas();
+  setTimeout(tocarTrilha, 250);                          // a trilha de fundo volta
+}
+som.musica.addEventListener("playing", atualizarMusicas);
+som.musica.addEventListener("pause", musicaParou);
+som.musica.addEventListener("ended", () => {
+  if (som.atual === "queroPaz") desbloquear("queropaz");
+  musicaParou();
 });
-som.queroPaz.addEventListener("pause", queroPazParou);
-som.queroPaz.addEventListener("ended", queroPazParou);
-som.queroPaz.addEventListener("ended", () => desbloquear("queropaz"));
+function alternarMusica(id) {                            // sempre dentro de um toque
+  const m = som.musica;
+  if (som.atual === id && !m.paused) { m.pause(); return; }
+  if (som.mudo) mudarSom(false);
+  if (som.atual !== id) { som.atual = id; m.src = AUDIO + MUSICAS[id][2]; }
+  pausarTrilha(500);
+  m.volume = VOLUME.musica;
+  m.play().catch(musicaParou);
+}
+$(".trilha-lista").innerHTML = ["infinity", "sweater", "church", "queroPaz"].map((id) =>
+  `<button class="faixa" data-musica="${id}"><span class="faixa-icone" aria-hidden="true"><b>▶</b>` +
+  `<span class="faixa-eq"><i></i><i></i><i></i></span></span>` +
+  `<span class="faixa-nome">${MUSICAS[id][0]}<small>${MUSICAS[id][1]}</small></span></button>`).join("");
+document.querySelectorAll(".faixa").forEach((b) =>
+  b.addEventListener("click", () => { b.blur(); alternarMusica(b.dataset.musica); }));
+atualizarMusicas();
 
 function mudarSom(mudo) {
   som.mudo = mudo;
@@ -2041,18 +2060,12 @@ function mudarSom(mudo) {
   botaoSom.setAttribute("aria-pressed", String(mudo));
   botaoSom.setAttribute("aria-label", mudo ? "Ligar o som" : "Desligar o som");
   som.efeito.muted = mudo;
-  if (mudo) { som.queroPaz.pause(); pausarTrilha(400); }
+  if (mudo) { som.musica.pause(); pausarTrilha(400); }
 }
 
 botaoQueroPaz.addEventListener("click", (e) => {
   e.currentTarget.blur();                                // ESPAÇO continua sendo da história
-  const qp = som.queroPaz;
-  if (!qp.paused) { qp.pause(); return; }
-  if (som.mudo) mudarSom(false);
-  if (!qp.getAttribute("src")) qp.src = AUDIO + "quero-paz.mp3";
-  pausarTrilha(500);
-  qp.volume = VOLUME.queroPaz;
-  qp.play().catch(queroPazParou);
+  alternarMusica("queroPaz");
 });
 botaoSom.addEventListener("click", (e) => {
   e.currentTarget.blur();
@@ -2089,8 +2102,14 @@ const HORA = (() => {
   const p = new URLSearchParams(location.search).get("hora");     // só para testar: ?hora=22
   return /^\d{1,2}$/.test(p || "") ? Number(p) : new Date().getHours();
 })();
-if (HORA >= 19 || HORA < 6) {
-  document.body.classList.add("noite");
+const PERIODO = document.documentElement.getAttribute("data-periodo") || "tarde";   // a imagem da cena (index.html)
+document.body.classList.add(PERIODO);
+if (PERIODO === "dia") {                                 // céu azul: sem estrelas piscando
+  fx.ceu.length = 0;
+  AVISOS.splice(1, 0, "BOM DIA, MY DARLING ☀ O SOL DE HOJE É TODO SEU");
+} else if (PERIODO === "tarde") {
+  AVISOS.splice(1, 0, "BOA TARDE, MY DARLING ♥ O PÔR DO SOL MAIS BONITO É DO SEU LADO");
+} else {
   const k = CENA.ceu;
   for (let i = 0, tentativas = 0; i < 45 && tentativas < 900; tentativas++) {
     const x = k.x0 + Math.random() * (k.x1 - k.x0), y = Math.random() * 380;
@@ -2395,7 +2414,7 @@ const CHAVE_VISITA = "galaxia-darling:visita";
 const CONQUISTAS = [            // id, nome, como conseguiu, dica (enquanto trancada)
   ["sim", "Player 2 para sempre", "disse SIM", "diga a palavra mágica"],
   ["kami", "Achou o Kami", "me encontrou na Tietê", "alguém está perdido na rodoviária"],
-  ["sol", "Segredo do pôr do sol", "tocou 5 vezes no sol entre nós dois", "o sol entre nós dois guarda um segredo"],
+  ["sol", "Segredo do céu", "tocou 5 vezes no céu entre nós dois", "o céu entre nós dois guarda um segredo"],
   ["jian", "Jian avistado", "tocou num jian voando", "às vezes, algo voa em par pelo céu"],
   ["motivos", "Colecionadora de motivos", "leu 10 motivos", "o pote de motivos nunca acaba"],
   ["passagem", "Embarcada", "abriu a passagem", "toda viagem precisa de um bilhete"],
@@ -2466,7 +2485,9 @@ $("#conquistas").addEventListener("click", (e) => { if (e.target === e.currentTa
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#conquistas").hidden) fecharConquistas(); });
 
 // segredos na cena: tocar 5 vezes no sol entre os dois, ou tocar num jian voando
-const SOL = { x: 645, y: 445, r: 58 };                    // px da imagem
+const SOL = PERIODO === "dia" ? { x: 755, y: 268, r: 62 } : { x: 654, y: 448, r: 58 };   // px da imagem
+const FRASE_SOL = { dia: "o sol mais bonito é o seu sorriso ♥", tarde: "o pôr do sol mais bonito foi do seu lado ♥",
+                    noite: "nem a lua brilha tanto quanto você ♥" }[PERIODO];
 let toquesNoSol = 0;
 function fraseNoToque(x, y, texto) {
   const f = document.createElement("div");
@@ -2493,7 +2514,7 @@ $("#cena").addEventListener("pointerdown", (e) => {
     brilhos(e.clientX, e.clientY, 8);
     if (toquesNoSol === 5) {
       explodir(e.clientX, e.clientY, 32);
-      fraseNoToque(e.clientX, e.clientY - 40, "o pôr do sol mais bonito foi do seu lado ♥");
+      fraseNoToque(e.clientX, e.clientY - 40, FRASE_SOL);
       desbloquear("sol");
     }
   }

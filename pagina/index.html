@@ -22,17 +22,35 @@
   <link rel="icon" type="image/png" href="img/icone.png">
   <link rel="apple-touch-icon" href="img/icone-180.png">
 
-  <link rel="preload" as="image" href="img/cena.jpg">
+  <script>
+    // a cena muda com a hora: dia (6h às 14h), tarde (14h às 19h), noite e madrugada (19h às 6h)
+    (function () {
+      var p = new URLSearchParams(location.search).get("hora");    // só para testar: ?hora=22
+      var h = /^\d{1,2}$/.test(p || "") ? Number(p) : new Date().getHours();
+      var periodo = h >= 6 && h < 14 ? "dia" : h >= 14 && h < 19 ? "tarde" : "noite";
+      document.documentElement.setAttribute("data-periodo", periodo);
+      var l = document.createElement("link");
+      l.rel = "preload"; l.as = "image"; l.href = "img/cena-" + periodo + ".jpg";
+      document.head.appendChild(l);
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Nunito:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="estilo.css?v=21">
+  <link rel="stylesheet" href="estilo.css?v=23">
 </head>
 <body>
   <!-- cena de fundo em pixel art: o casal fica sempre no centro (ver app.js) -->
-  <img id="cena" src="img/cena.jpg" alt="Casal dançando de mãos dadas num terminal de ônibus ao pôr do sol, com uma cerejeira e a cidade ao fundo" decoding="async">
-  <!-- de noite (hora real), a cena escurece -->
-  <div id="noite" aria-hidden="true"></div>
+  <img id="cena" alt="Casal dançando de mãos dadas num terminal de ônibus, com uma cerejeira e a cidade ao fundo" decoding="async">
+  <script>
+    (function () {
+      var p = document.documentElement.getAttribute("data-periodo") || "tarde";
+      var img = document.getElementById("cena");
+      img.alt = "Casal dançando de mãos dadas num terminal de ônibus " +
+        ({ dia: "num dia de sol", tarde: "ao pôr do sol", noite: "numa noite de lua" })[p] + ", com uma cerejeira e a cidade ao fundo";
+      img.src = "img/cena-" + p + ".jpg";
+    })();
+  </script>
 
   <!-- pétalas, vento, giro da dança, reflexos, tulipas, fogos e coraçõezinhos -->
   <canvas id="particulas" aria-hidden="true"></canvas>
@@ -182,8 +200,8 @@
     </section>
     <section id="trilha" class="painel extra" hidden aria-labelledby="trilha-titulo">
       <div class="sistema-barra"><span id="trilha-titulo">Nossa trilha</span><button class="extra-fechar" aria-label="Fechar">✕</button></div>
-      <p class="trilha-dica">as nossas músicas (abrem no Spotify)</p>
-      <div class="trilha-links"></div>
+      <p class="trilha-dica">as nossas músicas ♪ toque para ouvir</p>
+      <div class="trilha-lista"></div>
     </section>
   </div>
 
@@ -343,6 +361,6 @@
   </div>
 
   <noscript><p class="pilula aviso">Ative o JavaScript para ver a surpresa.</p></noscript>
-  <script src="app.js?v=21"></script>
+  <script src="app.js?v=23"></script>
 </body>
 </html>

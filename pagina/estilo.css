@@ -757,20 +757,6 @@ body.pronto #cena { opacity: 1; }
 .link-memoria:focus-visible { outline: 2px dashed var(--ouro); outline-offset: 2px; }
 
 /* ---------------------------------------------------------------- trilha (abre no Spotify) */
-.trilha-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-.trilha-links a {
-  color: #FDF2F8;
-  text-decoration: none;
-  font-weight: 700;
-  font-size: 13px;
-  padding: 5px 11px;
-  border-radius: 999px;
-  background: rgba(30, 215, 96, 0.16);
-  border: 1px solid rgba(30, 215, 96, 0.55);
-  transition: background 0.2s;
-}
-.trilha-links a small { font-weight: 600; opacity: 0.75; }
-.trilha-links a:hover { background: rgba(30, 215, 96, 0.32); }
 
 /* ---------------------------------------------------------------- a nossa música (botão no canto) */
 .radio {
@@ -1357,18 +1343,6 @@ body.com-letreiro #zona-acoes  { padding-top: var(--acoes-pt, 12px); }
 #jogo.achou .jogo-retorno { color: #FDE68A; }
 .jogo-pular { flex: none; cursor: pointer; font-size: 13px; padding: 0.35em 1em; }
 
-/* ---------------------------------------------------------------- a hora real: noite */
-#noite {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 1.4s ease;
-  background: linear-gradient(180deg, rgba(14, 18, 72, 0.72) 0%, rgba(42, 30, 104, 0.45) 42%, rgba(24, 16, 62, 0.34) 100%);
-  mix-blend-mode: multiply;
-}
-body.noite.pronto #noite { opacity: 1; }
-
 /* ---------------------------------------------------------------- menu final com 5 botões */
 @media (max-width: 480px) { .menu-final .ic { display: none; } }
 
@@ -1444,3 +1418,45 @@ body.noite.pronto #noite { opacity: 1; }
 .ceu-legenda { margin: 0; max-width: 32rem; font-weight: 700; font-size: clamp(13px, 2.3vmin, 16px); line-height: 1.5; color: #FFF7FB; }
 .ceu-voltar { font-size: 13px; color: #C4B5FD; animation: piscar 2s ease-in-out infinite; }
 #cartas .sistema-barra { margin-bottom: 8px; }
+
+/* ---------------------------------------------------------------- nossa trilha: as músicas tocam no site */
+.trilha-lista { display: flex; flex-direction: column; gap: 4px; }
+#trilha .sistema-barra { margin-bottom: 8px; }
+#trilha .trilha-dica { margin-bottom: 8px; }
+.faixa {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 12px 4px 5px;
+  text-align: left;
+  font: 800 14px var(--texto-fonte);
+  color: var(--creme);
+  background: rgba(236, 72, 153, 0.12);
+  border: 1px solid rgba(249, 168, 212, 0.4);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.faixa:hover { background: rgba(236, 72, 153, 0.26); }
+.faixa:focus-visible { outline: 2px dashed var(--ouro); outline-offset: 2px; }
+.faixa.tocando { background: rgba(236, 72, 153, 0.36); border-color: rgba(253, 224, 71, 0.6); }
+.faixa-icone {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(30, 27, 75, 0.7);
+  color: var(--rosa);
+  font-size: 11px;
+}
+.faixa-eq { display: none; align-items: flex-end; gap: 2px; height: 12px; }
+.faixa-eq i { width: 3px; height: 30%; border-radius: 1px; background: var(--rosa); animation: eq 0.9s ease-in-out infinite; }
+.faixa-eq i:nth-child(2) { animation-delay: -0.3s; background: var(--ouro-suave); }
+.faixa-eq i:nth-child(3) { animation-delay: -0.6s; background: var(--rosa-claro); }
+.faixa.tocando .faixa-icone b { display: none; }
+.faixa.tocando .faixa-eq { display: flex; }
+.faixa-nome { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.faixa-nome small { font-size: 12px; font-weight: 600; opacity: 0.75; }
+.faixa-nome small::before { content: " · "; }
