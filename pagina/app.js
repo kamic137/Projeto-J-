@@ -26,6 +26,49 @@ const ESTRELAS = [
   ["26 · 09 · 2026", "O dia em que finalmente te vi de perto. A cidade acesa lá fora, a água quentinha e a gente conversando como se o tempo tivesse parado: um dos melhores momentos da minha vida."],
 ];
 const PRIMEIRO_ENCONTRO = new Date(2026, 8, 26);            // 26/09/2026
+// o pote de motivos (rascunho feito com as suas palavras: edite e acrescente à vontade)
+const MOTIVOS = [
+  "Porque, em 2020, uma foto sua foi o suficiente para eu saber que era você.",
+  "Porque você é a melhor coisa que já me aconteceu.",
+  "Porque o que eu sinto por você não cabe em nenhuma medida deste mundo.",
+  "Porque você é a minha Asuna.",
+  "Porque a gente divide as mesmas músicas, o mesmo rap e as mesmas batalhas.",
+  "Porque você acredita no akai ito junto comigo.",
+  "Porque nem o tempo sem se falar fez o nosso fio vermelho arrebentar.",
+  "Porque Your Name virou o nosso anime.",
+  "Porque o 26 de setembro foi um dos melhores dias da minha vida.",
+  "Porque eu sinto que o nosso amor vem de outras vidas.",
+  "Porque eu quero passar todas as minhas vidas com você.",
+  "Porque você é a minha gatinha.",
+];
+// as missões da party: feita, aberta ou infinita ("SIM" = a data em que ela disse sim)
+const MISSOES = [
+  ["feita", "Se conhecer num grupo de anime", "2020"],
+  ["feita", "Se ver de perto pela primeira vez", "26/09/2026"],
+  ["feita", "Virar namorados", "SIM"],
+  ["aberta", "Assistir Your Name juntinhos", ""],
+  ["aberta", "Subir a escadaria de Your Name, no Japão", ""],
+  ["aberta", "Ir a um show do Chase Atlantic", ""],
+  ["aberta", "Maratonar O Mentalista inteiro", ""],
+  ["aberta", "Ver uma Batalha da Aldeia ao vivo", ""],
+  ["aberta", "Terminar Nanatsu no Taizai juntos", ""],
+  ["infinita", "Passar todas as vidas com você", "∞"],
+];
+// o site lembra o dia do SIM (neste aparelho) e, nas próximas visitas, conta os dias
+const CHAVE_SIM = "galaxia-darling:sim";
+const doisDig = (n) => String(n).padStart(2, "0");
+const hojeISO = () => { const d = new Date(); return `${d.getFullYear()}-${doisDig(d.getMonth() + 1)}-${doisDig(d.getDate())}`; };
+const dataDeISO = (s) => { const [a, m, d] = s.split("-").map(Number); return new Date(a, m - 1, d); };
+const diasAteHoje = (d) => Math.round((dataDeISO(hojeISO()) - d) / 864e5);
+function diaDoSim(guardar) {
+  let sim = null;
+  try { sim = localStorage.getItem(CHAVE_SIM); } catch (e) { /* sem armazenamento: só hoje */ }
+  if (!sim && guardar) {
+    sim = hojeISO();
+    try { localStorage.setItem(CHAVE_SIM, sim); } catch (e) { /* ignora */ }
+  }
+  return sim;
+}
 // a nossa trilha (abre no Spotify; as músicas não ficam no site)
 const TRILHA = [
   ["Infinity", "Jaymes Young"],
@@ -463,7 +506,7 @@ let ultimo = performance.now();
 function quadro(agora) {
   const dt = Math.min(0.05, (agora - ultimo) / 1000);
   ultimo = agora;
-  if (memoria.cobre) { requestAnimationFrame(quadro); return; }   // a lembrança cobre a cena
+  if (memoria.cobre || telaCoberta) { requestAnimationFrame(quadro); return; }   // uma cena cobre a tela
   fx.t += dt;
   const W = tela.width, H = tela.height, t = fx.t;
   ctx.clearRect(0, 0, W, H);
@@ -1185,18 +1228,95 @@ async function comemorar() {
   mostrar(conquista);
   await espera(900);
   const status = $("#status");
-  const hoje = new Date();
-  status.querySelector(".data").textContent = hoje.toLocaleDateString("pt-BR");
-  const dias = Math.round((new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()) - PRIMEIRO_ENCONTRO) / 864e5);
+  const sim = dataDeISO(diaDoSim(true));                 // guarda o dia do SIM (só na primeira vez)
+  const dataSim = sim.toLocaleDateString("pt-BR");
+  const namorando = diasAteHoje(sim);
+  status.querySelector(".data").textContent = dataSim;
+  status.querySelector(".ha").textContent = namorando > 0 ? ` · há ${namorando} ${namorando === 1 ? "dia" : "dias"}` : "";
+  const dias = diasAteHoje(PRIMEIRO_ENCONTRO);
   status.querySelector(".dias").textContent =
     dias > 1 ? `${dias} dias desde que te vi de perto` : dias === 1 ? "1 dia desde que te vi de perto" : "";
+  montarMissoes(dataSim);
   mostrar(status);
   await espera(1600);
-  mostrar($("#trilha-final"));                           // nossa trilha, no rodapé
-  await espera(4200);
-  await esconder(conquista);                             // a conquista dá lugar à legenda no céu
+  mostrar($("#menu-final"));                             // motivos, missões e trilha, no rodapé
+  await espera(3400);
+  await esconder(conquista);                             // a conquista dá lugar à previsão...
+  await revelarPrevisao();
+  await espera(7500);
+  await esconder($("#previsao"));                        // ...e a previsão, à legenda
   mostrar($("#legenda-final"));
 }
+
+// ---------------------------------------------------------------- a previsão do Mentalista
+async function revelarPrevisao() {
+  const p = $("#previsao"), env = p.querySelector(".previsao-envelope");
+  desenharEnvelope(env, 0);
+  p.classList.remove("aberta");
+  mostrar(p);
+  await espera(500);
+  const inicio = performance.now();
+  await new Promise((resolver) => {
+    const anim = (agora) => {
+      const u = limitar((agora - inicio) / 900, 0, 1);
+      desenharEnvelope(env, 1 - Math.pow(1 - u, 3));
+      if (u < 1) requestAnimationFrame(anim); else resolver();
+    };
+    requestAnimationFrame(anim);
+  });
+  p.classList.add("aberta");
+  const [x, y] = centro(env);
+  brilhos(x, y, 12);
+}
+
+// ---------------------------------------------------------------- motivos, missões e trilha
+function montarMissoes(dataSim) {
+  const marca = { feita: "◆", aberta: "◇", infinita: "∞" };
+  $(".missoes").innerHTML = MISSOES.map(([tipo, texto, quando]) =>
+    `<li class="${tipo}"><span class="marca" aria-hidden="true">${marca[tipo]}</span><span>${texto}</span>` +
+    `<span class="quando">${quando === "SIM" ? dataSim : quando || "a fazer"}</span></li>`).join("");
+}
+
+let ordemMotivos = [], motivosVistos = 0;
+function proximoMotivo() {
+  if (!ordemMotivos.length) ordemMotivos = MOTIVOS.map((_, i) => i).sort(() => Math.random() - 0.5);
+  motivosVistos++;
+  const p = $("#motivos"), t = p.querySelector(".motivo-texto");
+  p.querySelector(".motivo-numero").textContent = `motivo nº ${motivosVistos} de ∞`;
+  t.textContent = MOTIVOS[ordemMotivos.pop()];
+  t.classList.remove("novo");
+  void t.offsetWidth;
+  t.classList.add("novo");
+}
+
+let extraAberto = null;
+function abrirExtra(id) {                                // abre um painel no lugar do status (e fecha)
+  if (extraAberto) $("#" + extraAberto).hidden = true;
+  if (!id || extraAberto === id) {
+    extraAberto = null;
+    mostrar($("#status"));
+  } else {
+    $("#status").hidden = true;
+    extraAberto = id;
+    if (id === "motivos" && !motivosVistos) proximoMotivo();
+    const painel = $("#" + id);
+    mostrar(painel);
+    painel.scrollTop = 0;
+    if (id === "missoes")                                // o quest log rola até a missão infinita
+      setTimeout(() => { if (extraAberto === "missoes") painel.scrollTo({ top: painel.scrollHeight, behavior: "smooth" }); }, 2200);
+  }
+  document.querySelectorAll("#menu-final button").forEach((b) =>
+    b.setAttribute("aria-pressed", String(b.dataset.abrir === extraAberto)));
+}
+document.querySelectorAll("#menu-final button").forEach((b) =>
+  b.addEventListener("click", () => { b.blur(); abrirExtra(b.dataset.abrir); }));
+document.querySelectorAll(".extra-fechar").forEach((b) => b.addEventListener("click", () => abrirExtra(null)));
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && extraAberto && !acaoTeclado) abrirExtra(null); });
+$(".outro-motivo").addEventListener("click", (e) => {
+  e.currentTarget.blur();
+  proximoMotivo();
+  explodir(...centro(e.currentTarget), 12);
+});
 
 let frasesAtivas = false;
 async function frasesFlutuando() {
@@ -1240,6 +1360,7 @@ async function abrirCartinha(i) {                     // i = capítulo (ordem em
   }
   await esconder(painel);
   $("#zona-ceu").style.opacity = "1";
+  if (i === 3) await kimiNoNaWa();                      // depois de "Kimi no na wa": a palma da mão
 }
 
 async function constelacao() {
@@ -1392,6 +1513,118 @@ async function roteiro() {
   await cometaTrazACarta();
   await carta();
   await pedidoSistema();
+}
+
+// ======================================================================
+// YOUR NAME: ela escreve o nome na palma da mão do Kami, o nome some e
+// aparece すきだ ("suki da", eu te amo), como o Taki fez com a Mitsuha.
+// ======================================================================
+let telaCoberta = false;                                 // o fundo descansa enquanto a cena cobre a tela
+
+function desenharMao(c) {                                // a palma da mão do Kami, em pixel art
+  const W = 34, H = 46;
+  c.width = W; c.height = H;
+  const g = c.getContext("2d");
+  const COR = { contorno: "#4a2412", base: "#d8925e", sombra: "#b47040", luz: "#efb58a", linha: "#9c5a30" };
+  const dedos = [[8, 9, 11, 22], [13, 5, 16, 22], [18, 7, 21, 22], [23, 12, 25, 22]];
+  const palma = [8, 20, 25, 37], pulso = [11, 36, 22, 46];
+  const polegar = [[8, 35], [2, 26], [2, 22], [4, 20], [6, 21], [9, 28]];
+  const bloco = ([x0, y0, x1, y1], cor, d = 0) => {      // retângulo com os cantos de cima arredondados
+    g.fillStyle = cor;
+    g.fillRect(x0 - d, y0 - d + 1, x1 - x0 + 1 + 2 * d, y1 - y0 + 2 * d);
+    g.fillRect(x0 - d + 1, y0 - d, x1 - x0 - 1 + 2 * d, 1);
+  };
+  for (const f of [...dedos, palma, pulso]) bloco(f, COR.contorno, 1);
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]])
+    poligono(g, polegar.map(([x, y]) => [x + dx, y + dy]), COR.contorno);
+  for (const f of [...dedos, palma, pulso]) bloco(f, COR.base);
+  poligono(g, polegar, COR.base);
+  for (const [x0, y0, x1] of dedos) {                    // volume dos dedos e as dobrinhas
+    g.fillStyle = COR.sombra; g.fillRect(x1, y0 + 1, 1, 22 - y0);
+    g.fillStyle = COR.luz; g.fillRect(x0, y0 + 2, 1, 4);
+    g.fillStyle = COR.linha; g.fillRect(x0 + 1, y0 + Math.round((22 - y0) * 0.45), 2, 1);
+  }
+  g.fillStyle = COR.sombra;
+  g.fillRect(25, 21, 1, 16);
+  g.fillRect(9, 36, 16, 1);
+  g.fillRect(22, 37, 1, 9);
+  linha(g, 15, 24, 24, 23, COR.linha);                   // as linhas da mão
+  linha(g, 10, 24, 11, 30, COR.linha);
+  linha(g, 11, 30, 14, 35, COR.linha);
+  g.fillStyle = COR.linha;
+  g.fillRect(13, 40, 8, 1);
+}
+
+async function kimiNoNaWa() {
+  const ov = $("#kimi");
+  const palco = ov.querySelector(".mao-palco");
+  const tinta = ov.querySelector(".mao-escrita");
+  const pronto = ov.querySelector(".kimi-pronto");
+  const legenda = ov.querySelector(".kimi-legenda .digitado");
+  ov.classList.remove("terminou", "saindo");
+  palco.classList.remove("escrito");
+  tinta.classList.remove("sumindo");
+  legenda.textContent = "";
+  pronto.hidden = false;
+  desenharMao(ov.querySelector(".mao-desenho"));
+  clarao("#fed7aa", 0.4, 0.9);
+  await espera(200);
+  mostrar(ov);
+  await espera(700);
+  telaCoberta = true;
+
+  // a tinta: ela escreve com o dedo (ou o mouse)
+  const r = tinta.getBoundingClientRect(), dpr = Math.min(3, window.devicePixelRatio || 1);
+  tinta.width = Math.round(r.width * dpr);
+  tinta.height = Math.round(r.height * dpr);
+  const g = tinta.getContext("2d");
+  g.strokeStyle = "#1c1626";
+  g.fillStyle = "#1c1626";
+  g.lineWidth = 4.5 * dpr;
+  g.lineCap = "round";
+  g.lineJoin = "round";
+  let ultimo = null;
+  const ponta = (e) => { const b = tinta.getBoundingClientRect(); return [(e.clientX - b.left) * dpr, (e.clientY - b.top) * dpr]; };
+  const descer = (e) => {
+    e.preventDefault();
+    tinta.setPointerCapture(e.pointerId);
+    ultimo = ponta(e);
+    g.beginPath(); g.arc(ultimo[0], ultimo[1], g.lineWidth / 2, 0, Math.PI * 2); g.fill();
+  };
+  const mover = (e) => {
+    if (!ultimo) return;
+    const p = ponta(e);
+    g.beginPath(); g.moveTo(...ultimo); g.lineTo(...p); g.stroke();
+    ultimo = p;
+  };
+  const subir = () => { ultimo = null; };
+  tinta.addEventListener("pointerdown", descer);
+  tinta.addEventListener("pointermove", mover);
+  tinta.addEventListener("pointerup", subir);
+  tinta.addEventListener("pointercancel", subir);
+
+  await esperarClique(pronto);
+  tinta.removeEventListener("pointerdown", descer);
+  tinta.removeEventListener("pointermove", mover);
+  ultimo = null;
+  pronto.hidden = true;
+
+  tinta.classList.add("sumindo");                        // o nome some, como no filme...
+  await digitar(legenda, "No filme, os nomes somem da memória...", 30).promessa;
+  await espera(700);
+  palco.classList.add("escrito");                        // ...e fica o que ele sentia
+  const [x, y] = centro(palco);
+  brilhos(x, y, 16);
+  await espera(1500);
+  await digitar(legenda, "Mas o que eu sinto não some: すきだ (suki da), eu te amo.", 30).promessa;
+  ov.classList.add("terminou");
+  await esperarClique(ov);
+
+  telaCoberta = false;
+  ov.classList.add("saindo");
+  await espera(700);
+  ov.hidden = true;
+  ov.classList.remove("saindo");
 }
 
 // ======================================================================
@@ -1869,6 +2102,17 @@ calcularLayout();
 requestAnimationFrame(quadro);
 
 memoria.img.addEventListener("load", prepararLuzes, { once: true });
+desenharEnvelope($(".previsao-icone"), 0);              // a previsão lacrada, no convite
+{
+  const sim = diaDoSim(false);                           // ela já disse sim neste aparelho?
+  if (sim) {
+    const n = diasAteHoje(dataDeISO(sim));
+    const casa = $(".convite-casa");
+    casa.textContent = n > 0 ? `Namorando há ${n} ${n === 1 ? "dia" : "dias"} ♥` : "Namorando desde hoje ♥";
+    casa.hidden = false;
+    $("#comecar span").textContent = "Reviver";
+  }
+}
 memoria.img.src = "img/banheira.jpg";                 // a lembrança já vai carregando
 
 const imagem = $("#cena");

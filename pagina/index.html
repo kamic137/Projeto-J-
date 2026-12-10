@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Nunito:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="estilo.css?v=9">
+  <link rel="stylesheet" href="estilo.css?v=10">
 </head>
 <body>
   <!-- cena de fundo em pixel art: o casal fica sempre no centro (ver app.js) -->
@@ -51,6 +51,16 @@
     </div>
     <h1 id="titulo-amor" class="titulo-pixel onda" hidden></h1>
     <p id="legenda-final" class="pilula legenda" hidden>como Kirito e Asuna, Taki e Mitsuha,<br>Meliodas e Elizabeth: em todas as vidas, só nós dois</p>
+    <div id="previsao" class="previsao" hidden role="status">
+      <canvas class="previsao-envelope" aria-hidden="true"></canvas>
+      <div class="previsao-texto">
+        <small>Previsão lacrada · aberta agora</small>
+        <div class="previsao-revelada">
+          <strong>“Ela vai dizer SIM.”</strong>
+          <span>Eu já sabia. Igual ao Patrick Jane, eu presto atenção em tudo... e em você, desde 2020.</span>
+        </div>
+      </div>
+    </div>
     <div id="conquista" class="conquista" hidden role="status">
       <canvas class="conquista-icone" aria-hidden="true"></canvas>
       <div class="conquista-texto">
@@ -65,11 +75,13 @@
     <section id="convite" class="painel convite" hidden>
       <h1 class="titulo-pixel">Uma galáxia<br>de amor</h1>
       <p class="subtitulo">Para você, my Darling</p>
+      <p class="convite-casa" hidden></p>
       <button id="comecar" class="botao">
         <canvas class="espada kirito" aria-hidden="true"></canvas>
         <span>Começar</span>
         <canvas class="espada asuna" aria-hidden="true"></canvas>
       </button>
+      <p class="previsao-lacrada"><canvas class="previsao-icone" aria-hidden="true"></canvas>uma previsão lacrada · só abre no final</p>
     </section>
 
     <section id="cartinha" class="painel cartinha" hidden role="dialog" aria-modal="true" aria-labelledby="cartinha-titulo">
@@ -113,12 +125,29 @@
         <img class="bichinho kami" src="img/kami.png" alt="">
       </div>
       <h2 class="titulo-pixel status-valor">Namorando ♥</h2>
-      <p class="status-data">desde <span class="data"></span></p>
+      <p class="status-data">desde <span class="data"></span><span class="ha"></span></p>
       <p class="status-historia">desde 2020 · <button class="link-memoria" title="Rever a nossa lembrança">1º encontro: 26/09/2026 ♥</button><span class="dias"></span></p>
       <div class="party" aria-label="Party">
         <div class="membro"><img class="avatar" src="img/tsunade-rosto.png" alt=""><span class="nome">Tsunade</span><span class="hp"><i></i></span><span class="lv">Lv. ∞</span></div>
         <div class="membro"><img class="avatar" src="img/kami-rosto.png" alt=""><span class="nome">Kami</span><span class="hp"><i></i></span><span class="lv">Lv. ∞</span></div>
       </div>
+    </section>
+
+    <!-- depois do SIM: o pote de motivos, as missões da party e a trilha -->
+    <section id="motivos" class="painel extra" hidden aria-labelledby="motivos-titulo">
+      <div class="sistema-barra"><span id="motivos-titulo">Motivos ∞</span><button class="extra-fechar" aria-label="Fechar">✕</button></div>
+      <p class="motivo-numero"></p>
+      <p class="motivo-texto" aria-live="polite"></p>
+      <button class="botao outro-motivo">Mais um motivo</button>
+    </section>
+    <section id="missoes" class="painel extra" hidden aria-labelledby="missoes-titulo">
+      <div class="sistema-barra"><span id="missoes-titulo">Missões da party</span><button class="extra-fechar" aria-label="Fechar">✕</button></div>
+      <ul class="missoes"></ul>
+    </section>
+    <section id="trilha" class="painel extra" hidden aria-labelledby="trilha-titulo">
+      <div class="sistema-barra"><span id="trilha-titulo">Nossa trilha</span><button class="extra-fechar" aria-label="Fechar">✕</button></div>
+      <p class="trilha-dica">as nossas músicas (abrem no Spotify)</p>
+      <div class="trilha-links"></div>
     </section>
   </div>
 
@@ -128,10 +157,11 @@
       <span class="texto"></span><span class="contador"></span>
     </div>
     <button id="continuar" class="botao" hidden>Continuar</button>
-    <div id="trilha-final" class="pilula trilha" hidden>
-      <span class="trilha-titulo">♪ nossa trilha</span>
-      <div class="trilha-links"></div>
-    </div>
+    <nav id="menu-final" class="pilula menu-final" hidden aria-label="Mais surpresas">
+      <button data-abrir="motivos" aria-pressed="false">∞ Motivos</button>
+      <button data-abrir="missoes" aria-pressed="false">★ Missões</button>
+      <button data-abrir="trilha" aria-pressed="false">♪ Trilha</button>
+    </nav>
   </div>
 
   <!-- abertura LINK START (Sword Art Online) -->
@@ -178,6 +208,20 @@
     </button>
   </div>
 
+  <!-- capítulo 4: Your Name, escrever na palma da mão (como o Taki e a Mitsuha) -->
+  <div id="kimi" hidden role="dialog" aria-modal="true" aria-labelledby="kimi-pedido">
+    <div class="kimi-ceu" aria-hidden="true"><i class="kimi-cometa"></i></div>
+    <p id="kimi-pedido" class="kimi-pedido titulo-pixel">Escreve o seu nome<br>na palma da minha mão</p>
+    <div class="mao-palco">
+      <canvas class="mao-desenho" aria-hidden="true"></canvas>
+      <canvas class="mao-escrita" aria-label="Escreva com o dedo ou com o mouse"></canvas>
+      <span class="mao-suki" aria-hidden="true">すきだ</span>
+    </div>
+    <p class="kimi-legenda" aria-live="polite"><span class="digitado"></span></p>
+    <button class="botao kimi-pronto">Pronto</button>
+    <p class="kimi-continuar">toque para continuar</p>
+  </div>
+
   <!-- capítulo 6: a lembrança do dia 26/09/2026, conversando na banheira -->
   <div id="memoria" hidden>
     <div class="memoria-fundo" aria-hidden="true"></div>
@@ -200,6 +244,6 @@
   </div>
 
   <noscript><p class="pilula aviso">Ative o JavaScript para ver a surpresa.</p></noscript>
-  <script src="app.js?v=9"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>
