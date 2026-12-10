@@ -2450,7 +2450,7 @@ const CARTAS = [
   ["estiver com saudade",
    "Fecha o olho e lembra da Tietê: a gente perdido, rindo, e eu pensando \"finalmente\". A saudade é só o fio vermelho esticando. Ele nunca arrebenta, e eu tô sempre na outra ponta. Coloca Infinity pra tocar e lembra: cada dia que passa é um dia a menos pra eu te ver de novo."],
   ["estiver triste",
-   "Ei, minha gatinha. Se hoje tá pesado, divide comigo: party de dois é isso, um segura o HP do outro. Você não precisa ser forte o tempo todo. Eu tô aqui, do seu lado, igual ao assento da nossa passagem."],
+   "Ei, minha gatinha. Se hoje tá pesado, divide comigo: party de dois é isso, um segura o HP do outro. Você não precisa ser forte o tempo todo. Como o Subaru pela Emilia, eu daria a minha vida, quantas vezes fosse preciso, pra te dar o melhor futuro possível. E ele começa hoje, comigo aqui do seu lado."],
   ["não conseguir dormir",
    "Lembra da banheira, da cidade acesa lá fora e da gente conversando como se o tempo tivesse parado? Era lua cheia naquela noite. Imagina que eu tô aí, conversando baixinho com você. Respira fundo… Dorme bem, my Darling."],
   ["a gente brigar",
