@@ -1487,3 +1487,15 @@ body.com-letreiro #zona-acoes  { padding-top: var(--acoes-pt, 12px); }
 #memoria.carro .memoria-luz {
   background: radial-gradient(ellipse 60% 30% at 50% 10%, rgba(253, 186, 116, 0.16), transparent 70%);
 }
+
+/* ---------------------------------------------------------------- minijogo: janela de missão do Sistema (Solo Leveling) */
+.jogo-topo {
+  padding: 8px 18px 9px;
+  border: 1px solid rgba(56, 189, 248, 0.75);
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(8, 24, 48, 0.88), rgba(14, 10, 40, 0.88));
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.45), inset 0 0 12px rgba(56, 189, 248, 0.18);
+}
+.jogo-topo .jogo-rotulo { color: #7DD3FC; text-shadow: 0 0 8px rgba(56, 189, 248, 0.8); }
+#jogo.achou .jogo-topo { border-color: rgba(192, 132, 252, 0.85); box-shadow: 0 0 22px rgba(168, 85, 247, 0.6), inset 0 0 12px rgba(168, 85, 247, 0.25); }
+#jogo.achou #jogo-titulo { color: #F3E8FF; text-shadow: 0 0 14px rgba(168, 85, 247, 0.9); }

@@ -2718,7 +2718,7 @@ const CHAVE_CONQ = "galaxia-darling:conquistas";
 const CHAVE_VISITA = "galaxia-darling:visita";
 const CONQUISTAS = [            // id, nome, como conseguiu, dica (enquanto trancada)
   ["sim", "Player 2 para sempre", "disse SIM", "diga a palavra mágica"],
-  ["kami", "Achou o Kami", "me encontrou na Tietê", "alguém está perdido na rodoviária"],
+  ["kami", "Achou o Monarca", "encontrou o Monarca das Sombras na Tietê", "alguém está perdido na rodoviária"],
   ["sol", "Segredo do céu", "tocou 5 vezes no céu entre nós dois", "o céu entre nós dois guarda um segredo"],
   ["jian", "Jian avistado", "tocou num jian voando", "às vezes, algo voa em par pelo céu"],
   ["motivos", "Colecionadora de motivos", "leu 10 motivos", "o pote de motivos nunca acaba"],
@@ -2905,10 +2905,35 @@ function desenharRodoviaria(W, H, chao) {                 // o cenário, desenha
   return c;
 }
 
+// o Kami como o Monarca das Sombras (Solo Leveling): sobretudo preto com veias roxas,
+// olhos roxos acesos, cabelo escuro, uma adaga e a sombra no chão
+function desenharMonarca(g, x, y, passo, ergue, t) {
+  x = Math.round(x); y = Math.round(y);
+  const r = (dx, dy, cor, w = 1, h = 1) => { g.fillStyle = cor; g.fillRect(x + dx, y + dy, w, h); };
+  const preto = "#0b0814", roxo = "#a855f7", brilho = "#f3e8ff", pele = "#c98e62", cabelo = "#120a1c", lamina = "#c4b5fd";
+  g.globalAlpha = 0.5; r(-1, 13, "#05030a", 9, 2); g.globalAlpha = 1;
+  r(2, 10, preto, 3, 1);
+  if (passo) { r(1, 11, preto, 1, 2); r(5, 11, preto, 1, 2); r(0, 13, "#1f1530", 2, 1); r(5, 13, "#1f1530", 2, 1); }
+  else { r(2, 11, preto, 1, 2); r(4, 11, preto, 1, 2); r(1, 13, "#1f1530", 2, 1); r(4, 13, "#1f1530", 2, 1); }
+  r(1, 5, preto, 5, 6); r(0, 9, preto, 1, 3); r(6, 9, preto, 1, 3);          // o sobretudo longo
+  g.globalAlpha = 0.65 + 0.35 * Math.sin(t * 5);                             // a cruz roxa no peito
+  r(3, 5, roxo, 1, 4); r(2, 6, roxo, 3, 1); r(1, 8, roxo); r(5, 10, roxo);
+  g.globalAlpha = 1;
+  r(0, 6, preto, 1, 3); r(0, 9, pele);
+  if (ergue) { r(6, 2, preto, 1, 3); r(6, 1, pele); r(6, -2, lamina, 1, 3); }
+  else { r(6, 6, preto, 1, 3); r(6, 9, pele); r(7, 8, lamina, 1, 3); }
+  r(2, 1, pele, 3, 4);
+  r(2, 3, brilho); r(4, 3, brilho);                                          // os olhos acesos
+  g.globalAlpha = 0.55; r(1, 3, roxo); r(5, 3, roxo); g.globalAlpha = 1;
+  r(1, -1, cabelo); r(3, -2, cabelo); r(5, -1, cabelo); r(0, 0, cabelo, 7, 1);
+  r(0, 1, cabelo, 2, 1); r(2, 1, cabelo, 3, 1); r(5, 1, cabelo, 2, 1); r(1, 2, cabelo); r(5, 2, cabelo);
+}
+const SOLDADO = { pele: "#0b0814", cabelo: "#0b0814", tipo: "curto", camisa: "#0b0814", calca: "#0b0814", sapato: "#0b0814" };
+
 async function encontreOKami() {
   const ov = $("#jogo"), tela2 = ov.querySelector(".jogo-tela"), retorno = ov.querySelector(".jogo-retorno");
   const pular = ov.querySelector(".jogo-pular"), titulo = ov.querySelector("#jogo-titulo");
-  titulo.textContent = "A gente se perdeu aqui… me encontra?";
+  titulo.textContent = "Encontre o Monarca das Sombras";
   retorno.textContent = "";
   pular.hidden = true;
   ov.classList.remove("achou", "saindo");
@@ -2937,8 +2962,9 @@ async function encontreOKami() {
   let tempo = 0, achou = false, marcas = [], coracoes = [], ultimo = performance.now();
   const inicioJogo = performance.now();
   const decorrido = () => (performance.now() - inicioJogo) / 1000;   // relógio real (dicas e tempo)
-  const FALAS = ["Esse não sou eu…", "Quase! Eu tô de óculos e cabelo cacheado.", "Não sou eu, mas parece gente boa.",
-                 "Procura de novo, Darling!", "Eu tô de jaqueta preta ♥"];
+  const FALAS = ["Esse não sou eu…", "Quase! Procura o Monarca das Sombras.", "Não sou eu, mas parece gente boa.",
+                 "Procura de novo, Darling!", "Eu tô todo de preto, com os olhos roxos ♥"];
+  let sombras = [], soldados = [], raio = 0;
   let fala = 0;
 
   await new Promise((resolver) => {
@@ -2967,8 +2993,45 @@ async function encontreOKami() {
         const andando = q.vx !== 0;
         const pulo = q === kami && achou ? Math.round(Math.abs(Math.sin(tempo * 7)) * -3) : 0;
         const acena = q === kami && (achou || dica) && Math.sin(tempo * 9) > 0;
-        desenharPessoa(g, q.x, q.y + pulo, q.p, andando && Math.floor(q.t * 5) % 2, acena);
+        if (q === kami) desenharMonarca(g, q.x, q.y + pulo, andando && Math.floor(q.t * 5) % 2, acena, tempo);
+        else desenharPessoa(g, q.x, q.y + pulo, q.p, andando && Math.floor(q.t * 5) % 2, acena);
       }
+      // a aura de sombras subindo dele (mais forte na dica e quando ela acha)
+      const forte = dica || achou;
+      for (let i = 0; i < (forte ? 3 : 1); i++)
+        if (Math.random() < dt * (forte ? 9 : 5))
+          sombras.push({ x: kami.x - 1 + Math.random() * 9, y: kami.y + 4 + Math.random() * 10, vy: -(6 + Math.random() * 8),
+                         fase: Math.random() * 6, vida: 0, dur: 0.8 + Math.random() * 0.7,
+                         cor: ["#1e0b2e", "#4c1d95", "#7c3aed", "#c084fc"][(Math.random() * 4) | 0] });
+      sombras = sombras.filter((s) => (s.vida += dt) < s.dur);
+      for (const s of sombras) {
+        s.y += s.vy * dt;
+        g.globalAlpha = (forte ? 0.85 : 0.5) * Math.sin(Math.PI * (s.vida / s.dur));
+        g.fillStyle = s.cor;
+        g.fillRect(Math.round(s.x + Math.sin(s.fase + s.vida * 6) * 1.2), Math.round(s.y), 1, 1);
+      }
+      g.globalAlpha = 1;
+      if (forte && (raio -= dt) <= 0) {                   // um raio roxo estalando na adaga
+        raio = 0.35 + Math.random() * 0.6;
+        g.strokeStyle = "#e9d5ff"; g.lineWidth = 1;
+        g.beginPath();
+        let rx = kami.x + 7.5, ry = kami.y + (achou ? -2 : 8);
+        g.moveTo(rx, ry);
+        for (let k = 0; k < 4; k++) { rx += 1 + Math.random() * 2; ry += (Math.random() - 0.5) * 4; g.lineTo(rx, ry); }
+        g.stroke();
+      }
+      // ARISE: soldados de sombra saindo do chão em volta dele
+      for (const so of soldados) {
+        so.vida += dt;
+        const u = limitar(so.vida / 0.9, 0, 1), sobe = Math.round((1 - u) * 15);
+        g.save();
+        g.beginPath(); g.rect(so.x - 2, 0, 12, so.y + 14); g.clip();
+        g.globalAlpha = 0.9;
+        desenharPessoa(g, so.x, so.y + sobe, SOLDADO, false, false);
+        g.fillStyle = "#c084fc"; g.fillRect(Math.round(so.x) + 2, Math.round(so.y + sobe) + 3, 1, 1); g.fillRect(Math.round(so.x) + 4, Math.round(so.y + sobe) + 3, 1, 1);
+        g.restore();
+      }
+      g.globalAlpha = 1;
       if (dica || achou) {                                // um coração em cima do Kami
         if (Math.sin(tempo * 6) > -0.3 || achou) g.drawImage(SPRITES.coracao, Math.round(kami.x - 1), Math.round(kami.y - 12));
         if (decorrido() > 22 && !achou) {
@@ -3003,8 +3066,10 @@ async function encontreOKami() {
         achou = true;
         for (let i = 0; i < 16; i++)
           coracoes.push({ x: kami.x, y: kami.y, vx: (Math.random() - 0.5) * 40, vy: -20 - Math.random() * 25, vida: 1.6 + Math.random() });
-        titulo.textContent = "Me achou! ♥";
-        retorno.textContent = `Perdidos? Nunca mais. (em ${Math.max(1, Math.round(decorrido()))} s)`;
+        titulo.textContent = "ARISE ♥ Me achou!";
+        retorno.textContent = `[Missão concluída] Perdidos? Nunca mais. (em ${Math.max(1, Math.round(decorrido()))} s)`;
+        for (const [dx, dy] of [[-12, -2], [12, -2], [-20, 3], [20, 3]])
+          soldados.push({ x: kami.x + dx, y: kami.y + dy, vida: -Math.random() * 0.4 });
         ov.classList.add("achou");
         pular.hidden = true;
         desbloquear("kami");
