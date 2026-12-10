@@ -2051,17 +2051,116 @@ function desenharQuarto(dt, t) {
   mg.globalAlpha = 1;
 }
 
+// ----------------------------------------------------------------------
+// A CAMINHO DO HOTEL, COM A FOTO DA LIBERDADE (a primeira lembrança)
+// Medidas em px da imagem (1086 x 1448); 1 "pixel" da arte = 4 px.
+// ----------------------------------------------------------------------
+const TEXTO_CARRO =
+  "A caminho do hotel, no mesmo dia, depois de passar pela Liberdade. Eu completamente travado em algumas " +
+  "situações, mas completamente apaixonado por estar com você. Perdi a foto que a gente tirou, mas você me deu " +
+  "a sua… e ela tá até hoje na capinha do meu celular.";
+const CAR = {
+  W: 272, H: 362,
+  foto: [[163, 808], [697, 736], [742, 1118], [178, 1197]],   // a foto instantânea (um pouco torta)
+  teto: { x0: 0, y0: 10, x1: 1086, y1: 330 },               // o escuro do carro, onde passam as luzes da rua
+  coracao: [455, 960],
+};
+const carro = { bokeh: [], poste: null, brilhoFoto: null, coracoes: [], acum: {} };
+const CORES_RUA = ["#fdba74", "#fb923c", "#f9a8d4", "#fde68a", "#67e8f9", "#c4b5fd"];
+
+function gerarCarro(chave, taxa, dt, criar) {
+  carro.acum[chave] = (carro.acum[chave] || 0) + taxa * dt * (MOVIMENTO_REDUZIDO ? 0.35 : 1);
+  while (carro.acum[chave] >= 1) { carro.acum[chave] -= 1; criar(); }
+}
+
+function discoArte(cx, cy, r, cor, a) {                   // um círculo "pixelado" (luz desfocada)
+  mg.globalAlpha = a;
+  mg.fillStyle = cor;
+  for (let dy = -Math.floor(r); dy <= r; dy++) {
+    const w = Math.round(Math.sqrt(Math.max(0, r * r - dy * dy)));
+    mg.fillRect(Math.round(cx - w), Math.round(cy + dy), 2 * w + 1, 1);
+  }
+}
+
+function desenharCarro(dt, t) {
+  mg.clearRect(0, 0, CAR.W, CAR.H);
+  // as luzes da cidade passando lá fora (desfocadas), da direita para a esquerda
+  gerarCarro("bokeh", 2.2, dt, () => carro.bokeh.push({
+    x: CAR.W + 10, y: cel(aleatorio(CAR.teto.y0, CAR.teto.y1)), r: aleatorio(2, 6), vx: aleatorio(-55, -30),
+    cor: CORES_RUA[(Math.random() * CORES_RUA.length) | 0], a: aleatorio(0.1, 0.24) }));
+  mg.globalCompositeOperation = "lighter";
+  for (const b of carro.bokeh) {
+    b.x += b.vx * dt;
+    discoArte(b.x, b.y, b.r, b.cor, b.a);
+    discoArte(b.x, b.y, b.r * 0.45, "#ffffff", b.a * 0.5);
+  }
+  carro.bokeh = carro.bokeh.filter((b) => b.x > -12);
+
+  // a luz de um poste atravessando o carro de vez em quando
+  if (!carro.poste && Math.random() < dt / 3.2) carro.poste = { u: 0, dur: aleatorio(1.1, 1.6) };
+  if (carro.poste) {
+    const p = carro.poste;
+    p.u += dt / p.dur;
+    const a = Math.sin(Math.PI * Math.min(p.u, 1));
+    const xb = -60 + p.u * (CAR.W + 120);
+    for (let y = 0; y < CAR.H; y++) {
+      const x = xb - y * 0.55;
+      mg.globalAlpha = 0.07 * a; mg.fillStyle = "#fdba74"; mg.fillRect(Math.round(x), y, 26, 1);
+      mg.globalAlpha = 0.05 * a; mg.fillStyle = "#fde68a"; mg.fillRect(Math.round(x) + 8, y, 10, 1);
+    }
+    if (p.u >= 1) carro.poste = null;
+  }
+  mg.globalCompositeOperation = "source-over";
+
+  // um brilho passando pela foto instantânea
+  if (!carro.brilhoFoto && Math.random() < dt / 4.5) carro.brilhoFoto = { u: 0 };
+  if (carro.brilhoFoto) {
+    const s = carro.brilhoFoto;
+    s.u += dt / 1.3;
+    mg.save();
+    mg.beginPath();
+    CAR.foto.forEach(([x, y], i) => (i ? mg.lineTo(cel(x), cel(y)) : mg.moveTo(cel(x), cel(y))));
+    mg.closePath();
+    mg.clip();
+    const a = Math.sin(Math.PI * Math.min(s.u, 1));
+    const xb = cel(140) + s.u * cel(700);
+    mg.fillStyle = "#ffffff";
+    for (let y = Math.floor(cel(720)); y < cel(1210); y++) {
+      const x = xb - (y - cel(720)) * 0.6;
+      mg.globalAlpha = 0.28 * a; mg.fillRect(Math.round(x), y, 5, 1);
+      mg.globalAlpha = 0.16 * a; mg.fillRect(Math.round(x) + 8, y, 2, 1);
+    }
+    mg.restore();
+    if (s.u >= 1) carro.brilhoFoto = null;
+  }
+
+  // coraçõezinhos saindo da foto
+  gerarCarro("coracao", 0.4, dt, () => carro.coracoes.push({ x: CAR.coracao[0] + aleatorio(-120, 120), y: CAR.coracao[1], vida: 0, dur: 3.6, fase: Math.random() * 6.3 }));
+  mg.imageSmoothingEnabled = false;
+  for (const h of carro.coracoes) {
+    h.vida += dt;
+    const u = h.vida / h.dur;
+    mg.globalAlpha = Math.min(1, u * 5, (1 - u) * 2.5) * 0.95;
+    mg.drawImage(SPRITES.coracao, Math.round(cel(h.x + Math.sin(h.fase + h.vida * 2.2) * 8) - 4), Math.round(cel(h.y - u * 260) - 4));
+  }
+  carro.coracoes = carro.coracoes.filter((h) => h.vida < h.dur);
+  mg.globalAlpha = 1;
+}
+
 function quadroMemoria(agora) {
   if (!memoria.ativo) return;
   const dt = Math.min(0.05, (agora - memoria.ultimo) / 1000);
   memoria.ultimo = agora;
   memoria.t += dt;
-  (memoria.cena === "quarto" ? desenharQuarto : desenharMemoria)(dt, memoria.t);
+  DESENHAR_CENA[memoria.cena](dt, memoria.t);
   requestAnimationFrame(quadroMemoria);
 }
 
 // as lembranças do capítulo 6, nesta ordem
+const DESENHAR_CENA = { carro: (dt, t) => desenharCarro(dt, t), quarto: (dt, t) => desenharQuarto(dt, t), banheira: (dt, t) => desenharMemoria(dt, t) };
 const MEMORIAS = [
+  { cena: "carro", foto: "img/liberdade.jpg", w: 1086, h: 1448, titulo: "A foto da Liberdade", texto: TEXTO_CARRO, carimbo: "26.09.2026",
+    alt: "A mão do Kami no colo da Tsunade, no carro a caminho do hotel, segurando a foto instantânea dos dois na Liberdade, em pixel art" },
   { cena: "quarto", foto: "img/quarto.jpg", w: 1215, h: 1295, titulo: "No meu peito", texto: TEXTO_QUARTO, carimbo: "",
     alt: "Tsunade dormindo no peito do Kami, num quarto com a cidade acesa na janela, em pixel art" },
   { cena: "banheira", foto: "img/banheira.jpg", w: 1086, h: 1448, titulo: ESTRELAS[5][0], texto: ESTRELAS[5][1], carimbo: "26.09.2026",
@@ -2072,6 +2171,7 @@ function prepararCena(m, i) {
   const ov = memoria.el, card = ov.querySelector(".memoria-card");
   memoria.cena = m.cena;
   ov.classList.toggle("quarto", m.cena === "quarto");
+  ov.classList.toggle("carro", m.cena === "carro");
   memoria.c.width = Math.ceil(m.w / MEM.Q);
   memoria.c.height = Math.ceil(m.h / MEM.Q);
   ov.querySelector(".memoria-palco").style.setProperty("--ar", (m.w / m.h).toFixed(4));
@@ -2087,8 +2187,7 @@ function prepararCena(m, i) {
   card.querySelector(".fechar").textContent = i < MEMORIAS.length - 1 ? "toque para a próxima lembrança" : "toque para voltar";
   card.querySelector(".ceu-abrir").hidden = !m.ceu;
   card.classList.remove("terminou");
-  const desenhar = m.cena === "quarto" ? desenharQuarto : desenharMemoria;
-  for (let k = 0; k < 90; k++) desenhar(1 / 15, (memoria.t += 1 / 15));   // já começa vivo
+  for (let k = 0; k < 90; k++) DESENHAR_CENA[m.cena](1 / 15, (memoria.t += 1 / 15));   // já começa vivo
 }
 
 async function abrirMemoria() {
@@ -3060,7 +3159,8 @@ desenharEnvelope($(".previsao-icone"), 0);              // a previsão lacrada, 
     $(".previsao-lacrada").hidden = true;                // ela já conhece a previsão (ela ainda abre no final)
   }
 }
-FOTO_QUARTO.src = "img/quarto.jpg";                    // as lembranças já vão carregando
+new Image().src = "img/liberdade.jpg";                 // as lembranças já vão carregando
+FOTO_QUARTO.src = "img/quarto.jpg";
 FOTO_BANHEIRA.src = "img/banheira.jpg";
 
 const imagem = $("#cena");
