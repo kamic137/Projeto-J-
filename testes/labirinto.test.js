@@ -104,3 +104,12 @@ test("resumo do final", () => {
   assert.equal(LAB.resumo(new Set(["M", "T", "E"]), 58),
     "Achamos o Uber! (3 lugares errados, em 58 s) …igualzinho naquele dia ♥");
 });
+
+test("cada bloqueio fecha um atalho: abrir qualquer um deixa a rota certa mais curta", () => {
+  const rota = (andares) => { const l = LAB.criar(andares); return l.caminho(l.novoEstado()).length; };
+  const base = rota(LAB.ANDARES);
+  for (const b of "zclfp") {
+    const aberto = LAB.ANDARES.map((a) => ({ nome: a.nome, mapa: a.mapa.map((l) => l.replaceAll(b, ".")) }));
+    assert.ok(rota(aberto) < base, `${b}: ${rota(aberto)} não é menor que ${base}`);
+  }
+});
