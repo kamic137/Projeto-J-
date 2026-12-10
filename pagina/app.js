@@ -3212,7 +3212,8 @@ function chuvaDeCoracoes(ms) {
 
 // ======================================================================
 // A VIAGEM DELA: de Pancas (ES) até a Rodoviária de Vitória, e de lá de
-// ônibus até a Rodoviária Tietê (SP). O encontro foi em 26/09/2026.
+// ônibus até a Rodoviária Tietê (SP). Ela embarcou em Vitória em 25/09/2026,
+// às 20h15; o encontro foi em 26/09/2026.
 // O mapa (img/mapa.png, 240 x 189) foi desenhado com a malha oficial do
 // IBGE; as posições abaixo estão nos pixels desse mapa.
 // ======================================================================
@@ -3226,9 +3227,10 @@ const VIAGEM = {
            [107.5, 152.9]],
   kmIda: 185,                                            // Pancas -> Vitória: 183 a 190 km de estrada
   kmTotal: 1065,                                         // + Vitória -> São Paulo: ~880 km (14 a 16 h de ônibus)
-  texto: "Você saiu de Pancas, foi até a Rodoviária de Vitória e de lá encarou umas 15 horas de ônibus até a Tietê: " +
-         "mais de 1.000 km no total. Tudo isso pra gente finalmente se ver. Foi o dia em que o fio vermelho, " +
-         "esticado por tantos quilômetros, finalmente encurtou.",
+  embarque: "25/09 às 20:15",
+  texto: "Você saiu de Pancas, foi até a Rodoviária de Vitória e, no dia 25, às 20h15, embarcou pra umas 15 horas " +
+         "de ônibus até a Tietê: mais de 1.000 km no total. Tudo isso pra gente finalmente se ver. No dia seguinte, " +
+         "o fio vermelho, esticado por tantos quilômetros, finalmente encurtou.",
 };
 const ONIBUS = [".WWWWWWW", "WBWBWBWW", "WWWWWWWW", ".K....K."];
 const PALETA_ONIBUS = { W: "#f5f5f4", B: "#1e40af", K: "#111827" };
@@ -3307,7 +3309,7 @@ async function viagemDela() {
   const t0 = performance.now();
   let pular = false, chegou = false, fim = false;
   // segundos: os pins, o fio, ela indo até Vitória, a parada na rodoviária, o ônibus, e ele indo até a Tietê
-  const T = { pins: 0.4, fio: 1.2, parte: 2.6, ida: 1.6, parada: 0.6, onibus: 5.4, ele: 1.4 };
+  const T = { pins: 0.4, fio: 1.2, parte: 2.6, ida: 1.6, parada: 1.2, onibus: 5.4, ele: 1.4 };
   const embarca = T.parte + T.ida + T.parada, chega = embarca + T.onibus;
   const quadroViagem = (agora) => {
     let t = (agora - t0) / 1000;
@@ -3327,7 +3329,8 @@ async function viagemDela() {
     if (t > T.fio && u2 < 1) fioVermelho(g, ela, ele, limitar((t - T.fio) / 1.2, 0, 1));   // o fio vai encurtando
     if (u1 >= 1 && u2 < 1) g.drawImage(onibus, Math.round(ela[0] - 5), Math.round(ela[1]));   // ela vai em cima do ônibus
     const feitos = u2 > 0 ? VIAGEM.kmIda + (VIAGEM.kmTotal - VIAGEM.kmIda) * u2 : VIAGEM.kmIda * u1;
-    if (!chegou) km.textContent = u1 > 0 ? `${Math.round(feitos).toLocaleString("pt-BR")} km` : "";
+    if (!chegou) km.textContent = u1 <= 0 ? "" :
+      `${Math.round(feitos).toLocaleString("pt-BR")} km` + (u1 >= 1 ? ` · embarque ${VIAGEM.embarque}` : "");
     if (u2 >= 1 && ue >= 1 && !chegou) {                             // chegaram: a Tietê
       chegou = true;
       tiete.classList.add("visivel");

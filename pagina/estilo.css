@@ -1608,6 +1608,8 @@ body.com-letreiro #zona-acoes  { padding-top: var(--acoes-pt, 12px); }
 }
 .bilhete-viagem {
   padding: 0;
+  text-align: left;
+  white-space: nowrap;
   border: 0;
   background: none;
   font: inherit;
