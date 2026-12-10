@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Nunito:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="estilo.css?v=12">
+  <link rel="stylesheet" href="estilo.css?v=13">
 </head>
 <body>
   <!-- cena de fundo em pixel art: o casal fica sempre no centro (ver app.js) -->
@@ -82,6 +82,7 @@
       <h1 class="titulo-pixel">Uma galáxia<br>de amor</h1>
       <p class="subtitulo">Para você, my Darling</p>
       <p class="convite-casa" hidden></p>
+      <p class="convite-festa" hidden></p>
       <button id="comecar" class="botao">
         <canvas class="espada kirito" aria-hidden="true"></canvas>
         <span>Começar</span>
@@ -221,6 +222,7 @@
 
   <!-- sons: desligar/ligar o som e o botão de Quero Paz (app.js, SONS) -->
   <div id="radio" class="radio" hidden>
+    <button class="radio-trofeu" aria-label="Conquistas"><canvas class="trofeu-icone" aria-hidden="true"></canvas><span class="trofeu-conta">0</span></button>
     <button class="radio-som" aria-label="Desligar o som" aria-pressed="false">
       <svg viewBox="0 0 16 16" aria-hidden="true">
         <path class="alto-falante" d="M2 6h3l4-3v10l-4-3H2z"/>
@@ -233,6 +235,67 @@
       <span class="radio-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       <span class="radio-texto">Quero Paz<span class="radio-artista"> · Filipe Ret</span></span>
     </button>
+  </div>
+
+  <!-- conquistas secretas: aviso e painel -->
+  <div id="toast" class="toast" hidden role="status">
+    <canvas class="trofeu-icone" aria-hidden="true"></canvas>
+    <div><small>Conquista desbloqueada</small><strong></strong></div>
+  </div>
+  <div id="conquistas" class="modal" hidden>
+    <section class="painel modal-painel" role="dialog" aria-modal="true" aria-labelledby="conq-titulo">
+      <div class="sistema-barra"><span id="conq-titulo">Conquistas</span><button class="extra-fechar" aria-label="Fechar">✕</button></div>
+      <p class="conq-progresso"></p>
+      <ul class="conq-lista"></ul>
+    </section>
+  </div>
+
+  <!-- créditos de anime: fim da 1ª temporada -->
+  <div id="creditos" hidden aria-live="polite">
+    <div class="creditos-janela">
+      <div class="creditos-rolo">
+        <p class="creditos-titulo titulo-pixel">Uma galáxia de amor</p>
+        <p class="creditos-sub">fim da 1ª temporada</p>
+        <h3>Estrelando</h3>
+        <p>Tsunade <small>como ela mesma, a minha gatinha</small></p>
+        <p>Kami <small>como o Darling dela</small></p>
+        <h3>Direção e roteiro</h3>
+        <p>o akai ito</p>
+        <h3>Locações</h3>
+        <p>um grupo de anime (2020)</p>
+        <p>Rodoviária Tietê, São Paulo</p>
+        <p>uma banheira com vista para a cidade</p>
+        <h3>Trilha sonora</h3>
+        <p>Infinity <small>Jaymes Young</small></p>
+        <p>Sweater Weather <small>The Neighbourhood</small></p>
+        <p>Church <small>Chase Atlantic</small></p>
+        <p>Quero Paz <small>Filipe Ret</small></p>
+        <p>Moon Bright e Come Closer <small>Andrew Jeremy</small></p>
+        <h3>Participações especiais</h3>
+        <p>Kirito e Asuna · Taki e Mitsuha</p>
+        <p>Meliodas e Elizabeth · Hiro e Zero Two</p>
+        <p>um par de jians · Patrick Jane</p>
+        <h3>Agradecimentos</h3>
+        <p>a todas as vidas em que a gente já se encontrou</p>
+      </div>
+    </div>
+    <div class="creditos-fim" hidden>
+      <p class="titulo-pixel">2ª temporada</p>
+      <p>em breve… e para sempre ♥</p>
+      <small>toque para voltar</small>
+    </div>
+  </div>
+
+  <!-- minijogo: encontre o Kami na Rodoviária Tietê -->
+  <div id="jogo" hidden role="dialog" aria-modal="true" aria-labelledby="jogo-titulo">
+    <div class="jogo-topo">
+      <p class="jogo-rotulo">Rodoviária Tietê · 26/09/2026</p>
+      <h2 id="jogo-titulo" class="titulo-pixel">A gente se perdeu aqui… me encontra?</h2>
+      <p class="jogo-dica">dica: eu tô de óculos, cabelo cacheado e jaqueta preta</p>
+    </div>
+    <canvas class="jogo-tela" aria-label="Multidão na rodoviária: toque no Kami"></canvas>
+    <p class="jogo-retorno" aria-live="polite"></p>
+    <button class="pilula jogo-pular" hidden>pular</button>
   </div>
 
   <!-- capítulo 6: a lembrança do dia 26/09/2026, conversando na banheira -->
@@ -257,6 +320,6 @@
   </div>
 
   <noscript><p class="pilula aviso">Ative o JavaScript para ver a surpresa.</p></noscript>
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>

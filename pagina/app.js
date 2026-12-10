@@ -60,7 +60,12 @@ const MISSOES = [
 // o site lembra o dia do SIM (neste aparelho) e, nas próximas visitas, conta os dias
 const CHAVE_SIM = "galaxia-darling:sim";
 const doisDig = (n) => String(n).padStart(2, "0");
-const hojeISO = () => { const d = new Date(); return `${d.getFullYear()}-${doisDig(d.getMonth() + 1)}-${doisDig(d.getDate())}`; };
+const HOJE_TESTE = (new URLSearchParams(location.search).get("hoje") || "").match(/^\d{4}-\d{2}-\d{2}$/);   // só para testar datas
+const hojeISO = () => {
+  if (HOJE_TESTE) return HOJE_TESTE[0];
+  const d = new Date();
+  return `${d.getFullYear()}-${doisDig(d.getMonth() + 1)}-${doisDig(d.getDate())}`;
+};
 const dataDeISO = (s) => { const [a, m, d] = s.split("-").map(Number); return new Date(a, m - 1, d); };
 const diasAteHoje = (d) => Math.round((dataDeISO(hojeISO()) - d) / 864e5);
 function diaDoSim(guardar) {
@@ -510,7 +515,7 @@ let ultimo = performance.now();
 function quadro(agora) {
   const dt = Math.min(0.05, (agora - ultimo) / 1000);
   ultimo = agora;
-  if (memoria.cobre) { requestAnimationFrame(quadro); return; }   // a lembrança cobre a cena
+  if (memoria.cobre || telaCobertaJogo) { requestAnimationFrame(quadro); return; }   // uma cena cobre a tela
   fx.t += dt;
   const W = tela.width, H = tela.height, t = fx.t;
   ctx.clearRect(0, 0, W, H);
@@ -1225,6 +1230,7 @@ function desenharJian(dt) {
   v.t += dt;
   v.x += v.vel * dt;
   const y = v.y + Math.sin(v.fase + v.t * 1.6) * 3;
+  v.yAgora = y;
   const quadros = [0, 1, 2, 1];
   const s = SPRITES.jian[quadros[Math.floor(v.t * 7) % 4]];
   ctx.globalAlpha = 0.95;
@@ -1301,6 +1307,7 @@ async function comemorar() {
   await espera(900);
   const status = $("#status");
   const sim = dataDeISO(diaDoSim(true));                 // guarda o dia do SIM (só na primeira vez)
+  desbloquear("sim", false);
   const dataSim = sim.toLocaleDateString("pt-BR");
   const namorando = diasAteHoje(sim);
   status.querySelector(".data").textContent = dataSim;
@@ -1319,6 +1326,8 @@ async function comemorar() {
   await espera(7500);
   await esconder($("#previsao"));                        // ...e a previsão, à legenda
   mostrar($("#legenda-final"));
+  await espera(6000);
+  await rolarCreditos();                                 // fim da 1ª temporada
 }
 
 // ---------------------------------------------------------------- a previsão do Mentalista
@@ -1354,6 +1363,7 @@ let ordemMotivos = [], motivosVistos = 0;
 function proximoMotivo() {
   if (!ordemMotivos.length) ordemMotivos = MOTIVOS.map((_, i) => i).sort(() => Math.random() - 0.5);
   motivosVistos++;
+  if (motivosVistos >= 10) desbloquear("motivos");
   const p = $("#motivos"), t = p.querySelector(".motivo-texto");
   p.querySelector(".motivo-numero").textContent = `motivo nº ${motivosVistos} de ∞`;
   t.textContent = MOTIVOS[ordemMotivos.pop()];
@@ -1372,6 +1382,7 @@ function abrirExtra(id) {                                // abre um painel no lu
     $("#status").hidden = true;
     extraAberto = id;
     if (id === "motivos" && !motivosVistos) proximoMotivo();
+    if (id === "passagem") desbloquear("passagem");
     const painel = $("#" + id);
     mostrar(painel);
     painel.scrollTop = 0;
@@ -1580,6 +1591,7 @@ async function carta() {
 async function roteiro() {
   await convite();
   await linkStart();
+  await encontreOKami();                                 // a gente se perdeu na Tietê: ela me acha
   await constelacao();
   await teAmo();
   await cometaTrazACarta();
@@ -2018,6 +2030,7 @@ som.queroPaz.addEventListener("playing", () => {
 });
 som.queroPaz.addEventListener("pause", queroPazParou);
 som.queroPaz.addEventListener("ended", queroPazParou);
+som.queroPaz.addEventListener("ended", () => desbloquear("queropaz"));
 
 function mudarSom(mudo) {
   som.mudo = mudo;
@@ -2047,6 +2060,397 @@ $("#comecar").addEventListener("click", comecarSons, { once: true });
 $(".link-memoria").addEventListener("click", () => { if (memoria.el.hidden) abrirMemoria(); });
 
 // ======================================================================
+// CONQUISTAS SECRETAS (estilo SAO): ela vai desbloqueando enquanto explora
+// ======================================================================
+const CHAVE_CONQ = "galaxia-darling:conquistas";
+const CHAVE_VISITA = "galaxia-darling:visita";
+const CONQUISTAS = [            // id, nome, como conseguiu, dica (enquanto trancada)
+  ["sim", "Player 2 para sempre", "disse SIM", "diga a palavra mágica"],
+  ["kami", "Achou o Kami", "me encontrou na Tietê", "alguém está perdido na rodoviária"],
+  ["sol", "Segredo do pôr do sol", "tocou 5 vezes no sol entre nós dois", "o sol entre nós dois guarda um segredo"],
+  ["jian", "Jian avistado", "tocou num jian voando", "às vezes, algo voa em par pelo céu"],
+  ["motivos", "Colecionadora de motivos", "leu 10 motivos", "o pote de motivos nunca acaba"],
+  ["passagem", "Embarcada", "abriu a passagem", "toda viagem precisa de um bilhete"],
+  ["queropaz", "Quero paz", "ouviu Quero Paz até o fim", "uma música inteira, do começo ao fim"],
+  ["creditos", "Fim da 1ª temporada", "viu os créditos até o fim", "fique até o fim do episódio"],
+  ["volta", "De volta à Tietê", "voltou ao site em outro dia", "volte outro dia"],
+  ["especial", "Dia especial", "abriu o site numa data especial", "algumas datas são mágicas"],
+];
+let conquistadas = [];
+try { conquistadas = JSON.parse(localStorage.getItem(CHAVE_CONQ) || "[]"); } catch (e) { conquistadas = []; }
+
+SPRITES.trofeu = spriteMapa(TROFEU, { y: "#fde047", w: "#fffbeb", b: "#92400e" }, "#451a03");
+document.querySelectorAll(".trofeu-icone").forEach((c) => copiarPara(c, SPRITES.trofeu));
+
+function atualizarTrofeu() {
+  $(".trofeu-conta").textContent = conquistadas.length;
+  $(".radio-trofeu").setAttribute("aria-label", `Conquistas: ${conquistadas.length} de ${CONQUISTAS.length}`);
+}
+atualizarTrofeu();
+
+const filaAvisos = [];
+let avisando = false;
+async function avisarConquista(nome) {
+  filaAvisos.push(nome);
+  if (avisando) return;
+  avisando = true;
+  const t = $("#toast");
+  while (filaAvisos.length) {
+    t.querySelector("strong").textContent = filaAvisos.shift();
+    mostrar(t);
+    await espera(3300);
+    await esconder(t);
+    await espera(250);
+  }
+  avisando = false;
+}
+
+function desbloquear(id, avisar = true) {
+  if (conquistadas.includes(id)) return;
+  const c = CONQUISTAS.find((x) => x[0] === id);
+  if (!c) return;
+  conquistadas.push(id);
+  try { localStorage.setItem(CHAVE_CONQ, JSON.stringify(conquistadas)); } catch (e) { /* sem armazenamento */ }
+  atualizarTrofeu();
+  if (avisar) avisarConquista(c[1]);
+}
+
+function montarConquistas() {
+  $(".conq-progresso").textContent = `${conquistadas.length} de ${CONQUISTAS.length} desbloqueadas`;
+  $(".conq-lista").innerHTML = CONQUISTAS.map(([id, nome, feito, dica]) => {
+    const ok = conquistadas.includes(id);
+    return `<li class="${ok ? "ok" : "trancada"}"><span class="marca" aria-hidden="true">${ok ? "★" : "?"}</span>` +
+           `<span><b>${ok ? nome : "???"}</b><small>${ok ? feito : dica}</small></span></li>`;
+  }).join("");
+}
+function abrirConquistas() {
+  montarConquistas();
+  mostrar($("#conquistas"));
+}
+function fecharConquistas() { $("#conquistas").hidden = true; }
+$(".radio-trofeu").addEventListener("click", (e) => { e.currentTarget.blur(); abrirConquistas(); });
+$("#conquistas .extra-fechar").addEventListener("click", fecharConquistas);
+$("#conquistas").addEventListener("click", (e) => { if (e.target === e.currentTarget) fecharConquistas(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#conquistas").hidden) fecharConquistas(); });
+
+// segredos na cena: tocar 5 vezes no sol entre os dois, ou tocar num jian voando
+const SOL = { x: 645, y: 445, r: 58 };                    // px da imagem
+let toquesNoSol = 0;
+function fraseNoToque(x, y, texto) {
+  const f = document.createElement("div");
+  f.className = "frase-toque";
+  f.textContent = texto;
+  f.style.left = `${limitar(x, 120, innerWidth - 120)}px`;
+  f.style.top = `${y}px`;
+  document.body.appendChild(f);
+  setTimeout(() => f.remove(), 4200);
+}
+$("#cena").addEventListener("pointerdown", (e) => {
+  if (jian.voo && jian.voo.yAgora !== undefined) {
+    const [ax, ay] = telaParaArte(e.clientX, e.clientY);
+    if (Math.hypot(ax - jian.voo.x, ay - jian.voo.yAgora) < 10) {
+      explodir(e.clientX, e.clientY, 20);
+      fraseNoToque(e.clientX, e.clientY - 30, "um jian só voa em par ♥");
+      desbloquear("jian");
+      return;
+    }
+  }
+  const ix = (e.clientX - L.ox) / L.s, iy = (e.clientY - L.oy) / L.s;
+  if (Math.hypot(ix - SOL.x, iy - SOL.y) < SOL.r) {
+    toquesNoSol++;
+    brilhos(e.clientX, e.clientY, 8);
+    if (toquesNoSol === 5) {
+      explodir(e.clientX, e.clientY, 32);
+      fraseNoToque(e.clientX, e.clientY - 40, "o pôr do sol mais bonito foi do seu lado ♥");
+      desbloquear("sol");
+    }
+  }
+});
+
+// ======================================================================
+// ENCONTRE O KAMI NA TIETÊ: um minijogo (a gente se perdeu lá!)
+// ======================================================================
+const PELES = ["#f5d0b5", "#e8b48f", "#c98e62", "#a86b45", "#7a4a2e", "#5a3520"];
+const CABELOS = ["#1f1410", "#3b2416", "#6b4423", "#c9a15a", "#8a2b1d", "#9ca3af", "#e5e7eb"];
+const ROUPAS = ["#ef4444", "#f97316", "#facc15", "#22c55e", "#14b8a6", "#3b82f6", "#a855f7",
+                "#ec4899", "#f5f5f4", "#64748b", "#0ea5e9", "#84cc16", "#fb7185", "#c084fc"];
+const CALCAS = ["#1e3a8a", "#374151", "#78350f", "#4b5563", "#1e40af", "#57534e", "#0f766e", "#7c2d12"];
+const TIPOS_CABELO = ["curto", "curto", "longo", "longo", "bone", "careca", "coque"];
+const KAMI = { pele: "#c98e62", cabelo: "#140c08", tipo: "cacheado", camisa: "#18181b", miolo: "#f5f5f4",
+               calca: "#111827", sapato: "#f5f5f4", oculos: true, bigode: true, kami: true };
+const sorteio = (lista) => lista[(Math.random() * lista.length) | 0];
+
+function novaPessoa() {                                   // ninguém além do Kami tem cabelo cacheado e jaqueta preta
+  return { pele: sorteio(PELES), cabelo: sorteio(CABELOS), tipo: sorteio(TIPOS_CABELO), camisa: sorteio(ROUPAS),
+           calca: sorteio(CALCAS), sapato: sorteio(["#f5f5f4", "#1f2937", "#78350f", "#dc2626"]),
+           bone: sorteio(ROUPAS), oculos: Math.random() < 0.15, mala: Math.random() < 0.28 ? sorteio(ROUPAS) : null };
+}
+
+function desenharPessoa(g, x, y, p, passo, acenando) {
+  x = Math.round(x); y = Math.round(y);
+  const r = (dx, dy, cor, w = 1, h = 1) => { g.fillStyle = cor; g.fillRect(x + dx, y + dy, w, h); };
+  // pernas e sapatos
+  r(2, 10, p.calca, 3, 1);
+  if (passo) { r(1, 11, p.calca, 1, 2); r(5, 11, p.calca, 1, 2); r(0, 13, p.sapato, 2, 1); r(5, 13, p.sapato, 2, 1); }
+  else { r(2, 11, p.calca, 1, 2); r(4, 11, p.calca, 1, 2); r(1, 13, p.sapato, 2, 1); r(4, 13, p.sapato, 2, 1); }
+  // corpo e braços
+  r(1, 5, p.camisa, 5, 5);
+  if (p.miolo) r(3, 5, p.miolo, 1, 4);
+  else r(3, 5, p.pele);
+  r(0, 6, p.camisa, 1, 3); r(0, 9, p.pele);
+  if (acenando) { r(6, 2, p.camisa, 1, 3); r(6, 1, p.pele); }
+  else { r(6, 6, p.camisa, 1, 3); r(6, 9, p.pele); }
+  // cabeça
+  r(2, 1, p.pele, 3, 4);
+  if (p.oculos) { r(1, 3, "#111"); r(2, 3, "#bfdbfe"); r(3, 3, "#111"); r(4, 3, "#bfdbfe"); r(5, 3, "#111"); }
+  else { r(2, 3, "#2a1a12"); r(4, 3, "#2a1a12"); }
+  if (p.bigode) r(2, 4, "#1f1410", 3, 1);
+  // cabelo
+  const c = p.cabelo;
+  switch (p.tipo) {
+    case "cacheado": r(1, -1, c); r(3, -1, c); r(5, -1, c); r(0, 0, c, 7, 1); r(0, 1, c, 7, 1); r(0, 2, c, 2, 1); r(5, 2, c, 2, 1); break;
+    case "curto": r(2, 0, c, 3, 1); r(1, 1, c, 1, 2); r(2, 1, c, 3, 1); break;
+    case "longo": r(2, 0, c, 3, 1); r(1, 1, c, 5, 1); r(1, 2, c, 1, 5); r(5, 2, c, 1, 5); break;
+    case "bone": r(1, 0, p.bone, 5, 1); r(2, 1, c, 3, 1); r(5, 1, p.bone, 2, 1); break;
+    case "coque": r(3, -1, c); r(2, 0, c, 3, 1); r(2, 1, c, 3, 1); break;
+    default: break;                                       // careca
+  }
+}
+
+function desenharRodoviaria(W, H, chao) {                 // o cenário, desenhado uma vez
+  const c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  const g = c.getContext("2d");
+  const faixas = ["#2e1065", "#4c1d95", "#7e22ce", "#c026d3", "#ec4899", "#fb923c"];
+  const alto = chao - 2;
+  faixas.forEach((cor, i) => { g.fillStyle = cor; g.fillRect(0, Math.round((alto * i) / faixas.length), W, Math.ceil(alto / faixas.length)); });
+  g.fillStyle = "#fde68a";                                // o sol se pondo
+  g.beginPath(); g.arc(W * 0.7, alto - 2, Math.max(6, alto * 0.22), Math.PI, 0); g.fill();
+  for (let x = 6; x < W; x += 47) {                       // ônibus estacionados
+    g.fillStyle = "#e5e7eb"; g.fillRect(x, alto - 13, 30, 11);
+    g.fillStyle = "#334155"; g.fillRect(x + 2, alto - 11, 26, 4);
+    g.fillStyle = "#111827"; g.fillRect(x + 4, alto - 2, 4, 2); g.fillRect(x + 22, alto - 2, 4, 2);
+  }
+  g.fillStyle = "#1e1033"; g.fillRect(0, 0, W, 4);        // teto e pilares
+  for (let x = 20; x < W; x += 38) { g.fillStyle = "#2a1b40"; g.fillRect(x, 0, 4, chao); g.fillStyle = "#4c3970"; g.fillRect(x, 0, 1, chao); }
+  const pw = Math.min(40, W - 10), px0 = Math.round((W - pw) / 2);   // painel de partidas
+  g.fillStyle = "#111"; g.fillRect(px0 + 6, 4, 1, 4); g.fillRect(px0 + pw - 7, 4, 1, 4);
+  g.fillStyle = "#0b0b0f"; g.fillRect(px0, 8, pw, 9);
+  g.fillStyle = "#ff9f1c";
+  for (let i = 0; i < pw - 4; i++) { if (Math.random() < 0.55) g.fillRect(px0 + 2 + i, 10, 1, 1); if (Math.random() < 0.45) g.fillRect(px0 + 2 + i, 13, 1, 1); }
+  g.fillStyle = "#9ca3af"; g.fillRect(0, chao - 2, W, 2);  // plataforma
+  g.fillStyle = "#3f2d5c"; g.fillRect(0, chao, W, H - chao);
+  g.fillStyle = "#4c3970";
+  for (let y = chao + 8; y < H; y += 9) g.fillRect(0, y, W, 1);
+  for (let x = 0; x < W; x += 16) g.fillRect(x, chao, 1, H - chao);
+  g.fillStyle = "#facc15"; g.fillRect(0, chao + 4, W, 1);  // piso tátil amarelo
+  return c;
+}
+
+async function encontreOKami() {
+  const ov = $("#jogo"), tela2 = ov.querySelector(".jogo-tela"), retorno = ov.querySelector(".jogo-retorno");
+  const pular = ov.querySelector(".jogo-pular"), titulo = ov.querySelector("#jogo-titulo");
+  titulo.textContent = "A gente se perdeu aqui… me encontra?";
+  retorno.textContent = "";
+  pular.hidden = true;
+  ov.classList.remove("achou", "saindo");
+  mostrar(ov);
+  tela2.style.height = "";
+  await espera(60);
+  const caixa = tela2.getBoundingClientRect();
+  const A = innerWidth < 700 ? 3 : 4;                     // tamanho do "pixel"
+  const W = Math.max(60, Math.floor(caixa.width / A)), H = Math.max(60, Math.floor(caixa.height / A));
+  tela2.width = W; tela2.height = H;
+  tela2.style.height = `${caixa.height}px`;
+  const g = tela2.getContext("2d");
+  const chao = Math.round(H * 0.4);
+  const fundo = desenharRodoviaria(W, H, chao);
+  telaCobertaJogo = true;
+
+  const n = limitar(Math.round((W * (H - chao)) / 420), 14, 34);
+  const gente = [];
+  for (let i = 0; i < n; i++) {
+    const v = (5 + Math.random() * 5) * (Math.random() < 0.5 ? -1 : 1);
+    gente.push({ x: Math.random() * W, y: chao - 6 + Math.random() * (H - chao - 9), vx: v, p: novaPessoa(), t: Math.random() });
+  }
+  const kami = { x: W * (0.25 + Math.random() * 0.5), y: chao + (H - chao) * (0.25 + Math.random() * 0.4), vx: 3, p: KAMI, t: 0, pausa: 0 };
+  gente.push(kami);
+
+  let tempo = 0, achou = false, marcas = [], coracoes = [], ultimo = performance.now();
+  const inicioJogo = performance.now();
+  const decorrido = () => (performance.now() - inicioJogo) / 1000;   // relógio real (dicas e tempo)
+  const FALAS = ["Esse não sou eu…", "Quase! Eu tô de óculos e cabelo cacheado.", "Não sou eu, mas parece gente boa.",
+                 "Procura de novo, Darling!", "Eu tô de jaqueta preta ♥"];
+  let fala = 0;
+
+  await new Promise((resolver) => {
+    function quadroJogo(agora) {
+      const dt = Math.min(0.05, (agora - ultimo) / 1000);
+      ultimo = agora;
+      tempo += dt;
+      g.drawImage(fundo, 0, 0);
+      const dica = !achou && decorrido() > 12;
+      for (const q of gente) {
+        q.t += dt;
+        if (q === kami) {
+          if (achou || dica) q.vx = 0;
+          else {
+            q.pausa -= dt;
+            if (q.pausa <= 0) { q.vx = Math.random() < 0.35 ? 0 : (Math.random() < 0.5 ? -3 : 3); q.pausa = 1 + Math.random() * 2; }
+          }
+        }
+        q.x += q.vx * dt;
+        if (q.x < -10) q.x = W + 6;
+        if (q.x > W + 10) q.x = -8;
+      }
+      gente.sort((a, b) => a.y - b.y);
+      for (const q of gente) {
+        if (q.p.mala) { g.fillStyle = q.p.mala; const mx = q.vx > 0 ? q.x - 4 : q.x + 8; g.fillRect(Math.round(mx), Math.round(q.y) + 9, 3, 4); }
+        const andando = q.vx !== 0;
+        const pulo = q === kami && achou ? Math.round(Math.abs(Math.sin(tempo * 7)) * -3) : 0;
+        const acena = q === kami && (achou || dica) && Math.sin(tempo * 9) > 0;
+        desenharPessoa(g, q.x, q.y + pulo, q.p, andando && Math.floor(q.t * 5) % 2, acena);
+      }
+      if (dica || achou) {                                // um coração em cima do Kami
+        if (Math.sin(tempo * 6) > -0.3 || achou) g.drawImage(SPRITES.coracao, Math.round(kami.x - 1), Math.round(kami.y - 12));
+        if (decorrido() > 22 && !achou) {
+          g.strokeStyle = "#fde047"; g.lineWidth = 1;
+          g.beginPath(); g.arc(kami.x + 3.5, kami.y + 7, 12 + Math.sin(tempo * 5) * 1.5, 0, Math.PI * 2); g.stroke();
+        }
+      }
+      marcas = marcas.filter((m) => (m.vida -= dt) > 0);  // "?" em quem não é o Kami
+      g.fillStyle = "#fde047";
+      for (const m of marcas) g.fillRect(Math.round(m.x), Math.round(m.y), 2, 3), g.fillRect(Math.round(m.x), Math.round(m.y) + 4, 2, 1);
+      coracoes = coracoes.filter((h) => (h.vida -= dt) > 0);
+      for (const h of coracoes) {
+        h.x += h.vx * dt; h.y += h.vy * dt; h.vy += 20 * dt;
+        g.globalAlpha = Math.min(1, h.vida);
+        g.drawImage(SPRITES.coracao, Math.round(h.x), Math.round(h.y));
+        g.globalAlpha = 1;
+      }
+      if (decorrido() > 25 && !achou && pular.hidden) pular.hidden = false;
+      if (ov.hidden) return resolver();
+      requestAnimationFrame(quadroJogo);
+    }
+    requestAnimationFrame(quadroJogo);
+
+    const tocar = (e) => {
+      if (achou) return;
+      const b = tela2.getBoundingClientRect();
+      const x = ((e.clientX - b.left) / b.width) * W, y = ((e.clientY - b.top) / b.height) * H;
+      const naFrente = [...gente].sort((a, b2) => b2.y - a.y)
+        .find((q) => x >= q.x - 1 && x <= q.x + 8 && y >= q.y - 2 && y <= q.y + 15);
+      if (!naFrente) return;
+      if (naFrente === kami) {
+        achou = true;
+        for (let i = 0; i < 16; i++)
+          coracoes.push({ x: kami.x, y: kami.y, vx: (Math.random() - 0.5) * 40, vy: -20 - Math.random() * 25, vida: 1.6 + Math.random() });
+        titulo.textContent = "Me achou! ♥";
+        retorno.textContent = `Perdidos? Nunca mais. (em ${Math.max(1, Math.round(decorrido()))} s)`;
+        ov.classList.add("achou");
+        pular.hidden = true;
+        desbloquear("kami");
+        setTimeout(() => esperarClique(ov).then(() => fechar()), 900);
+      } else {
+        marcas.push({ x: naFrente.x + 2, y: naFrente.y - 7, vida: 0.9 });
+        retorno.textContent = FALAS[fala++ % FALAS.length];
+      }
+    };
+    tela2.addEventListener("pointerdown", tocar);
+    pular.onclick = () => fechar();
+    async function fechar() {
+      tela2.removeEventListener("pointerdown", tocar);
+      telaCobertaJogo = false;
+      ov.classList.add("saindo");
+      await espera(650);
+      ov.hidden = true;
+      ov.classList.remove("saindo");
+    }
+  });
+}
+let telaCobertaJogo = false;
+
+// ======================================================================
+// CRÉDITOS DE ANIME: fim da 1ª temporada
+// ======================================================================
+async function rolarCreditos() {
+  if (extraAberto) abrirExtra(null);
+  const status = $("#status"), menu = $("#menu-final"), cr = $("#creditos");
+  const janela = cr.querySelector(".creditos-janela"), rolo = cr.querySelector(".creditos-rolo"), fim = cr.querySelector(".creditos-fim");
+  await Promise.all([esconder(status), esconder(menu)]);
+  fim.hidden = true;
+  janela.hidden = false;
+  mostrar(cr);
+  await espera(50);
+  const Hj = janela.clientHeight, h = rolo.scrollHeight;
+  let pulou = false;
+  if (rolo.animate) {
+    const anim = rolo.animate([{ transform: `translateY(${Hj}px)` }, { transform: `translateY(${-h}px)` }],
+                              { duration: ((Hj + h) / 32) * 1000, easing: "linear", fill: "forwards" });
+    await new Promise((resolver) => {
+      const pular = () => { pulou = true; anim.finish(); };
+      cr.addEventListener("click", pular, { once: true });
+      anim.onfinish = () => { cr.removeEventListener("click", pular); resolver(); };
+    });
+  }
+  if (!pulou) desbloquear("creditos");
+  janela.hidden = true;
+  mostrar(fim);
+  await espera(400);
+  await esperarClique(cr);
+  await esconder(cr);
+  mostrar(status);
+  mostrar(menu);
+}
+
+// ======================================================================
+// DATAS ESPECIAIS: mesversário (todo mês, no dia do SIM), 26/09, 12/06
+// ======================================================================
+const ANIVERSARIO_DELA = null;                            // "dd/mm" do aniversário dela (ex.: "15/03")
+function dataEspecial() {
+  const hoje = dataDeISO(hojeISO()), d = hoje.getDate(), m = hoje.getMonth() + 1;
+  if (ANIVERSARIO_DELA === `${doisDig(d)}/${doisDig(m)}`) return "Feliz aniversário, minha gatinha ♥";
+  if (d === 26 && m === 9 && hoje.getFullYear() > 2026) {
+    const anos = hoje.getFullYear() - 2026;
+    return `Hoje faz ${anos === 1 ? "1 ano" : `${anos} anos`} que a gente se viu (e se perdeu na Tietê) ♥`;
+  }
+  if (d === 12 && m === 6) return "Feliz Dia dos Namorados, my Darling ♥";
+  const sim = diaDoSim(false);
+  if (sim) {
+    const s = dataDeISO(sim);
+    const meses = (hoje.getFullYear() - s.getFullYear()) * 12 + hoje.getMonth() - s.getMonth();
+    const ultimoDia = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).getDate();
+    if (meses >= 1 && d === Math.min(s.getDate(), ultimoDia)) {
+      if (meses % 12 === 0) return `Feliz ${meses === 12 ? "1 ano" : `${meses / 12} anos`} de namoro, my Darling ♥`;
+      return `Feliz ${meses} ${meses === 1 ? "mês" : "meses"} de namoro, my Darling ♥`;
+    }
+  }
+  return null;
+}
+
+function chuvaDeCoracoes(ms) {
+  const fimChuva = performance.now() + ms;
+  const cair = () => {
+    explodir(Math.random() * innerWidth, -6 + Math.random() * 30, 2);
+    if (performance.now() < fimChuva) setTimeout(cair, 130);
+  };
+  cair();
+}
+
+{
+  let ultimaVisita = null;                                 // voltou outro dia?
+  try { ultimaVisita = localStorage.getItem(CHAVE_VISITA); localStorage.setItem(CHAVE_VISITA, hojeISO()); } catch (e) { /* ignora */ }
+  if (ultimaVisita && ultimaVisita !== hojeISO()) setTimeout(() => desbloquear("volta"), 2500);
+  const festa = dataEspecial();
+  if (festa) {
+    const p = $(".convite-festa");
+    p.textContent = festa;
+    p.hidden = false;
+    setTimeout(() => { chuvaDeCoracoes(5000); desbloquear("especial"); }, 1400);
+  }
+}
+
+// ======================================================================
 // INÍCIO
 // ======================================================================
 let agendado = false;
@@ -2071,6 +2475,7 @@ desenharEnvelope($(".previsao-icone"), 0);              // a previsão lacrada, 
     casa.textContent = n > 0 ? `Namorando há ${n} ${n === 1 ? "dia" : "dias"} ♥` : "Namorando desde hoje ♥";
     casa.hidden = false;
     $("#comecar span").textContent = "Reviver";
+    $(".previsao-lacrada").hidden = true;                // ela já conhece a previsão (ela ainda abre no final)
   }
 }
 memoria.img.src = "img/banheira.jpg";                 // a lembrança já vai carregando

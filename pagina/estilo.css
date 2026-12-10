@@ -992,7 +992,7 @@ body.pronto #cena { opacity: 1; }
 .menu-final button:hover, .menu-final button[aria-pressed="true"] { background: rgba(236, 72, 153, 0.42); }
 .menu-final button:focus-visible, .extra-fechar:focus-visible, .link-memoria:focus-visible { outline: 2px dashed var(--ouro); outline-offset: 2px; }
 .extra { padding-top: 0; }
-.extra .sistema-barra { position: relative; }
+.extra .sistema-barra, .modal-painel .sistema-barra { position: relative; }
 .extra-fechar {
   position: absolute;
   right: 10px;
@@ -1162,3 +1162,197 @@ body.com-letreiro #zona-acoes  { padding-top: var(--acoes-pt, 12px); }
   transform: rotate(-12deg);
   opacity: 0.78;
 }
+
+/* ---------------------------------------------------------------- datas especiais (mesversário etc.) */
+.convite-festa {
+  margin: -6px 0 16px;
+  font-weight: 800;
+  font-size: clamp(15px, 2.6vmin, 19px);
+  color: #FDE68A;
+  text-shadow: 0 0 12px rgba(236, 72, 153, 0.8);
+  animation: batida 1.4s ease-in-out infinite;
+}
+
+/* ---------------------------------------------------------------- conquistas: botão, aviso e painel */
+.radio-trofeu {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 31px;
+  padding: 0 9px 0 7px;
+  border-radius: 999px;
+  font: 700 12px var(--texto-fonte);
+  color: #FEF3C7;
+  background: rgba(30, 27, 75, 0.62);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(253, 224, 71, 0.5);
+  box-shadow: 0 4px 16px rgba(20, 8, 50, 0.4);
+  cursor: pointer;
+  animation: surgir 0.6s ease both;
+}
+.radio-trofeu:focus-visible { outline: 2px dashed var(--ouro); outline-offset: 2px; }
+.trofeu-icone { width: 15px; height: auto; image-rendering: pixelated; image-rendering: crisp-edges; }
+@media (max-width: 480px) { .letreiro { width: 38vw; } }
+.toast {
+  position: fixed;
+  top: calc(max(10px, env(safe-area-inset-top)) + 40px);
+  left: 50%;
+  z-index: 97;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 92vw;
+  padding: 8px 16px 8px 10px;
+  transform: translateX(-50%);
+  color: #FEF3C7;
+  background: rgba(30, 27, 75, 0.86);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(253, 224, 71, 0.7);
+  border-radius: 12px;
+  box-shadow: 0 0 22px rgba(253, 186, 116, 0.45);
+  pointer-events: none;
+  animation: toastEntrar 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+.toast.saindo { animation: toastSair 0.45s ease both; }
+.toast .trofeu-icone { width: 26px; }
+.toast small { display: block; font-family: var(--pixel-fonte); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ouro-suave); }
+.toast strong { display: block; font-size: 15px; font-weight: 800; white-space: nowrap; }
+@keyframes toastEntrar { from { opacity: 0; transform: translate(-50%, -20px) scale(0.9); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes toastSair { to { opacity: 0; transform: translate(-50%, -14px); } }
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 96;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(10, 6, 25, 0.55);
+  animation: memoriaEntrar 0.3s ease both;
+}
+.modal-painel { width: min(100%, 26rem); max-height: 82vh; max-height: 82dvh; padding-top: 0; }
+.conq-progresso { margin: 0 0 10px; font-family: var(--pixel-fonte); font-size: 13px; color: var(--ouro-suave); }
+.conq-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; text-align: left; }
+.conq-lista li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; }
+.conq-lista .marca { font-weight: 800; text-align: center; line-height: 1.4; }
+.conq-lista b { display: block; font-size: 14px; }
+.conq-lista small { display: block; font-size: 12.5px; font-weight: 600; opacity: 0.85; }
+.conq-lista .ok { color: #FEF3C7; }
+.conq-lista .ok .marca { color: var(--ouro); }
+.conq-lista .trancada { color: #C4B5FD; }
+.conq-lista .trancada b { letter-spacing: 0.2em; }
+.frase-toque {
+  position: fixed;
+  z-index: 45;
+  max-width: 240px;
+  transform: translate(-50%, -50%);
+  font-weight: 800;
+  font-size: 15px;
+  text-align: center;
+  color: #FFF7FB;
+  text-shadow: 0 0 10px rgba(236, 72, 153, 0.9), 0 2px 3px rgba(30, 10, 40, 0.9);
+  pointer-events: none;
+  animation: fraseToque 4.2s ease both;
+}
+@keyframes fraseToque {
+  0%   { opacity: 0; transform: translate(-50%, -30%); }
+  15%  { opacity: 1; transform: translate(-50%, -50%); }
+  80%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -110%); }
+}
+
+/* ---------------------------------------------------------------- créditos de anime */
+#creditos {
+  position: fixed;
+  left: var(--painel-l);
+  top: var(--painel-t);
+  width: var(--painel-w);
+  height: var(--painel-h);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--painel-pt, 12px) 12px 12px;
+  cursor: pointer;
+  animation: memoriaEntrar 0.8s ease both;
+}
+#creditos.saindo { animation: memoriaSair 0.45s ease both; }
+.creditos-janela {
+  position: relative;
+  width: min(100%, 26rem);
+  height: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+  background: rgba(15, 10, 35, 0.66);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent);
+  mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent);
+}
+.creditos-rolo { position: absolute; top: 0; left: 0; right: 0; padding: 0 16px; text-align: center; }
+.creditos-rolo h3 {
+  margin: 24px 0 6px;
+  font-family: var(--pixel-fonte);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ouro-suave);
+}
+.creditos-rolo p { margin: 3px 0; font-weight: 700; font-size: clamp(14px, 2.4vmin, 17px); color: #FFF7FB; }
+.creditos-rolo small { display: block; font-size: 12px; font-weight: 600; color: var(--rosa-claro); }
+.creditos-titulo { margin-top: 10px !important; font-size: clamp(20px, 4.2vmin, 30px) !important; color: var(--rosa-claro) !important; }
+.creditos-sub { color: #C4B5FD !important; font-style: italic; }
+.creditos-fim {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 18px 24px;
+  text-align: center;
+  border-radius: 12px;
+  background: rgba(15, 10, 35, 0.6);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: surgir 0.8s ease both;
+}
+.creditos-fim .titulo-pixel { margin: 0; font-size: clamp(26px, 5.4vmin, 42px); color: #FEF3C7; text-shadow: 0 0 16px rgba(253, 186, 116, 0.7); }
+.creditos-fim p { margin: 0; font-weight: 800; font-size: clamp(15px, 2.6vmin, 19px); color: var(--rosa-claro); }
+.creditos-fim small { margin-top: 6px; font-size: 13px; color: #C4B5FD; animation: piscar 2s ease-in-out infinite; }
+
+/* ---------------------------------------------------------------- minijogo: encontre o Kami na Tietê */
+#jogo {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: calc(max(10px, env(safe-area-inset-top)) + 42px) 12px max(12px, env(safe-area-inset-bottom));
+  background: #1A1030;
+  text-align: center;
+  animation: memoriaEntrar 0.7s ease both;
+}
+#jogo.saindo { animation: memoriaSair 0.6s ease both; }
+#jogo.achou { cursor: pointer; }
+.jogo-topo { flex: none; }
+.jogo-rotulo { margin: 0; font-family: var(--pixel-fonte); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ouro-suave); }
+#jogo-titulo { margin: 4px 0; font-size: clamp(18px, 4.2vmin, 30px); color: #FEF3C7; }
+.jogo-dica { margin: 0; font-size: 13px; font-weight: 700; color: var(--rosa-claro); }
+.jogo-tela {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  max-width: 1100px;
+  border-radius: 10px;
+  border: 1px solid rgba(249, 168, 212, 0.45);
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.jogo-retorno { flex: none; margin: 0; min-height: 1.4em; font-weight: 800; font-size: 15px; color: #FFF7FB; }
+#jogo.achou .jogo-retorno { color: #FDE68A; }
+.jogo-pular { flex: none; cursor: pointer; font-size: 13px; padding: 0.35em 1em; }
