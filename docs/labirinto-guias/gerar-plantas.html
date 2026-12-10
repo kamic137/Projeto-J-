@@ -1,0 +1,116 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Gerar plantas-guia do Labirinto</title>
+<style>body{margin:0;background:#888;font:14px sans-serif}canvas{width:340px;margin:8px;border:1px solid #000}</style>
+<p style="margin:8px">Desenha as 3 plantas a partir de LAB.ANDARES. Abra com <code>?salvar=1</code> para mandar os PNG ao servidor auxiliar (porta 5502).</p>
+<div id="out"></div>
+<script src="../../pagina/labirinto.js"></script>
+<script>
+const W = 1024, H = 1536, C = 72;
+const GX = (W - LAB.LARGURA * C) / 2, GY = 56;
+const NOMES = ["planta-1-plataformas.png", "planta-2-saguao.png", "planta-3-terreo.png"];
+const COR_ESCADA = { 1: "#d9534f", 2: "#2f7fd1", 3: "#2e9e57", 4: "#e08a1e" };
+const AREA = { M: "#bfe3ee", T: "#f6e7a1", E: "#d8c9ec", U: "#bfe8c3" };
+const PISO = "#efece4", PAREDE = "#3a3f47";
+
+function desenhar(andar) {
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const g = cv.getContext("2d");
+  g.fillStyle = "#b9bcc2"; g.fillRect(0, 0, W, H);
+  const mapa = LAB.ANDARES[andar].mapa;
+  const ch = (x, y) => (mapa[y] || "")[x] || "#";
+  const px = (x) => GX + x * C, py = (y) => GY + y * C;
+
+  // fundo: parede ou piso (bloqueios viram piso)
+  for (let y = 0; y < LAB.ALTURA; y++) for (let x = 0; x < LAB.LARGURA; x++) {
+    const c = ch(x, y);
+    g.fillStyle = c === "#" ? PAREDE : PISO;
+    g.fillRect(px(x), py(y), C, C);
+    if (AREA[c]) { g.fillStyle = AREA[c]; g.fillRect(px(x), py(y), C, C); }
+    if (c === "r") { g.fillStyle = "#6a6d75"; g.fillRect(px(x), py(y), C, C); }
+    if (c === "g") { g.fillStyle = "#b98a58"; g.fillRect(px(x) + 3, py(y) + 8, C - 6, C - 16); g.strokeStyle = "#6b4a28"; g.lineWidth = 3; g.strokeRect(px(x) + 3, py(y) + 8, C - 6, C - 16); }
+  }
+  // faixa tracejada da rua
+  for (let y = 0; y < LAB.ALTURA; y++) if (ch(1, y) === "r" && ch(1, y + 1) === "r" && ch(1, y - 1) !== "r") {
+    g.strokeStyle = "#f2f2f2"; g.lineWidth = 5; g.setLineDash([30, 24]);
+    g.beginPath(); g.moveTo(px(1), py(y) + C); g.lineTo(px(10), py(y) + C); g.stroke(); g.setLineDash([]);
+  }
+  // blocos de b: ônibus (andar 0) ou carros (andar 2)
+  const visto = new Set();
+  for (let y = 0; y < LAB.ALTURA; y++) for (let x = 0; x < LAB.LARGURA; x++) {
+    if (ch(x, y) !== "b" || visto.has(x + "," + y)) continue;
+    let w = 0, h = 0;
+    while (ch(x + w, y) === "b") w++;
+    while (ch(x, y + h) === "b") h++;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) visto.add((x + i) + "," + (y + j));
+    if (andar === 0) {
+      const X = px(x) + 5, Y = py(y) + 5, WW = w * C - 10, HH = h * C - 10;
+      g.fillStyle = "#4f86c6"; g.beginPath(); g.roundRect(X, Y, WW, HH, 14); g.fill();
+      g.strokeStyle = "#1d3b63"; g.lineWidth = 4; g.stroke();
+      g.fillStyle = "#cfe6fa";
+      for (let k = 0; k < 4; k++) g.fillRect(X + 14, Y + 14 + k * (HH - 28) / 4, WW - 28, (HH - 28) / 4 - 8);
+      g.fillStyle = "#1d3b63"; g.fillRect(X + 8, Y + HH - 14, WW - 16, 6);
+    } else {
+      for (let i = 0; i < w; i++) {
+        const X = px(x + i) + 12, Y = py(y) + 6, WW = C - 24, HH = h * C - 12;
+        g.fillStyle = i % 2 ? "#c9553f" : "#d8d8dc"; g.beginPath(); g.roundRect(X, Y, WW, HH, 12); g.fill();
+        g.strokeStyle = "#333"; g.lineWidth = 3; g.stroke();
+        g.fillStyle = "#5a6a78"; g.fillRect(X + 6, Y + HH * 0.28, WW - 12, HH * 0.18); g.fillRect(X + 6, Y + HH * 0.68, WW - 12, HH * 0.12);
+      }
+    }
+  }
+  // escadas: degraus + seta + pontinhos do andar de destino
+  for (let y = 0; y < LAB.ALTURA; y++) for (let x = 0; x < LAB.LARGURA; x++) {
+    const c = ch(x, y);
+    if (!/[1-9]/.test(c)) continue;
+    const dest = LAB.ANDARES.findIndex((a, i) => i !== andar && a.mapa.some((l) => l.includes(c)));
+    const cor = COR_ESCADA[c], sobe = dest > andar;
+    g.fillStyle = "#fff"; g.fillRect(px(x), py(y), C, C);
+    for (let k = 0; k < 6; k++) { g.fillStyle = k % 2 ? cor : "#ffffff"; g.fillRect(px(x) + 4, py(y) + 4 + k * (C - 8) / 6, C - 8, (C - 8) / 6); }
+    g.strokeStyle = cor; g.lineWidth = 5; g.strokeRect(px(x) + 3, py(y) + 3, C - 6, C - 6);
+    // seta
+    const cx = px(x) + C / 2, cy = py(y) + C / 2, d = sobe ? -1 : 1;
+    g.fillStyle = "#111"; g.beginPath();
+    g.moveTo(cx, cy + d * -20); g.lineTo(cx + 16, cy + d * 2); g.lineTo(cx + 6, cy + d * 2); g.lineTo(cx + 6, cy + d * 20);
+    g.lineTo(cx - 6, cy + d * 20); g.lineTo(cx - 6, cy + d * 2); g.lineTo(cx - 16, cy + d * 2); g.closePath(); g.fill();
+    g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke();
+    // pontinhos = andar de destino (1, 2 ou 3 bolinhas)
+    for (let k = 0; k <= dest; k++) { g.fillStyle = cor; g.beginPath(); g.arc(px(x) + 14 + k * 14, py(y) + C - 12, 5, 0, 7); g.fill(); g.strokeStyle = "#111"; g.lineWidth = 1.5; g.stroke(); }
+  }
+  // início
+  for (let y = 0; y < LAB.ALTURA; y++) for (let x = 0; x < LAB.LARGURA; x++) if (ch(x, y) === "I") {
+    const cx = px(x) + C / 2, cy = py(y) + C / 2;
+    g.fillStyle = "#ffd23f"; g.beginPath(); g.arc(cx, cy, C * 0.36, 0, 7); g.fill();
+    g.strokeStyle = "#111"; g.lineWidth = 4; g.stroke();
+    g.fillStyle = "#111"; g.beginPath(); g.arc(cx, cy, 8, 0, 7); g.fill();
+  }
+  // moldura da planta
+  g.strokeStyle = "#111"; g.lineWidth = 4; g.strokeRect(GX, GY, LAB.LARGURA * C, LAB.ALTURA * C);
+
+  // legenda (margem de baixo)
+  const LY = GY + LAB.ALTURA * C + 22;
+  g.fillStyle = "#111"; g.font = "bold 24px sans-serif"; g.textBaseline = "middle";
+  g.fillText("PLANTA-GUIA: " + LAB.ANDARES[andar].nome + "  ", GX, LY);
+  g.font = "22px sans-serif";
+  const itens = [
+    [PAREDE, "parede (escuro)"], [PISO, "corredor / piso (claro)"], [AREA.M, "passarela do metro"],
+    [AREA.T, "ponto de taxi"], [AREA.E, "estacionamento"], [AREA.U, "embarque do aplicativo"],
+    ["#ffd23f", "onde comecamos"], ["#fff", "escada (seta + bolinhas = andar)"],
+    ["#4f86c6", "onibus (1) / carros (3)"], ["#b98a58", "balcao de guiche"], ["#6a6d75", "rua"],
+  ];
+  itens.forEach(([cor, txt], i) => {
+    const col = i % 2, lin = Math.floor(i / 2);
+    const x = GX + col * 440, y = LY + 40 + lin * 34;
+    g.fillStyle = cor; g.fillRect(x, y - 12, 26, 24); g.strokeStyle = "#111"; g.lineWidth = 2; g.strokeRect(x, y - 12, 26, 24);
+    g.fillStyle = "#111"; g.fillText(txt, x + 36, y);
+  });
+  return cv;
+}
+
+const out = document.getElementById("out");
+LAB.ANDARES.forEach((_, i) => {
+  const cv = desenhar(i); out.appendChild(cv);
+  if (location.search.includes("salvar"))
+    fetch("http://127.0.0.1:5502/?nome=" + NOMES[i], { method: "POST", body: cv.toDataURL("image/png") });
+});
+</script>
