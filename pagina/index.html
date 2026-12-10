@@ -37,7 +37,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Nunito:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="estilo.css?v=32">
+  <link rel="stylesheet" href="estilo.css?v=34">
 </head>
 <body>
   <!-- cena de fundo em pixel art: o casal fica sempre no centro (ver app.js) -->
@@ -189,7 +189,7 @@
         <div class="bilhete-rota"><b>TIETÊ</b><i aria-hidden="true">→</i><b>PARA SEMPRE</b></div>
         <dl class="bilhete-dados">
           <div><dt>Passageiros</dt><dd>Tsunade e Kami</dd></div>
-          <div><dt>Embarque</dt><dd><button class="bilhete-viagem" title="Rever a viagem">26/09/2026 · Pancas ↗</button></dd></div>
+          <div><dt>Embarque</dt><dd><button class="bilhete-viagem" title="Rever a viagem">26/09/2026 · Vitória → Tietê ↗</button></dd></div>
           <div><dt>Assento</dt><dd>do seu lado</dd></div>
           <div><dt>Obs.</dt><dd>perdidos, mas juntos</dd></div>
           <div><dt>Validade</dt><dd>todas as vidas</dd></div>
@@ -294,7 +294,7 @@
         <p>o akai ito</p>
         <h3>Locações</h3>
         <p>um grupo de anime (2020)</p>
-        <p>a estrada de Pancas até São Paulo</p>
+        <p>a estrada de Pancas, por Vitória, até São Paulo</p>
         <p>Rodoviária Tietê, São Paulo</p>
         <p>uma banheira com vista para a cidade</p>
         <h3>Trilha sonora</h3>
@@ -318,13 +318,14 @@
     </div>
   </div>
 
-  <!-- a viagem dela: de Pancas (ES) até a Rodoviária Tietê (SP) -->
+  <!-- a viagem dela: de Pancas (ES), pela Rodoviária de Vitória, até a Rodoviária Tietê (SP) -->
   <div id="viagem" hidden role="dialog" aria-modal="true" aria-labelledby="viagem-titulo">
     <div class="viagem-palco">
-      <img class="viagem-mapa" src="img/mapa.png" alt="Mapa do Sudeste com Pancas (ES) e Campo Limpo Paulista (SP), ligados por um fio vermelho" decoding="async">
+      <img class="viagem-mapa" src="img/mapa.png" alt="Mapa do Sudeste com Pancas e Vitória (ES) e Campo Limpo Paulista (SP), ligados por um fio vermelho" decoding="async">
       <canvas class="viagem-fx" aria-hidden="true"></canvas>
       <span class="viagem-cidade pancas" aria-hidden="true">Pancas · ES</span>
       <span class="viagem-cidade campo" aria-hidden="true">Campo Limpo Paulista · SP</span>
+      <span class="viagem-cidade vitoria" aria-hidden="true">Rodoviária de Vitória</span>
       <span class="viagem-tiete" aria-hidden="true">Rodoviária Tietê ♥</span>
       <div class="viagem-pin ela" aria-hidden="true"><span>Tsunade</span><img src="img/tsunade-rosto.png" alt=""></div>
       <div class="viagem-pin ele" aria-hidden="true"><span>Kami</span><img src="img/kami-rosto.png" alt=""></div>
@@ -333,7 +334,7 @@
     <div class="viagem-lado">
       <section class="painel viagem-card" hidden>
         <p class="memoria-cap">26/09/2026 · a viagem dela</p>
-        <h2 id="viagem-titulo" class="titulo-pixel rosa">Quase 1.000 km</h2>
+        <h2 id="viagem-titulo" class="titulo-pixel rosa">Mais de 1.000 km</h2>
         <p class="cartinha-texto"><span class="digitado"></span><span class="cursor" aria-hidden="true">_</span></p>
         <p class="rodinha"><span class="fechar">toque para continuar</span></p>
       </section>
@@ -384,6 +385,6 @@
   </div>
 
   <noscript><p class="pilula aviso">Ative o JavaScript para ver a surpresa.</p></noscript>
-  <script src="app.js?v=34"></script>
+  <script src="app.js?v=35"></script>
 </body>
 </html>

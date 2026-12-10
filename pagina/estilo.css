@@ -1553,9 +1553,11 @@ body.com-letreiro #zona-acoes  { padding-top: var(--acoes-pt, 12px); }
   border-radius: 6px;
   pointer-events: none;
 }
-.viagem-cidade.pancas { left: 83.5%; top: 42%; }
+.viagem-cidade.pancas { left: 83.5%; top: 42%; transform: translate(-100%, -50%) translateX(-18px); }   /* à esquerda do pin */
 .viagem-cidade.campo { left: 43.7%; top: 78.1%; transform: translate(-100%, -50%) translateX(-6px); }
 .viagem-tiete { opacity: 0; transition: opacity 0.6s; color: #FDE68A; }
+.viagem-cidade.vitoria { opacity: 0; transition: opacity 0.6s; transform: translate(-100%, -50%) translateX(-18px); }
+.viagem-cidade.vitoria.visivel { opacity: 1; }
 .viagem-tiete.visivel { opacity: 1; }
 #viagem.chegou .viagem-cidade.campo { opacity: 0; }
 .viagem-pin {
