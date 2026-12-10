@@ -573,12 +573,18 @@ body.pronto #cena { opacity: 1; }
   text-shadow: 0 0 16px #38BDF8, 0 0 44px #0EA5E9;
   opacity: 0;
 }
-.ls-texto.ativo { animation: ls-entrada 1.5s ease both; }
+.ls-texto.ativo { opacity: 1; animation: ls-entrada 0.6s ease both, ls-brilho 1.3s 0.6s ease-in-out infinite; }
+.ls-texto.estouro { animation: ls-estouro 0.3s ease-in both; }
 @keyframes ls-entrada {
-  0%   { opacity: 0; transform: scale(0.7); filter: blur(8px); letter-spacing: 0.4em; }
-  30%  { opacity: 1; transform: scale(1); filter: none; letter-spacing: 0.08em; }
-  85%  { opacity: 1; transform: scale(1.04); }
-  100% { opacity: 0; transform: scale(1.4); filter: blur(4px); }
+  from { opacity: 0; transform: scale(0.7); filter: blur(8px); letter-spacing: 0.4em; }
+  to   { opacity: 1; transform: scale(1); filter: none; letter-spacing: 0.08em; }
+}
+@keyframes ls-brilho {
+  50% { transform: scale(1.04); text-shadow: 0 0 22px #7DD3FC, 0 0 60px #0EA5E9; }
+}
+@keyframes ls-estouro {
+  from { opacity: 1; transform: scale(1.04); }
+  to   { opacity: 0; transform: scale(1.5); filter: blur(4px); }
 }
 
 .ls-sentidos { display: grid; place-items: center; }
@@ -781,10 +787,10 @@ body.pronto #cena { opacity: 1; }
   right: max(10px, env(safe-area-inset-right));
   z-index: 90;
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  align-items: center;
+  gap: 6px;
 }
-.radio-botao {
+.radio-botao, .radio-som {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -800,7 +806,14 @@ body.pronto #cena { opacity: 1; }
   cursor: pointer;
   animation: surgir 0.6s ease both;
 }
-.radio-botao:focus-visible { outline: 2px dashed var(--ouro); outline-offset: 2px; }
+.radio-som { width: 31px; height: 31px; padding: 0; justify-content: center; }
+.radio-som svg { width: 16px; height: 16px; fill: none; stroke: var(--rosa-claro); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.radio-som .alto-falante { fill: var(--rosa-claro); stroke: none; }
+.radio-som .xis { display: none; }
+.radio.mudo .radio-som .ondas { display: none; }
+.radio.mudo .radio-som .xis { display: inline; stroke: #FDA4AF; }
+.radio.mudo .radio-som { opacity: 0.8; }
+.radio-botao:focus-visible, .radio-som:focus-visible { outline: 2px dashed var(--ouro); outline-offset: 2px; }
 .radio-play { font-size: 10px; color: var(--rosa); }
 .radio-eq { display: none; align-items: flex-end; gap: 2px; height: 12px; }
 .radio-eq i { width: 3px; height: 30%; border-radius: 1px; background: var(--rosa); animation: eq 0.9s ease-in-out infinite; }
@@ -810,7 +823,9 @@ body.pronto #cena { opacity: 1; }
 .radio.tocando .radio-eq { display: flex; }
 .radio.tocando .radio-play { display: none; }
 @keyframes eq { 0%, 100% { height: 25%; } 50% { height: 100%; } }
-.radio-texto { max-width: 46vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.radio-texto { white-space: nowrap; }
+.radio-artista { opacity: 0.72; font-weight: 600; }
+@media (max-width: 600px) { .radio-artista { display: none; } }
 
 /* ---------------------------------------------------------------- a lembrança (26/09/2026) */
 #memoria {

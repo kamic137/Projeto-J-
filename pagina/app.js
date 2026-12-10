@@ -4,8 +4,8 @@
      convite -> 3, 2, 1, LINK START!, DARLING -> 6 estrelas no céu (cartinhas)
      -> constelação ligada pelo fio vermelho -> TE AMO, DARLING + tulipas
      -> cometa traz a carta -> mensagem -> ACEITAR -> QUER NAMORAR COMIGO?
-   O 6º capítulo abre a lembrança de 26/09/2026 (a banheira) e, desde o
-   COMEÇAR, toca a nossa música (arquivo de áudio do site, ver MUSICA).
+   O 6º capítulo abre a lembrança de 26/09/2026 (a banheira). Sons (pasta
+   audio/): o efeito do LINK START, a trilha de fundo e o botão de Quero Paz.
    Nada de interface fica em cima do casal: o layout calcula onde ele está
    na tela (a imagem usa object-fit: cover) e usa só as áreas livres.
    ========================================================================= */
@@ -14,7 +14,7 @@
 // ---------------------------------------------------------------- textos
 const NOME = "DARLING";
 const FRASES = ["LINK START!", "DESDE 2020", "KIMI NO NA WA", "TSUNADE ♥", "AKAI ITO ♥",
-                "SWEATER WEATHER ♪", "MINHA ASUNA", "MELIODAS ♥ ELIZABETH", "SUKI DA ♥", "26.09.2026",
+                "QUERO PAZ ♪", "MINHA ASUNA", "MELIODAS ♥ ELIZABETH", "SUKI DA ♥", "26.09.2026",
                 "PARTY DE DOIS", "KAMI ♥ TSUNADE", "INFINITY ♪", "O FIO NOS UNE"];
 // a nossa história: cada estrela achada abre o próximo capítulo (em ordem)
 const ESTRELAS = [
@@ -1061,15 +1061,17 @@ async function linkStart() {
   const texto = ov.querySelector(".ls-texto");
   ov.className = "fase-preta";
   mostrar(ov);
-  await espera(350);
+  await ateOSom(0.3, 350);                               // segue o som do LINK START
   texto.textContent = "LINK START!";
   texto.classList.add("ativo");
-  await espera(1500);
-  texto.classList.remove("ativo");
+  await ateOSom(4.0, 1150);
+  texto.classList.replace("ativo", "estouro");
+  await ateOSom(4.28, 300);
+  texto.classList.remove("estouro");
   texto.textContent = "";
 
-  ov.className = "fase-tunel";                           // o túnel de luzes coloridas
-  await tunel($("#tunel"), MOVIMENTO_REDUZIDO ? 700 : 2700);
+  ov.className = "fase-tunel";                           // o túnel de luzes nasce junto com o estouro do som
+  await tunel($("#tunel"), MOVIMENTO_REDUZIDO ? 700 : 2900);
 
   ov.className = "fase-branca";                          // checagem dos sentidos
   const sentidos = ov.querySelector(".ls-sentidos");
@@ -1731,44 +1733,121 @@ async function abrirMemoria() {
 }
 
 // ======================================================================
-// A MÚSICA: um arquivo de áudio do próprio site, na pasta audio/.
-// Começa no COMEÇAR (o navegador só toca com som depois de um toque) e
-// fica com um botão de pausar no canto. Sem arquivo, nada aparece.
+// SONS: o efeito do LINK START, a trilha de fundo (Moon Bright e Come
+// Closer, de Andrew Jeremy, uma depois da outra) e o botão de Quero Paz
+// (Filipe Ret). A trilha só toca quando nenhum outro som está tocando.
+// O navegador só libera som depois de um toque: o COMEÇAR.
 // ======================================================================
-const MUSICA = null;          // ex.: { arquivo: "audio/nossa-musica.mp3", titulo: "Nome da música" }
-const audio = $("#musica");
+const TRILHA_FUNDO = ["audio/moon-bright.mp3", "audio/come-closer.mp3"];
+const VOLUME = { efeito: 1, trilha: 0.8, queroPaz: 0.7 };
 const radio = $("#radio");
+const som = {
+  efeito: new Audio("audio/link-start.mp3"),
+  queroPaz: new Audio(),
+  trilha: new Audio(),
+  faixa: 0, mudo: false, comecou: false,
+};
+som.efeito.preload = "auto";
+som.queroPaz.preload = "none";
+som.trilha.preload = "none";
 
-function prepararMusica() {
-  if (!MUSICA) return;
-  audio.src = MUSICA.arquivo;
-  audio.preload = "auto";
-  radio.querySelector(".radio-texto").textContent = MUSICA.titulo;
-  audio.addEventListener("playing", () => radio.classList.add("tocando"));
-  audio.addEventListener("pause", () => radio.classList.remove("tocando"));
-  audio.addEventListener("error", () => { radio.hidden = true; });
+function volumeSuave(a, alvo, ms, depois) {             // (no iPhone o volume é fixo: só pausa/toca)
+  clearInterval(a.fade);
+  const de = a.volume, inicio = performance.now();
+  a.fade = setInterval(() => {
+    const u = Math.min(1, (performance.now() - inicio) / ms);
+    a.volume = de + (alvo - de) * u;
+    if (u >= 1) { clearInterval(a.fade); if (depois) depois(); }
+  }, 30);
 }
 
-function tocarMusica() {
-  if (!MUSICA || audio.error) return;
+const nenhumOutroSom = () => som.efeito.paused && som.queroPaz.paused;
+
+function tocarTrilha() {
+  if (som.mudo || !som.comecou || !nenhumOutroSom()) return;
+  const t = som.trilha;
+  if (!t.getAttribute("src")) t.src = TRILHA_FUNDO[som.faixa];
+  if (t.paused || t.muted) {
+    t.volume = 0;
+    t.muted = false;
+    if (t.paused) t.play().catch(() => {});
+  }
+  volumeSuave(t, VOLUME.trilha, 2500);
+}
+
+function pausarTrilha(ms = 700) {
+  const t = som.trilha;
+  if (!t.paused) volumeSuave(t, 0, ms, () => t.pause());
+}
+
+// espera o efeito do LINK START chegar em `seg` (ou um tempo fixo, se ele não tocar)
+function ateOSom(seg, alternativa) {
+  const a = som.efeito;
+  if (a.paused || a.error) return espera(alternativa);
+  return new Promise((r) => {
+    const ver = () => (a.paused || a.currentTime >= seg ? r() : setTimeout(ver, 20));
+    ver();
+  });
+}
+
+function comecarSons() {                                 // dentro do toque no COMEÇAR
+  som.comecou = true;
   mostrar(radio);
-  audio.volume = 0;
-  audio.play().catch(() => {});                          // se o navegador barrar, fica o ▶ no canto
-  const inicio = performance.now();
-  const subir = () => {                                  // entra devagarinho
-    const u = Math.min(1, (performance.now() - inicio) / 2500);
-    audio.volume = 0.85 * u;
-    if (u < 1) requestAnimationFrame(subir);
-  };
-  requestAnimationFrame(subir);
+  som.efeito.volume = VOLUME.efeito;
+  som.efeito.play().catch(tocarTrilha);
+  const t = som.trilha;                                  // libera a trilha para tocar sozinha depois
+  t.src = TRILHA_FUNDO[som.faixa];
+  t.muted = true;
+  t.play().then(() => { if (t.muted) { t.pause(); t.currentTime = 0; t.muted = false; } }).catch(() => { t.muted = false; });
 }
 
-radio.querySelector(".radio-botao").addEventListener("click", (e) => {
-  e.currentTarget.blur();                                // ESPAÇO continua sendo da história
-  if (audio.paused) { audio.volume = 0.85; audio.play().catch(() => {}); }
-  else audio.pause();
+som.efeito.addEventListener("ended", tocarTrilha);
+som.efeito.addEventListener("error", tocarTrilha);
+som.trilha.addEventListener("ended", () => {             // uma faixa depois da outra
+  som.faixa = (som.faixa + 1) % TRILHA_FUNDO.length;
+  som.trilha.src = TRILHA_FUNDO[som.faixa];
+  if (!som.mudo && nenhumOutroSom()) som.trilha.play().catch(() => {});
 });
-$("#comecar").addEventListener("click", tocarMusica, { once: true });
+
+const botaoQueroPaz = radio.querySelector(".radio-botao");
+const botaoSom = radio.querySelector(".radio-som");
+function queroPazParou() {
+  radio.classList.remove("tocando");
+  botaoQueroPaz.setAttribute("aria-label", "Tocar Quero Paz, de Filipe Ret");
+  setTimeout(tocarTrilha, 250);                          // a trilha volta
+}
+som.queroPaz.addEventListener("playing", () => {
+  radio.classList.add("tocando");
+  botaoQueroPaz.setAttribute("aria-label", "Pausar Quero Paz");
+});
+som.queroPaz.addEventListener("pause", queroPazParou);
+som.queroPaz.addEventListener("ended", queroPazParou);
+
+function mudarSom(mudo) {
+  som.mudo = mudo;
+  radio.classList.toggle("mudo", mudo);
+  botaoSom.setAttribute("aria-pressed", String(mudo));
+  botaoSom.setAttribute("aria-label", mudo ? "Ligar o som" : "Desligar o som");
+  som.efeito.muted = mudo;
+  if (mudo) { som.queroPaz.pause(); pausarTrilha(400); }
+}
+
+botaoQueroPaz.addEventListener("click", (e) => {
+  e.currentTarget.blur();                                // ESPAÇO continua sendo da história
+  const qp = som.queroPaz;
+  if (!qp.paused) { qp.pause(); return; }
+  if (som.mudo) mudarSom(false);
+  if (!qp.getAttribute("src")) qp.src = "audio/quero-paz.mp3";
+  pausarTrilha(500);
+  qp.volume = VOLUME.queroPaz;
+  qp.play().catch(queroPazParou);
+});
+botaoSom.addEventListener("click", (e) => {
+  e.currentTarget.blur();
+  mudarSom(!som.mudo);
+  if (!som.mudo) tocarTrilha();
+});
+$("#comecar").addEventListener("click", comecarSons, { once: true });
 $(".link-memoria").addEventListener("click", () => { if (memoria.el.hidden) abrirMemoria(); });
 
 // ======================================================================
@@ -1788,7 +1867,6 @@ requestAnimationFrame(quadro);
 
 memoria.img.addEventListener("load", prepararLuzes, { once: true });
 memoria.img.src = "img/banheira.jpg";                 // a lembrança já vai carregando
-prepararMusica();
 
 const imagem = $("#cena");
 const comecar = () => {

@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Nunito:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="estilo.css">
+  <link rel="stylesheet" href="estilo.css?v=8">
 </head>
 <body>
   <!-- cena de fundo em pixel art: o casal fica sempre no centro (ver app.js) -->
@@ -162,14 +162,20 @@
     </div>
   </div>
 
-  <!-- a nossa música: arquivo de áudio do próprio site (app.js, MUSICA) -->
+  <!-- sons: desligar/ligar o som e o botão de Quero Paz (app.js, SONS) -->
   <div id="radio" class="radio" hidden>
-    <button class="radio-botao" aria-label="Tocar ou pausar a música">
+    <button class="radio-som" aria-label="Desligar o som" aria-pressed="false">
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path class="alto-falante" d="M2 6h3l4-3v10l-4-3H2z"/>
+        <path class="ondas" d="M11 5.6q1.5 2.4 0 4.8M12.9 3.8q2.8 4.2 0 8.4"/>
+        <path class="xis" d="M11 6l4 4M15 6l-4 4"/>
+      </svg>
+    </button>
+    <button class="radio-botao" aria-label="Tocar Quero Paz, de Filipe Ret">
       <span class="radio-play" aria-hidden="true">▶</span>
       <span class="radio-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-      <span class="radio-texto"></span>
+      <span class="radio-texto">Quero Paz<span class="radio-artista"> · Filipe Ret</span></span>
     </button>
-    <audio id="musica" loop preload="none"></audio>
   </div>
 
   <!-- capítulo 6: a lembrança do dia 26/09/2026, conversando na banheira -->
@@ -194,6 +200,6 @@
   </div>
 
   <noscript><p class="pilula aviso">Ative o JavaScript para ver a surpresa.</p></noscript>
-  <script src="app.js"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>
