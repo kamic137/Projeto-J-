@@ -1335,7 +1335,15 @@ body.com-letreiro #zona-acoes  { padding-top: var(--acoes-pt, 12px); }
   align-items: center;
   justify-content: center;
 }
-.jogo-quadro { position: relative; line-height: 0; }
+.jogo-quadro { display: flex; flex-direction: column; align-items: center; line-height: 0; }
+.jogo-faixa {                                   /* os selinhos numa faixa em cima do mapa: nunca por cima do labirinto */
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;                                     /* um pouco mais larga que o mapa, se o texto pedir: legível em vez de espremida */
+  padding-bottom: 4px;
+  line-height: 1;
+}
 .jogo-tela {                                    /* 176 x 272 por dentro; o app.js escala sem borrar */
   display: block;
   width: 176px;
@@ -1346,9 +1354,8 @@ body.com-letreiro #zona-acoes  { padding-top: var(--acoes-pt, 12px); }
   image-rendering: crisp-edges;
   touch-action: manipulation;
 }
-.jogo-selo, .jogo-contador {                    /* os selinhos nos cantos de baixo do mapa */
-  position: absolute;
-  bottom: 5px;
+.jogo-selo, .jogo-contador {
+  flex: none;
   padding: 3px 7px 4px;
   border-radius: 4px;
   font-family: var(--pixel-fonte);
@@ -1361,11 +1368,27 @@ body.com-letreiro #zona-acoes  { padding-top: var(--acoes-pt, 12px); }
   color: #BAE6FD;
   pointer-events: none;
 }
-.jogo-selo { left: 5px; }
-.jogo-contador { right: 5px; border-color: rgba(249, 168, 212, 0.55); color: var(--rosa-claro); }
-.jogo-retorno { flex: none; margin: 0; min-height: 1.4em; font-weight: 800; font-size: 15px; color: #FFF7FB; }
+.jogo-contador { border-color: rgba(249, 168, 212, 0.55); color: var(--rosa-claro); }
+.jogo-retorno {                                 /* altura reservada para duas linhas: o mapa não muda de tamanho no meio do jogo */
+  flex: none;
+  margin: 0;
+  min-height: 2.8em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 15px;
+  line-height: 1.4;
+  color: #FFF7FB;
+}
 #jogo.achou .jogo-retorno { color: #FDE68A; }
 .jogo-pular { flex: none; cursor: pointer; font-size: 13px; padding: 0.35em 1em; }
+.jogo-pular[hidden] { display: inline-block !important; visibility: hidden; }   /* guarda o lugar (o mapa não pula quando ele aparece); invisível não é tocável nem focável */
+.jogo-continuar { position: absolute; left: 0; right: 0; bottom: max(12px, env(safe-area-inset-bottom)); height: 26px; display: flex; align-items: center; justify-content: center;   /* no lugar do "pular", que some no final */
+  font-size: 13px; color: #C4B5FD; visibility: hidden; pointer-events: none; }
+.jogo-continuar.ligada { visibility: visible; animation: piscar 2s ease-in-out infinite; }
+#jogo.achou .jogo-setas { visibility: hidden; pointer-events: none; }   /* na tela final só falta um toque */
+#jogo.achou .jogo-controle { display: none; }
 /* os controles de toque: abaixo do mapa em pé, ao lado dele deitado; nunca por cima do labirinto */
 #jogo.deslizar .jogo-tela { touch-action: none; }
 .jogo-setas {
@@ -1419,6 +1442,7 @@ body.com-letreiro #zona-acoes  { padding-top: var(--acoes-pt, 12px); }
   -webkit-tap-highlight-color: transparent;
 }
 .jogo-controle:hover, .jogo-controle:focus-visible { opacity: 1; }
+@media (max-height: 700px) { .jogo-dica { display: none; } }   /* telas baixas: o espaço é do mapa */
 @media (orientation: landscape) and (max-height: 600px) {
   #jogo {
     display: grid;
@@ -1435,12 +1459,13 @@ body.com-letreiro #zona-acoes  { padding-top: var(--acoes-pt, 12px); }
   .jogo-palco { grid-column: 1; grid-row: 2; height: 100%; justify-content: flex-end; }   /* o mapa encosta nas setas */
   #jogo.deslizar .jogo-palco { grid-column: 1 / -1; justify-content: center; }
   .jogo-setas { grid-column: 2; grid-row: 2; margin-right: clamp(10px, 8vw, 80px); }
-  .jogo-retorno { grid-column: 1 / -1; grid-row: 3; }
-  .jogo-pular { grid-column: 1 / -1; }
+  .jogo-retorno { grid-column: 1; grid-row: 3; }
+  .jogo-pular { grid-column: 2; grid-row: 3; }   /* na mesma linha da mensagem, embaixo das setas */
+  .jogo-continuar { left: auto; right: clamp(10px, 8vw, 80px); width: 168px; }
 }
-.jogo-quadro.apertado .jogo-contador { bottom: auto; top: 5px; }   /* mapa pequeno (deitado, telas baixas): um selinho em cima, outro embaixo */
-@media (max-width: 400px) {                     /* telas bem pequenas: selinhos menores, para não cobrir o mapa */
+@media (max-width: 400px) {                     /* telas bem pequenas: selinhos menores */
   .jogo-selo, .jogo-contador { font-size: 9px; padding: 2px 5px 3px; }
+  .jogo-rotulo { font-size: 10px; letter-spacing: 0.06em; }   /* numa linha só: sobra espaço para o mapa */
 }
 
 /* ---------------------------------------------------------------- menu final com 5 botões */

@@ -2989,20 +2989,19 @@ window.addEventListener("blur", limparEntradaJogo);      // trocou de janela ou 
 document.addEventListener("visibilitychange", limparEntradaJogo);
 
 function escalarJogo() {                                 // a tela de 176 x 272 cabe inteira, sem borrar
-  const palco = $("#jogo .jogo-palco"), tela = $("#jogo .jogo-tela");
+  const palco = $("#jogo .jogo-palco"), tela = $("#jogo .jogo-tela"), faixa = $("#jogo .jogo-faixa");
   const dpr = window.devicePixelRatio || 1;
-  const cabe = Math.min(palco.clientWidth / ARTE_LAB.W, palco.clientHeight / ARTE_LAB.H);
+  const cabe = Math.min(palco.clientWidth / ARTE_LAB.W, (palco.clientHeight - faixa.offsetHeight) / ARTE_LAB.H);
   const inteiro = Math.floor(cabe * dpr) / dpr;          // pixels inteiros na tela, quando perde pouco espaço
   const s = inteiro >= cabe * 0.88 ? inteiro : cabe;
   tela.style.width = `${ARTE_LAB.W * s}px`;
   tela.style.height = `${ARTE_LAB.H * s}px`;
-  tela.parentElement.classList.toggle("apertado", ARTE_LAB.W * s < 270);   // mapa pequeno: os selinhos não cabem lado a lado
 }
 
 async function labirintoDaTiete() {
   const ov = $("#jogo"), tela = ov.querySelector(".jogo-tela"), retorno = ov.querySelector(".jogo-retorno");
   const pular = ov.querySelector(".jogo-pular"), titulo = ov.querySelector("#jogo-titulo");
-  const selo = ov.querySelector(".jogo-selo"), contador = ov.querySelector(".jogo-contador");
+  const selo = ov.querySelector(".jogo-selo"), contador = ov.querySelector(".jogo-contador"), continuar = ov.querySelector(".jogo-continuar");
   const { CASA, W, H } = ARTE_LAB;
   const PASSO = 0.15, TROCA = 0.3;                       // segundos por casa e da troca de andar
   const NOMES = { "0,-1": "cima", "0,1": "baixo", "-1,0": "esquerda", "1,0": "direita" };
@@ -3014,6 +3013,7 @@ async function labirintoDaTiete() {
   titulo.textContent = "Encontre o ponto do Uber";
   retorno.textContent = "";
   pular.hidden = true;
+  continuar.classList.remove("ligada");
   mostrarAndar();
   contar();
   ov.classList.remove("achou", "saindo");
@@ -3058,7 +3058,7 @@ async function labirintoDaTiete() {
   const aoMoverMapa = (e) => {
     if (e.pointerId !== dedoId) return;
     const dx = e.clientX - dedoOrigem.x, dy = e.clientY - dedoOrigem.y;
-    if (Math.hypot(dx, dy) <= 10) return;                // abaixo de 10 px ainda não é um deslize
+    if (Math.hypot(dx, dy) <= 10) { entradaJogo.dedo = null; return; }   // perto da origem (ou de volta a ela) não é deslize: para
     entradaJogo.dedo = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? "direita" : "esquerda") : (dy > 0 ? "baixo" : "cima");
   };
   const aoSoltarMapa = (e) => { if (e.pointerId === dedoId) { dedoId = null; dedoOrigem = null; entradaJogo.dedo = null; } };
@@ -3135,6 +3135,7 @@ async function labirintoDaTiete() {
   function chegouNoUber() {
     const segundos = (performance.now() - jogo.inicio) / 1000;
     jogo.fim = true;
+    pular.hidden = true;                                 // missão cumprida: não dá mais para pular (e perder a conquista)
     direcao = "baixo";
     final = { t: 0, segundos };
   }
@@ -3147,6 +3148,7 @@ async function labirintoDaTiete() {
     desbloquear("kami");
     await espera(500);
     if (fechando) return;
+    continuar.classList.add("ligada");
     await esperarClique(ov);
     jogo.fechar(false);
   }
@@ -3311,7 +3313,7 @@ async function labirintoDaTiete() {
     },
   };
   jogoAtual = jogo;
-  const aoPular = () => jogo.fechar(true);
+  const aoPular = () => { if (!final) jogo.fechar(true); };
   ouvir(pular, "click", aoPular);
 
   let ultimo = performance.now();

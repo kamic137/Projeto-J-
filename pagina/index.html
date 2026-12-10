@@ -350,9 +350,11 @@
     </div>
     <div class="jogo-palco">
       <div class="jogo-quadro">
+        <div class="jogo-faixa">
+          <span class="jogo-selo" aria-live="polite">Piso 1 · Plataformas</span>
+          <span class="jogo-contador">lugares errados: 0</span>
+        </div>
         <canvas class="jogo-tela" width="176" height="272" role="img" aria-label="Labirinto da Rodoviária Tietê: leve os dois até o ponto do Uber"></canvas>
-        <span class="jogo-selo" aria-live="polite">Piso 1 · Plataformas</span>
-        <span class="jogo-contador">lugares errados: 0</span>
       </div>
     </div>
     <div class="jogo-setas" role="group" aria-label="Controles do labirinto">
@@ -362,6 +364,7 @@
       <button type="button" class="jogo-seta" data-dir="direita" aria-label="Andar para a direita">▶</button>
     </div>
     <p class="jogo-retorno" aria-live="polite"></p>
+    <small class="jogo-continuar">toque para continuar</small>
     <button type="button" class="jogo-controle" aria-label="Trocar o controle: setas ou deslizar">setas</button>
     <button class="pilula jogo-pular" hidden>pular</button>
   </div>
