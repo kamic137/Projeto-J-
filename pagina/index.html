@@ -26,11 +26,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Nunito:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="estilo.css?v=15">
+  <link rel="stylesheet" href="estilo.css?v=21">
 </head>
 <body>
   <!-- cena de fundo em pixel art: o casal fica sempre no centro (ver app.js) -->
   <img id="cena" src="img/cena.jpg" alt="Casal dançando de mãos dadas num terminal de ônibus ao pôr do sol, com uma cerejeira e a cidade ao fundo" decoding="async">
+  <!-- de noite (hora real), a cena escurece -->
+  <div id="noite" aria-hidden="true"></div>
 
   <!-- pétalas, vento, giro da dança, reflexos, tulipas, fogos e coraçõezinhos -->
   <canvas id="particulas" aria-hidden="true"></canvas>
@@ -148,6 +150,16 @@
       <p class="motivo-texto" aria-live="polite"></p>
       <button class="botao outro-motivo">Mais um motivo</button>
     </section>
+    <section id="cartas" class="painel extra" hidden aria-labelledby="cartas-titulo">
+      <div class="sistema-barra"><span id="cartas-titulo">Abra quando…</span><button class="extra-fechar" aria-label="Fechar">✕</button></div>
+      <div class="cartas-lista"></div>
+      <div class="carta-aberta" hidden>
+        <p class="carta-quando"></p>
+        <p class="carta-corpo"></p>
+        <p class="carta-assina">— Kami ♥</p>
+        <button class="pilula carta-voltar">voltar às cartas</button>
+      </div>
+    </section>
     <section id="missoes" class="painel extra" hidden aria-labelledby="missoes-titulo">
       <div class="sistema-barra"><span id="missoes-titulo">Missões da party</span><button class="extra-fechar" aria-label="Fechar">✕</button></div>
       <ul class="missoes"></ul>
@@ -182,10 +194,11 @@
     </div>
     <button id="continuar" class="botao" hidden>Continuar</button>
     <nav id="menu-final" class="pilula menu-final" hidden aria-label="Mais surpresas">
-      <button data-abrir="motivos" aria-pressed="false">∞ Motivos</button>
-      <button data-abrir="missoes" aria-pressed="false">★ Missões</button>
-      <button data-abrir="passagem" aria-pressed="false">✦ Passagem</button>
-      <button data-abrir="trilha" aria-pressed="false">♪ Trilha</button>
+      <button data-abrir="motivos" aria-pressed="false"><span class="ic" aria-hidden="true">∞ </span>Motivos</button>
+      <button data-abrir="cartas" aria-pressed="false"><span class="ic" aria-hidden="true">✉ </span>Cartas</button>
+      <button data-abrir="missoes" aria-pressed="false"><span class="ic" aria-hidden="true">★ </span>Missões</button>
+      <button data-abrir="passagem" aria-pressed="false"><span class="ic" aria-hidden="true">✦ </span>Passagem</button>
+      <button data-abrir="trilha" aria-pressed="false"><span class="ic" aria-hidden="true">♪ </span>Trilha</button>
     </nav>
   </div>
 
@@ -298,6 +311,15 @@
     <button class="pilula jogo-pular" hidden>pular</button>
   </div>
 
+  <!-- o céu de verdade sobre São Paulo na noite de 26/09/2026 -->
+  <div id="ceu-real" hidden role="dialog" aria-modal="true" aria-labelledby="ceu-titulo">
+    <p class="ceu-data">26/09/2026 · 22h · São Paulo</p>
+    <h2 id="ceu-titulo" class="titulo-pixel">O céu daquela noite</h2>
+    <canvas class="ceu-mapa" aria-label="Mapa do céu de São Paulo na noite de 26/09/2026: lua cheia, Escorpião, Sagitário e o Cruzeiro do Sul"></canvas>
+    <p class="ceu-legenda">Era noite de lua cheia. Fomalhaut brilhava bem em cima da gente, o Escorpião se despedia no oeste e o Cruzeiro do Sul tocava o horizonte… e eu só conseguia olhar pra você.</p>
+    <small class="ceu-voltar">toque para voltar</small>
+  </div>
+
   <!-- capítulo 6: a lembrança do dia 26/09/2026, conversando na banheira -->
   <div id="memoria" hidden>
     <div class="memoria-fundo" aria-hidden="true"></div>
@@ -314,12 +336,13 @@
         <p class="memoria-cap">capítulo 6 de 6</p>
         <h2 id="memoria-titulo" class="titulo-pixel rosa"></h2>
         <p class="cartinha-texto"><span class="digitado"></span><span class="cursor" aria-hidden="true">_</span></p>
+        <button class="pilula ceu-abrir">✧ ver o céu daquela noite</button>
         <p class="rodinha"><span class="fechar">toque para voltar</span></p>
       </section>
     </div>
   </div>
 
   <noscript><p class="pilula aviso">Ative o JavaScript para ver a surpresa.</p></noscript>
-  <script src="app.js?v=15"></script>
+  <script src="app.js?v=21"></script>
 </body>
 </html>

@@ -536,6 +536,7 @@ function quadro(agora) {
   ctx.globalAlpha = 1;
 
   desenharJian(dt);                                    // um par de jians cruzando o céu
+  desenharNeve(dt);                                    // no Natal
   desenharFogos(dt);                                   // fogos sobre a cidade (depois do SIM)
   desenharMovimento(dt, t);                            // vento, giro, cabelo, reflexos, luzes
   desenharCampo(dt);                                   // tulipas brotando no piso
@@ -1048,6 +1049,7 @@ const tocando = window.matchMedia("(pointer: coarse)").matches;
 async function convite() {
   const painel = $("#convite");
   mostrar(painel);
+  if (painel.scrollHeight > painel.clientHeight + 1) $(".previsao-lacrada").hidden = true;   // o botão nunca some
   await esperarClique($("#comecar"));
   explodir(...centro($("#comecar")), 26);
   await esconder(painel);
@@ -1383,6 +1385,7 @@ function abrirExtra(id) {                                // abre um painel no lu
     extraAberto = id;
     if (id === "motivos" && !motivosVistos) proximoMotivo();
     if (id === "passagem") desbloquear("passagem");
+    if (id === "cartas") montarCartas();
     const painel = $("#" + id);
     mostrar(painel);
     painel.scrollTop = 0;
@@ -2060,6 +2063,331 @@ $("#comecar").addEventListener("click", comecarSons, { once: true });
 $(".link-memoria").addEventListener("click", () => { if (memoria.el.hidden) abrirMemoria(); });
 
 // ======================================================================
+// NATAL: neve em pixel art caindo na rodoviária
+// ======================================================================
+fx.neve = { ativo: false, flocos: [] };
+function desenharNeve(dt) {
+  if (!fx.neve.ativo) return;
+  const W = tela.width, H = tela.height, f = fx.neve.flocos;
+  while (f.length < Math.min(150, (W * H) / 240))
+    f.push({ x: Math.random() * W, y: -Math.random() * H, vy: 5 + Math.random() * 7, fase: Math.random() * 6.3, grande: Math.random() < 0.25 });
+  for (const s of f) {
+    s.y += s.vy * dt;
+    if (s.y > H + 2) { s.y = -2; s.x = Math.random() * W; }
+    const x = s.x + Math.sin(s.fase + s.y * 0.08) * 2;
+    ctx.globalAlpha = 0.9 * (1 - 0.7 * dentroDoCasal(x, s.y));
+    ponto(ctx, x, s.y, "#ffffff");
+    if (s.grande) { ponto(ctx, x + 1, s.y, "#e0f2fe"); ponto(ctx, x, s.y + 1, "#e0f2fe"); }
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ======================================================================
+// A HORA REAL: de noite a cena escurece e o céu enche de estrelas
+// ======================================================================
+const HORA = (() => {
+  const p = new URLSearchParams(location.search).get("hora");     // só para testar: ?hora=22
+  return /^\d{1,2}$/.test(p || "") ? Number(p) : new Date().getHours();
+})();
+if (HORA >= 19 || HORA < 6) {
+  document.body.classList.add("noite");
+  const k = CENA.ceu;
+  for (let i = 0, tentativas = 0; i < 45 && tentativas < 900; tentativas++) {
+    const x = k.x0 + Math.random() * (k.x1 - k.x0), y = Math.random() * 380;
+    if (x < 680 && y < 380 && Math.random() < 0.85) continue;       // quase nada na copa da cerejeira
+    fx.ceu.push({ x, y, fase: Math.random() * 6.28, vel: 1 + Math.random() * 2.4, grande: Math.random() < 0.2 });
+    i++;
+  }
+  AVISOS.splice(1, 0, "BOA NOITE, MY DARLING ♥ A LUA TÁ LINDA, MAS NÃO TANTO QUANTO VOCÊ");
+  if (HORA < 5) setTimeout(() => desbloquear("coruja"), 3000);
+}
+
+// ======================================================================
+// CARINHO: tocar na gata (Tsunade) ou na raposa (Kami) do cartão final
+// ======================================================================
+let carinhos = 0;
+document.querySelectorAll(".bichinho").forEach((b) => b.addEventListener("click", () => {
+  b.classList.remove("carinho");
+  void b.offsetWidth;
+  b.classList.add("carinho");
+  const [x, y] = centro(b);
+  explodir(x, y, 12);
+  fraseNoToque(x, y - 34, b.classList.contains("tsunade") ? "miau ♥" : "kon kon ♥");
+  if (++carinhos >= 3) desbloquear("carinho");
+}));
+document.querySelectorAll(".bichinho").forEach((b) => b.addEventListener("animationend", (e) => {
+  if (e.animationName === "carinhoPulo") b.classList.remove("carinho");
+}));
+
+// ======================================================================
+// CARTAS "ABRA QUANDO…" (rascunho feito com as suas palavras: edite à vontade)
+// ======================================================================
+const CARTAS = [
+  ["estiver com saudade",
+   "Fecha o olho e lembra da Tietê: a gente perdido, rindo, e eu pensando \"finalmente\". A saudade é só o fio vermelho esticando. Ele nunca arrebenta, e eu tô sempre na outra ponta. Coloca Infinity pra tocar e lembra: cada dia que passa é um dia a menos pra eu te ver de novo."],
+  ["estiver triste",
+   "Ei, minha gatinha. Se hoje tá pesado, divide comigo: party de dois é isso, um segura o HP do outro. Você não precisa ser forte o tempo todo. Eu tô aqui, do seu lado, igual ao assento da nossa passagem."],
+  ["não conseguir dormir",
+   "Lembra da banheira, da cidade acesa lá fora e da gente conversando como se o tempo tivesse parado? Era lua cheia naquela noite. Imagina que eu tô aí, conversando baixinho com você. Respira fundo… Dorme bem, my Darling."],
+  ["a gente brigar",
+   "Se a gente brigou, lê isso antes de qualquer coisa: eu te escolhi em 2020, te escolhi em todos os altos e baixos, e te escolho de novo hoje. Nenhuma briga é maior que isso. Vem cá, vamos resolver juntos?"],
+  ["duvidar do quanto eu te amo",
+   "Uma foto sua bastou pra eu saber, lá em 2020. Depois de tudo, eu ainda te procuraria em qualquer rodoviária, em qualquer vida. O que eu sinto por você não cabe em nenhuma medida deste mundo."],
+  ["quiser sorrir",
+   "Lembra que a gente se perdeu na maior rodoviária da América Latina e mesmo assim foi um dos melhores dias da minha vida? Pois é: com você, até se perder é incrível. Agora sorri, que esse sorriso é o meu pôr do sol favorito."],
+];
+const CHAVE_CARTAS = "galaxia-darling:cartas";
+let cartasAbertas = [];
+try { cartasAbertas = JSON.parse(localStorage.getItem(CHAVE_CARTAS) || "[]"); } catch (e) { cartasAbertas = []; }
+
+function montarCartas() {
+  const p = $("#cartas"), lista = p.querySelector(".cartas-lista");
+  p.querySelector(".carta-aberta").hidden = true;
+  lista.hidden = false;
+  lista.innerHTML = CARTAS.map(([quando], i) => {
+    const aberta = cartasAbertas.includes(i);
+    return `<button class="carta-envelope${aberta ? " aberta" : ""}" data-i="${i}"><span class="env" aria-hidden="true">✉</span>` +
+           `<span class="quando">${quando}</span><small>${aberta ? "aberta ♥" : "lacrada"}</small></button>`;
+  }).join("");
+  lista.querySelectorAll(".carta-envelope").forEach((b) => b.addEventListener("click", () => abrirCartaQuando(Number(b.dataset.i))));
+  p.scrollTop = 0;
+}
+function abrirCartaQuando(i) {
+  const p = $("#cartas"), aberta = p.querySelector(".carta-aberta");
+  p.querySelector(".cartas-lista").hidden = true;
+  aberta.querySelector(".carta-quando").textContent = `Abra quando ${CARTAS[i][0]}`;
+  aberta.querySelector(".carta-corpo").textContent = CARTAS[i][1];
+  mostrar(aberta);
+  aberta.classList.remove("nova");
+  void aberta.offsetWidth;
+  aberta.classList.add("nova");
+  p.scrollTop = 0;
+  if (!cartasAbertas.includes(i)) {
+    cartasAbertas.push(i);
+    try { localStorage.setItem(CHAVE_CARTAS, JSON.stringify(cartasAbertas)); } catch (e) { /* ignora */ }
+  }
+  desbloquear("cartas");
+}
+$(".carta-voltar").addEventListener("click", (e) => { e.currentTarget.blur(); montarCartas(); });
+
+// ======================================================================
+// O CÉU DAQUELA NOITE: as estrelas sobre São Paulo em 26/09/2026, 22h.
+// Posições calculadas de verdade (hora sideral local + coordenadas J2000).
+// ======================================================================
+const CEU_NOITE = { quando: Date.UTC(2026, 8, 27, 1, 0), lat: -23.55, lon: -46.63 };   // 22h de Brasília
+// id: [AR em horas, Dec em graus, magnitude, nome mostrado]
+const ESTRELAS_CEU = {
+  sirius: [6.7525, -16.716, -1.46], canopus: [6.3992, -52.696, -0.74, "Canopus"], rigilkent: [14.66, -60.834, -0.27, "α Centauri"],
+  arcturus: [14.2611, 19.182, -0.05], vega: [18.6156, 38.784, 0.03, "Vega"], capella: [5.2781, 46.0, 0.08], rigel: [5.2422, -8.202, 0.13],
+  procyon: [7.655, 5.225, 0.34], achernar: [1.6286, -57.237, 0.46, "Achernar"], betelgeuse: [5.9194, 7.407, 0.5], hadar: [14.0636, -60.373, 0.61],
+  altair: [19.8464, 8.868, 0.76, "Altair"], acrux: [12.4433, -63.099, 0.77], aldebaran: [4.5986, 16.509, 0.85], antares: [16.49, -26.432, 0.96, "Antares"],
+  spica: [13.42, -11.161, 0.97], fomalhaut: [22.9608, -29.622, 1.16, "Fomalhaut"], deneb: [20.6906, 45.28, 1.25, "Deneb"], mimosa: [12.7953, -59.689, 1.25],
+  shaula: [17.56, -37.104, 1.63], alnair: [22.1372, -46.961, 1.74], sargas: [17.6219, -42.998, 1.86], kausaustralis: [18.4028, -34.385, 1.85],
+  atria: [16.8111, -69.028, 1.91], peacock: [20.4275, -56.735, 1.94], nunki: [18.9211, -26.297, 2.05], menkent: [14.1114, -36.37, 2.06],
+  alpheratz: [0.1397, 29.091, 2.06], diphda: [0.7264, -17.987, 2.04], rasalhague: [17.5822, 12.56, 2.07], tiaki: [22.7111, -46.885, 2.07],
+  muhlifain: [12.6919, -48.96, 2.2], gacrux: [12.5194, -57.113, 1.63], deltacru: [12.2525, -58.749, 2.79], sadr: [20.3706, 40.257, 2.23],
+  dschubba: [16.0056, -22.622, 2.32], larawag: [16.8361, -34.293, 2.29], enif: [21.7364, 9.875, 2.39], ankaa: [0.4381, -42.306, 2.4],
+  sabik: [17.1731, -15.725, 2.43], scheat: [23.0628, 28.083, 2.42], markab: [23.0794, 15.205, 2.48], algenib: [0.2206, 15.184, 2.83],
+  acrab: [16.0906, -19.806, 2.62], kausmedia: [18.3497, -29.828, 2.7], kausborealis: [18.4661, -25.422, 2.81], ascella: [19.0436, -29.88, 2.6],
+  alnasl: [18.0967, -30.424, 2.99], phisgr: [18.7608, -26.991, 3.17], tausgr: [19.1156, -27.67, 3.32], lesath: [17.5128, -37.296, 2.7],
+  kappasco: [17.7081, -39.03, 2.39], iotasco: [17.7931, -40.127, 3.0], musco: [16.8644, -38.048, 3.0], zetasco: [16.9097, -42.361, 3.6],
+  etasco: [17.2025, -43.239, 3.3], tausco: [16.5981, -28.216, 2.8], sigmasco: [16.3531, -25.593, 2.9], pisco: [15.9808, -26.114, 2.9],
+  tarazed: [19.7708, 10.613, 2.7], alshain: [19.9219, 6.407, 3.7], albireo: [19.5119, 27.96, 3.1], gienahcyg: [20.7703, 33.97, 2.5],
+  deltacyg: [19.7494, 45.131, 2.9], alderamin: [21.3097, 62.586, 2.5], sadalmelik: [22.0964, -0.32, 2.95], sadalsuud: [21.5261, -5.571, 2.9],
+  denebalgedi: [21.7839, -16.127, 2.85], alphatuc: [22.3083, -60.26, 2.8], betahyi: [0.4292, -77.254, 2.8], hamal: [2.1194, 23.462, 2.0],
+  menkar: [3.0381, 4.09, 2.5], mirach: [1.1622, 35.621, 2.05], almach: [2.065, 42.33, 2.26], schedar: [0.675, 56.537, 2.24],
+  caph: [0.1531, 59.15, 2.27], alphecca: [15.5781, 26.715, 2.23], izar: [14.7497, 27.074, 2.37], avior: [8.3753, -59.509, 1.86],
+  miaplacidus: [9.22, -69.717, 1.69], alsephina: [8.745, -54.708, 1.93], suhail: [9.1333, -43.433, 2.21], aspidiske: [9.2847, -59.275, 2.21],
+  naos: [8.0597, -40.003, 2.25], wezen: [7.1397, -26.393, 1.83], adhara: [6.9772, -28.972, 1.5], mirzam: [6.3783, -17.956, 1.98],
+};
+const LARANJAS = new Set(["antares", "aldebaran", "betelgeuse", "arcturus", "menkar", "mirach", "schedar", "sabik", "tarazed", "gacrux"]);
+const CONSTELACOES_CEU = [
+  ["Cruzeiro do Sul", [["acrux", "gacrux"], ["mimosa", "deltacru"]]],
+  ["Escorpião", [["acrab", "dschubba"], ["dschubba", "pisco"], ["dschubba", "sigmasco"], ["sigmasco", "antares"], ["antares", "tausco"],
+                 ["tausco", "larawag"], ["larawag", "musco"], ["musco", "zetasco"], ["zetasco", "etasco"], ["etasco", "sargas"],
+                 ["sargas", "iotasco"], ["iotasco", "kappasco"], ["kappasco", "shaula"], ["shaula", "lesath"]]],
+  ["Sagitário", [["alnasl", "kausmedia"], ["kausmedia", "kausaustralis"], ["kausaustralis", "alnasl"], ["kausmedia", "kausborealis"],
+                 ["kausborealis", "phisgr"], ["phisgr", "kausmedia"], ["phisgr", "nunki"], ["nunki", "tausgr"], ["tausgr", "ascella"],
+                 ["ascella", "phisgr"], ["ascella", "kausaustralis"]]],
+  ["Pégaso", [["markab", "scheat"], ["scheat", "alpheratz"], ["alpheratz", "algenib"], ["algenib", "markab"]]],
+  ["Cisne", [["deneb", "sadr"], ["sadr", "albireo"], ["gienahcyg", "sadr"], ["sadr", "deltacyg"]]],
+  ["Águia", [["tarazed", "altair"], ["altair", "alshain"]]],
+  ["Grou", [["alnair", "tiaki"]]],
+  ["", [["rigilkent", "hadar"]]],                                  // os ponteiros do Cruzeiro (α e β Centauri)
+  ["Triângulo de verão", [["vega", "altair"], ["altair", "deneb"], ["deneb", "vega"]], true],
+];
+
+const rad = (g) => (g * Math.PI) / 180, grau = (r) => (r * 180) / Math.PI;
+function ceuHoraSideral() {
+  const jd = CEU_NOITE.quando / 864e5 + 2440587.5, d = jd - 2451545;
+  return { d, lst: (((280.46061837 + 360.98564736629 * d + CEU_NOITE.lon) % 360) + 360) % 360 };
+}
+function altAz(raGraus, dec, lst) {
+  const H = rad(lst - raGraus), phi = rad(CEU_NOITE.lat), de = rad(dec);
+  const alt = Math.asin(Math.sin(phi) * Math.sin(de) + Math.cos(phi) * Math.cos(de) * Math.cos(H));
+  const az = Math.atan2(-Math.cos(de) * Math.sin(H), Math.sin(de) * Math.cos(phi) - Math.cos(de) * Math.sin(phi) * Math.cos(H));
+  return [grau(alt), (grau(az) + 360) % 360];
+}
+function luaDaquelaNoite(d) {                                     // posição e fase da Lua (precisão de ~1°)
+  const L = 218.316 + 13.176396 * d, M = 134.963 + 13.064993 * d, F = 93.272 + 13.22935 * d;
+  const lam = rad(L + 6.289 * Math.sin(rad(M))), bet = rad(5.128 * Math.sin(rad(F))), eps = rad(23.439);
+  const ra = grau(Math.atan2(Math.sin(lam) * Math.cos(eps) - Math.tan(bet) * Math.sin(eps), Math.cos(lam)));
+  const dec = grau(Math.asin(Math.sin(bet) * Math.cos(eps) + Math.cos(bet) * Math.sin(eps) * Math.sin(lam)));
+  const g = rad(357.529 + 0.98560028 * d), q = 280.459 + 0.98564736 * d;
+  const sol = q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g);
+  const elong = (((grau(lam) - sol) % 360) + 360) % 360;
+  return { ra: (ra + 360) % 360, dec, ilum: (1 - Math.cos(rad(elong))) / 2, crescente: elong < 180 };
+}
+
+let ceuAnim = 0;
+function abrirCeuReal(e) {
+  if (e) { e.stopPropagation(); e.currentTarget.blur(); }
+  const ov = $("#ceu-real"), c = ov.querySelector(".ceu-mapa");
+  mostrar(ov);
+  const lado = Math.floor(Math.min(innerWidth - 24, innerHeight - 230, 640));
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  c.style.width = c.style.height = `${lado}px`;
+  c.width = c.height = Math.round(lado * dpr);
+  const S = c.width, R = S / 2 - 4 * dpr, cx = S / 2, cy = S / 2;
+  const g = c.getContext("2d");
+  const { d, lst } = ceuHoraSideral();
+  const proj = (alt, az) => { const r = (R * (90 - alt)) / 90; return [cx - r * Math.sin(rad(az)), cy - r * Math.cos(rad(az))]; };
+
+  // camada fixa: fundo, Via Láctea, linhas das constelações, nomes e horizonte
+  const fixo = document.createElement("canvas");
+  fixo.width = fixo.height = S;
+  const f = fixo.getContext("2d");
+  f.save();
+  f.beginPath(); f.arc(cx, cy, R, 0, Math.PI * 2); f.clip();
+  const fundo = f.createRadialGradient(cx, cy, R * 0.1, cx, cy, R);
+  fundo.addColorStop(0, "#141a48"); fundo.addColorStop(1, "#070a1f");
+  f.fillStyle = fundo; f.fillRect(0, 0, S, S);
+  const via = [];                                                  // Via Láctea: o equador galáctico
+  for (let l = 0; l <= 360; l += 2) {
+    const k = rad(122.93192 - l), dg = rad(27.12825);
+    const dec = grau(Math.asin(Math.cos(dg) * Math.cos(k)));
+    const ra = 192.85948 + grau(Math.atan2(Math.sin(k), -Math.sin(dg) * Math.cos(k)));
+    via.push(altAz(ra, dec, lst));
+  }
+  for (const [largura, alfa] of [[0.16, 0.05], [0.09, 0.07], [0.04, 0.08]]) {
+    f.strokeStyle = `rgba(196, 181, 253, ${alfa})`;
+    f.lineWidth = S * largura;
+    f.lineCap = "round";
+    f.beginPath();
+    let dentro = false;
+    for (const [alt, az] of via) {
+      if (alt < -12) { dentro = false; continue; }
+      const [x, y] = proj(alt, az);
+      if (dentro) f.lineTo(x, y); else f.moveTo(x, y);
+      dentro = true;
+    }
+    f.stroke();
+  }
+  const pos = {};
+  for (const [id, [ra, dec, mag, nome]] of Object.entries(ESTRELAS_CEU)) {
+    const [alt, az] = altAz(ra * 15, dec, lst);
+    pos[id] = { alt, az, xy: proj(alt, az), mag, nome, cor: LARANJAS.has(id) ? "#fdba74" : "#f8fafc", fase: Math.random() * 6.3 };
+  }
+  f.font = `600 ${Math.round(11 * dpr)}px "Pixelify Sans", sans-serif`;
+  f.textAlign = "center";
+  for (const [nome, linhas, tracejado] of CONSTELACOES_CEU) {
+    f.strokeStyle = tracejado ? "rgba(253, 224, 71, 0.35)" : "rgba(249, 168, 212, 0.5)";
+    f.lineWidth = 1.2 * dpr;
+    f.setLineDash(tracejado ? [4 * dpr, 5 * dpr] : []);
+    const usados = new Set();
+    for (const [a, b] of linhas) {
+      if (pos[a].alt < -1 && pos[b].alt < -1) continue;
+      f.beginPath(); f.moveTo(...pos[a].xy); f.lineTo(...pos[b].xy); f.stroke();
+      usados.add(a); usados.add(b);
+    }
+    const vis = [...usados].filter((id) => pos[id].alt > -1);
+    if (nome && vis.length) {                                     // o nome no meio da figura, longe da borda
+      let mx = vis.reduce((s, id) => s + pos[id].xy[0], 0) / vis.length;
+      let my = vis.reduce((s, id) => s + pos[id].xy[1], 0) / vis.length;
+      const dist = Math.hypot(mx - cx, my - cy), max = R - 30 * dpr;
+      if (dist > max) { mx = cx + ((mx - cx) * max) / dist; my = cy + ((my - cy) * max) / dist; }
+      f.fillStyle = tracejado ? "rgba(253, 224, 71, 0.7)" : "rgba(251, 207, 232, 0.85)";
+      f.fillText(nome, mx, my);
+    }
+  }
+  f.setLineDash([]);
+  f.fillStyle = "rgba(254, 243, 199, 0.85)";
+  f.font = `600 ${Math.round(10 * dpr)}px "Nunito", sans-serif`;
+  for (const p of Object.values(pos)) if (p.nome && p.alt > 0) f.fillText(p.nome, p.xy[0], p.xy[1] - 7 * dpr);
+  f.restore();
+  f.strokeStyle = "rgba(253, 186, 116, 0.6)";                    // horizonte e pontos cardeais
+  f.lineWidth = 1.5 * dpr;
+  f.beginPath(); f.arc(cx, cy, R, 0, Math.PI * 2); f.stroke();
+  f.fillStyle = "#fdba74";
+  f.font = `700 ${Math.round(12 * dpr)}px "Pixelify Sans", sans-serif`;
+  f.textBaseline = "middle";
+  for (const [txt, az] of [["N", 0], ["L", 90], ["S", 180], ["O", 270]]) {
+    const r = R - 12 * dpr;
+    f.fillText(txt, cx - r * Math.sin(rad(az)), cy - r * Math.cos(rad(az)));
+  }
+
+  const lua = luaDaquelaNoite(d);
+  const [altL, azL] = altAz(lua.ra, lua.dec, lst);
+  const [lx, ly] = proj(altL, azL);
+  const t0 = performance.now();
+  cancelAnimationFrame(ceuAnim);
+  const desenhar = (agora) => {
+    const t = (agora - t0) / 1000;
+    g.clearRect(0, 0, S, S);
+    g.drawImage(fixo, 0, 0);
+    for (const p of Object.values(pos)) {                         // estrelas cintilando
+      if (p.alt < -0.5) continue;
+      const tam = Math.max(1.2, (3.4 - p.mag) * 0.95) * dpr;
+      const brilho = 0.72 + 0.28 * Math.sin(p.fase + t * (2 + p.mag * 0.4));
+      if (p.mag < 1.6) {
+        const halo = g.createRadialGradient(p.xy[0], p.xy[1], 0, p.xy[0], p.xy[1], tam * 3.2);
+        halo.addColorStop(0, p.cor === "#fdba74" ? "rgba(253, 186, 116, 0.45)" : "rgba(224, 231, 255, 0.4)");
+        halo.addColorStop(1, "rgba(0, 0, 0, 0)");
+        g.fillStyle = halo;
+        g.fillRect(p.xy[0] - tam * 3.2, p.xy[1] - tam * 3.2, tam * 6.4, tam * 6.4);
+      }
+      g.globalAlpha = brilho;
+      g.fillStyle = p.cor;
+      g.fillRect(Math.round(p.xy[0] - tam / 2), Math.round(p.xy[1] - tam / 2), Math.round(tam), Math.round(tam));
+      g.globalAlpha = 1;
+    }
+    if (altL > 0) {                                               // a lua (cheia naquela noite)
+      const rl = S * 0.03;
+      const halo = g.createRadialGradient(lx, ly, rl * 0.5, lx, ly, rl * 4);
+      halo.addColorStop(0, "rgba(254, 249, 195, 0.5)"); halo.addColorStop(1, "rgba(254, 249, 195, 0)");
+      g.fillStyle = halo; g.fillRect(lx - rl * 4, ly - rl * 4, rl * 8, rl * 8);
+      g.fillStyle = "#fef9c3"; g.beginPath(); g.arc(lx, ly, rl, 0, Math.PI * 2); g.fill();
+      if (lua.ilum < 0.97) {                                      // a parte escura, se não estiver cheia
+        g.fillStyle = "#0b1030";
+        g.beginPath();
+        g.ellipse(lx + (lua.crescente ? -1 : 1) * rl * (lua.ilum * 2), ly, rl, rl, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.fillStyle = "rgba(202, 196, 160, 0.8)";
+      g.beginPath(); g.arc(lx - rl * 0.3, ly - rl * 0.2, rl * 0.2, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(lx + rl * 0.35, ly + rl * 0.3, rl * 0.14, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#fef9c3";
+      g.font = `700 ${Math.round(11 * dpr)}px "Nunito", sans-serif`;
+      g.textAlign = "center";
+      g.fillText(lua.ilum > 0.97 ? "Lua cheia" : "Lua", lx, ly + rl + 12 * dpr);
+    }
+    if (!ov.hidden) ceuAnim = requestAnimationFrame(desenhar);
+  };
+  ceuAnim = requestAnimationFrame(desenhar);
+  desbloquear("ceu");
+  setTimeout(() => ov.addEventListener("click", fecharCeuReal, { once: true }), 300);
+}
+async function fecharCeuReal() {
+  const ov = $("#ceu-real");
+  ov.classList.add("saindo");
+  await espera(450);
+  ov.hidden = true;
+  ov.classList.remove("saindo");
+  cancelAnimationFrame(ceuAnim);
+}
+$(".ceu-abrir").addEventListener("click", abrirCeuReal);
+
+// ======================================================================
 // CONQUISTAS SECRETAS (estilo SAO): ela vai desbloqueando enquanto explora
 // ======================================================================
 const CHAVE_CONQ = "galaxia-darling:conquistas";
@@ -2075,6 +2403,10 @@ const CONQUISTAS = [            // id, nome, como conseguiu, dica (enquanto tran
   ["creditos", "Fim da 1ª temporada", "viu os créditos até o fim", "fique até o fim do episódio"],
   ["volta", "De volta à Tietê", "voltou ao site em outro dia", "volte outro dia"],
   ["especial", "Dia especial", "abriu o site numa data especial", "algumas datas são mágicas"],
+  ["ceu", "O céu daquela noite", "viu o céu de 26/09/2026", "toda lembrança tem um céu"],
+  ["cartas", "Carta aberta", "abriu uma carta \"abra quando…\"", "há cartas esperando o momento certo"],
+  ["carinho", "Carinho", "fez carinho na gata e na raposa", "os bichinhos gostam de carinho"],
+  ["coruja", "Coruja", "abriu o site de madrugada", "o site muda quando anoitece"],
 ];
 let conquistadas = [];
 try { conquistadas = JSON.parse(localStorage.getItem(CHAVE_CONQ) || "[]"); } catch (e) { conquistadas = []; }
@@ -2374,7 +2706,7 @@ let telaCobertaJogo = false;
 // CRÉDITOS DE ANIME: fim da 1ª temporada
 // ======================================================================
 async function rolarCreditos() {
-  if (extraAberto) abrirExtra(null);
+  while (extraAberto || !$("#memoria").hidden || !$("#conquistas").hidden) await espera(1000);   // espera ela terminar de ler
   const status = $("#status"), menu = $("#menu-final"), cr = $("#creditos");
   const janela = cr.querySelector(".creditos-janela"), rolo = cr.querySelector(".creditos-rolo"), fim = cr.querySelector(".creditos-fim");
   await Promise.all([esconder(status), esconder(menu)]);
@@ -2410,9 +2742,14 @@ const ANIVERSARIO_DELA = "29/12";                         // o aniversário dela
 function dataEspecial() {
   const hoje = dataDeISO(hojeISO()), d = hoje.getDate(), m = hoje.getMonth() + 1;
   if (ANIVERSARIO_DELA === `${doisDig(d)}/${doisDig(m)}`) return "Feliz aniversário, minha gatinha ♥";
+  if (m === 12 && (d === 24 || d === 25)) return "Feliz Natal, my Darling ♥";
+  if ((m === 12 && d === 31) || (m === 1 && d === 1)) {
+    const ano = m === 1 ? hoje.getFullYear() : hoje.getFullYear() + 1;
+    return ano === 2027 ? "Feliz 2027: o nosso primeiro ano juntos ♥" : `Feliz ${ano}: mais um ano juntos ♥`;
+  }
   if (d === 26 && m === 9 && hoje.getFullYear() > 2026) {
     const anos = hoje.getFullYear() - 2026;
-    return `Hoje faz ${anos === 1 ? "1 ano" : `${anos} anos`} que a gente se viu (e se perdeu na Tietê) ♥`;
+    return `Hoje faz ${anos === 1 ? "1 ano" : `${anos} anos`} que a gente se viu ♥`;
   }
   if (d === 12 && m === 6) return "Feliz Dia dos Namorados, my Darling ♥";
   const sim = diaDoSim(false);
@@ -2446,6 +2783,18 @@ function chuvaDeCoracoes(ms) {
   if (ANIVERSARIO_DELA === `${doisDig(hoje.getDate())}/${doisDig(hoje.getMonth() + 1)}`) {   // parabéns pelo site todo
     AVISOS.unshift("FELIZ ANIVERSÁRIO, TSUNADE ♥ HOJE O DIA É TODO SEU");
     FRASES.unshift("PARABÉNS, TSUNADE ♥", "FELIZ ANIVERSÁRIO ♥");
+  }
+  const dd = hoje.getDate(), mm = hoje.getMonth() + 1;
+  if (mm === 12 && (dd === 24 || dd === 25)) {            // Natal: neve na rodoviária
+    fx.neve.ativo = true;
+    AVISOS.unshift("FELIZ NATAL, TSUNADE ♥ O MEU PRESENTE É VOCÊ");
+    FRASES.unshift("FELIZ NATAL ♥", "HO HO HO ♥");
+  }
+  if ((mm === 12 && dd === 31) || (mm === 1 && dd === 1)) {   // Ano Novo: fogos desde o começo
+    const ano = mm === 1 ? hoje.getFullYear() : hoje.getFullYear() + 1;
+    fx.fogos.ativo = true;
+    AVISOS.unshift(`PRÓXIMA PARTIDA: ${ano} · DESTINO: MAIS UM ANO COM VOCÊ`);
+    FRASES.unshift(`FELIZ ${ano} ♥`);
   }
   if (festa) {
     const p = $(".convite-festa");

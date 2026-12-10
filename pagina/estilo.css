@@ -1356,3 +1356,91 @@ body.com-letreiro #zona-acoes  { padding-top: var(--acoes-pt, 12px); }
 .jogo-retorno { flex: none; margin: 0; min-height: 1.4em; font-weight: 800; font-size: 15px; color: #FFF7FB; }
 #jogo.achou .jogo-retorno { color: #FDE68A; }
 .jogo-pular { flex: none; cursor: pointer; font-size: 13px; padding: 0.35em 1em; }
+
+/* ---------------------------------------------------------------- a hora real: noite */
+#noite {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.4s ease;
+  background: linear-gradient(180deg, rgba(14, 18, 72, 0.72) 0%, rgba(42, 30, 104, 0.45) 42%, rgba(24, 16, 62, 0.34) 100%);
+  mix-blend-mode: multiply;
+}
+body.noite.pronto #noite { opacity: 1; }
+
+/* ---------------------------------------------------------------- menu final com 5 botões */
+@media (max-width: 480px) { .menu-final .ic { display: none; } }
+
+/* ---------------------------------------------------------------- carinho nos bichinhos */
+.bichinho { cursor: pointer; padding: 9px; margin: -9px; box-sizing: content-box; }
+.bichinho.carinho { animation: carinhoPulo 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+@keyframes carinhoPulo {
+  0%   { transform: translateY(0) scale(1); }
+  40%  { transform: translateY(-5px) scale(1.2) rotate(-6deg); }
+  100% { transform: translateY(0) scale(1); }
+}
+.casalzinho[aria-hidden="true"] .bichinho { pointer-events: auto; }
+
+/* ---------------------------------------------------------------- cartas "abra quando…" */
+.cartas-lista { display: flex; flex-direction: column; gap: 4px; }
+.carta-envelope {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  text-align: left;
+  font: 700 13px var(--texto-fonte);
+  color: var(--creme);
+  background: rgba(236, 72, 153, 0.12);
+  border: 1px solid rgba(249, 168, 212, 0.4);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.carta-envelope:hover { background: rgba(236, 72, 153, 0.26); }
+.carta-envelope:focus-visible, .carta-voltar:focus-visible, .ceu-abrir:focus-visible { outline: 2px dashed var(--ouro); outline-offset: 2px; }
+.carta-envelope .env { color: var(--ouro-suave); }
+.carta-envelope small { font-size: 11px; font-weight: 700; color: #C4B5FD; white-space: nowrap; }
+.carta-envelope.aberta small { color: var(--rosa); }
+.carta-aberta { text-align: left; }
+.carta-aberta.nova { animation: surgir 0.5s ease both; }
+.carta-quando { margin: 0 0 6px; font-family: var(--pixel-fonte); font-size: 13px; letter-spacing: 0.06em; color: var(--ouro-suave); }
+.carta-corpo { margin: 0; font-size: clamp(14px, 2.4vmin, 16px); font-weight: 700; line-height: 1.5; color: #FFF7FB; }
+.carta-assina { margin: 4px 0 8px; text-align: right; font-weight: 800; color: var(--rosa-claro); }
+.carta-voltar { display: block; margin: 0 auto; cursor: pointer; font-size: 13px; padding: 0.35em 1em; }
+
+/* ---------------------------------------------------------------- o céu daquela noite */
+.ceu-abrir {
+  display: block;
+  margin: 2px auto 8px;
+  cursor: pointer;
+  font-size: 13px;
+  padding: 0.4em 1em;
+  border-color: rgba(196, 181, 253, 0.6);
+  visibility: hidden;
+}
+.memoria-card.terminou .ceu-abrir { visibility: visible; animation: surgir 0.6s ease both; }
+#ceu-real {
+  position: fixed;
+  inset: 0;
+  z-index: 85;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: max(14px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom));
+  text-align: center;
+  background: radial-gradient(circle at 50% 40%, #1b1450 0%, #090717 70%);
+  cursor: pointer;
+  animation: memoriaEntrar 0.8s ease both;
+}
+#ceu-real.saindo { animation: memoriaSair 0.45s ease both; }
+.ceu-data { margin: 0; font-family: var(--pixel-fonte); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ouro-suave); }
+#ceu-titulo { margin: 0; font-size: clamp(20px, 4.6vmin, 32px); color: #FEF3C7; text-shadow: 0 0 14px rgba(196, 181, 253, 0.7); }
+.ceu-mapa { flex: none; border-radius: 50%; box-shadow: 0 0 40px rgba(167, 139, 250, 0.35); }
+.ceu-legenda { margin: 0; max-width: 32rem; font-weight: 700; font-size: clamp(13px, 2.3vmin, 16px); line-height: 1.5; color: #FFF7FB; }
+.ceu-voltar { font-size: 13px; color: #C4B5FD; animation: piscar 2s ease-in-out infinite; }
+#cartas .sistema-barra { margin-bottom: 8px; }
