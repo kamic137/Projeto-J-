@@ -1,5 +1,6 @@
 // Manifesto das imagens ilustradas do labirinto (gerado por docs/labirinto-guias/preparar-imagens.html).
-// Coordenadas em px das imagens ja reduzidas. A grade 11 x 17 e uma estimativa inicial.
+// Coordenadas em px das imagens ja reduzidas. A grade 11 x 17 foi conferida sobre cada andar
+// (docs/labirinto-guias/conferir-grade.html): as paredes desenhadas caem nas linhas dela.
 const IMAGENS_LAB = {
   andares: [1, 2, 3].map((n) => ({
     arquivo: `img/labirinto/andar-${n}.webp`, largura: 910, altura: 1365,

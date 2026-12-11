@@ -7,14 +7,17 @@ const LAB = (() => {
   const VIZINHAS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
   // Legenda: # parede, . piso, I início, U embarque por aplicativo, M T E lugares errados,
-  // z c l f p bloqueios, 1-9 escadas (mesmo dígito = mesmo lance), b ônibus/carro, g balcão, r rua.
+  // z c l f p bloqueios, 1-9 escadas (mesmo dígito = mesmo lance), b ônibus/carro/vaga, g balcão,
+  // r rua (no Térreo, também a calçada lá fora: só o U, na beira, é pisável).
+  // Cada mapa segue a imagem do andar (pagina/img/labirinto/andar-N.webp, grade em IMAGENS_LAB):
+  // a casa onde os pés pisam é parede se ali a imagem mostra parede, a face de uma parede ou um objeto.
   const ANDARES = [
     {
       nome: "Piso 1 · Plataformas",
       mapa: [
         "###########",
-        "#....#...1#",
-        "#....#....#",
+        "#....######",
+        "#....#.##1#",
         "#....#....#",
         "##.###.##.#",
         "##.###.##c#",
@@ -23,12 +26,12 @@ const LAB = (() => {
         "#####.###.#",
         "#####z###.#",
         "#.........#",
-        "#bbb...bbb#",
+        "#.bb...bb.#",
         "#bbb...bbb#",
         "#bbbI..bbb#",
-        "#.........#",
-        "#.........#",
-        "###########",
+        "#bbb...bbb#",
+        "#bbb...bbb#",
+        "#bbb...bbb#",
       ],
     },
     {
@@ -49,7 +52,7 @@ const LAB = (() => {
         "#.gg.#4...#",
         "#....#....#",
         "#....#....#",
-        "#1...#....#",
+        "#1..##...##",
         "###########",
       ],
     },
@@ -57,22 +60,22 @@ const LAB = (() => {
       nome: "Térreo · Rua",
       mapa: [
         "###########",
-        "#.2..#...E#",
-        "#....#..bb#",
+        "###########",
+        "#2...#bEbb#",
         "#....#....#",
         "##..##....#",
         "##..##4...#",
         "#....#....#",
         "#....p....#",
         "#....#....#",
-        "#3...#.##.#",
+        "#3#..#.##.#",
         "###.##.##.#",
         "###.##....#",
         "###.##....#",
-        "###T##.U..#",
-        "#rrrrrrrrr#",
-        "#rrrrrrrrr#",
-        "###########",
+        "###T###.###",
+        "rrrrrrrUrrr",
+        "rrrrrrrrrrr",
+        "rrrrrrrrrrr",
       ],
     },
   ];

@@ -1,0 +1,65 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Conferir a grade do Labirinto</title>
+<style>body{margin:0;background:#888;font:14px sans-serif}canvas{max-width:440px;margin:8px;border:1px solid #000}</style>
+<p style="margin:8px">Sobrepõe a grade de <code>LAB.ANDARES</code> (com <code>IMAGENS_LAB.andares[i].grade</code>) à imagem de cada
+andar: casa andável em verde, parede em vermelho, bloqueio em laranja, ônibus/balcão/rua em azul, e a letra de cada casa.
+Sirva a raiz do repositório e abra esta página; com <code>?salvar=1</code> ela manda
+<code>sobreposicao-N.png</code> ao servidor auxiliar (porta 5502, POST em <code>?nome=</code>).
+No console, <code>desenhar(andar, { grade, mapa, escala, recorte })</code> devolve um canvas para testar ajustes.</p>
+<div id="out"></div>
+<script>
+const imagens = [];
+const carregar = (u) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(u); i.src = u; });
+// os scripts entram sem cache, para a página sempre mostrar os mapas e a grade de agora
+const carregarScript = (u) => new Promise((ok, no) => { const s = document.createElement("script"); s.onload = ok; s.onerror = () => no(u); s.src = u + "?t=" + Date.now(); document.head.appendChild(s); });
+const corDe = (ch) => LAB.andavel(ch) ? "rgba(30,200,70,.28)"
+  : "zclfp".includes(ch) ? "rgba(255,140,0,.45)"
+  : "bgr".includes(ch) ? "rgba(40,90,255,.30)"
+  : "rgba(230,30,30,.30)";
+
+// recorte: [x, y, w, h] em px da imagem; escala: quanto ampliar; tinta: false mostra só as linhas
+function desenhar(andar, op = {}) {
+  const info = IMAGENS_LAB.andares[andar];
+  const g0 = { ...info.grade, ...(op.grade || {}) };
+  const mapa = op.mapa || LAB.ANDARES[andar].mapa;
+  const esc = op.escala || 1;
+  const [rx, ry, rw, rh] = op.recorte || [0, 0, info.largura, info.altura];
+  const cv = document.createElement("canvas");
+  cv.width = Math.round(rw * esc); cv.height = Math.round(rh * esc);
+  const g = cv.getContext("2d");
+  g.imageSmoothingEnabled = esc < 2;
+  g.drawImage(imagens[andar], rx, ry, rw, rh, 0, 0, cv.width, cv.height);
+  const X = (x) => (g0.x0 + x * g0.casa - rx) * esc, Y = (y) => (g0.y0 + y * g0.casa - ry) * esc, C = g0.casa * esc;
+  g.font = `bold ${Math.round(C * 0.42)}px sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+  mapa.forEach((linha, y) => [...linha].forEach((ch, x) => {
+    if (op.tinta === false) {                            // só o número da casa, no canto
+      g.save(); g.font = `${Math.round(C * 0.16)}px sans-serif`; g.textAlign = "left"; g.textBaseline = "top";
+      g.fillStyle = "rgba(0,0,0,.6)"; g.fillRect(X(x) + 1, Y(y) + 1, C * 0.36, C * 0.19);
+      g.fillStyle = "#ff0"; g.fillText(`${x},${y}`, X(x) + 3, Y(y) + 2); g.restore();
+      return;
+    }
+    g.fillStyle = corDe(ch); g.fillRect(X(x) + 2, Y(y) + 2, C - 4, C - 4);
+    g.lineWidth = 3; g.strokeStyle = "rgba(0,0,0,.8)"; g.strokeText(ch, X(x) + C / 2, Y(y) + C / 2);
+    g.fillStyle = LAB.andavel(ch) ? "#eaffea" : "#ffe4e4"; g.fillText(ch, X(x) + C / 2, Y(y) + C / 2);
+  }));
+  g.strokeStyle = "rgba(255,255,0,.85)"; g.lineWidth = 1;
+  for (let x = 0; x <= mapa[0].length; x++) { g.beginPath(); g.moveTo(X(x), Y(0)); g.lineTo(X(x), Y(mapa.length)); g.stroke(); }
+  for (let y = 0; y <= mapa.length; y++) { g.beginPath(); g.moveTo(X(0), Y(y)); g.lineTo(X(mapa[0].length), Y(y)); g.stroke(); }
+  return cv;
+}
+
+const salvar = (nome, cv) => fetch("http://127.0.0.1:5502/?nome=" + nome, { method: "POST", body: cv.toDataURL("image/png") });
+
+(async () => {
+  await carregarScript("../../pagina/labirinto.js");
+  await carregarScript("../../pagina/labirinto-imagens.js");
+  for (const a of IMAGENS_LAB.andares) imagens.push(await carregar("../../pagina/" + a.arquivo));
+  for (let i = 0; i < imagens.length; i++) {
+    const cv = desenhar(i);
+    document.getElementById("out").appendChild(cv);
+    if (/salvar=1/.test(location.search)) await salvar(`sobreposicao-${i + 1}.png`, cv);
+  }
+  document.title = "pronto";
+})();
+</script>
