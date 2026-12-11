@@ -37,7 +37,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Nunito:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="estilo.css?v=37">
+  <link rel="stylesheet" href="estilo.css?v=38">
 </head>
 <body>
   <!-- cena de fundo em pixel art: o casal fica sempre no centro (ver app.js) -->
@@ -354,7 +354,10 @@
           <span class="jogo-selo" aria-live="polite">Piso 1 · Plataformas</span>
           <span class="jogo-contador">lugares errados: 0</span>
         </div>
-        <canvas class="jogo-tela" width="176" height="272" role="img" aria-label="Labirinto da Rodoviária Tietê: leve os dois até o ponto do Uber"></canvas>
+        <div class="jogo-telas">
+          <canvas class="jogo-tela" width="176" height="272" role="img" aria-label="Labirinto da Rodoviária Tietê: leve os dois até o ponto do Uber"></canvas>
+          <canvas class="jogo-tela-hd" width="0" height="0" aria-hidden="true" hidden></canvas>
+        </div>
       </div>
     </div>
     <div class="jogo-setas" role="group" aria-label="Controles do labirinto">
@@ -401,8 +404,10 @@
   </div>
 
   <noscript><p class="pilula aviso">Ative o JavaScript para ver a surpresa.</p></noscript>
-  <script src="labirinto.js?v=1"></script>
-  <script src="labirinto-arte.js?v=1"></script>
-  <script src="app.js?v=38"></script>
+  <script src="labirinto.js?v=2"></script>
+  <script src="labirinto-imagens.js?v=1"></script>
+  <script src="labirinto-arte.js?v=2"></script>
+  <script src="labirinto-ilustrado.js?v=1"></script>
+  <script src="app.js?v=39"></script>
 </body>
 </html>

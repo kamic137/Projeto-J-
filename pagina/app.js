@@ -1591,6 +1591,7 @@ async function carta() {
 }
 
 async function roteiro() {
+  if (typeof ILUSTRADO !== "undefined") ILUSTRADO.carregar();   // o labirinto ilustrado já vai baixando durante a abertura
   await convite();
   await linkStart();
   await labirintoDaTiete();                              // a gente se perdeu na Tietê: os dois atrás do Uber
@@ -2942,7 +2943,8 @@ $("#cena").addEventListener("pointerdown", (e) => {
 // ======================================================================
 // LABIRINTO DA TIETÊ: um minijogo (a gente se perdeu lá… juntos!)
 // Os dois, de mãos dadas, procurando o ponto do Uber pelos andares da rodoviária.
-// Mapas e lógica em labirinto.js (LAB); a pixel art em labirinto-arte.js (ARTE_LAB).
+// Mapas e lógica em labirinto.js (LAB); o desenho com as imagens ilustradas em labirinto-ilustrado.js
+// (ILUSTRADO) e, se elas não carregarem, a pixel art de labirinto-arte.js (ARTE_LAB).
 // ======================================================================
 const DIRECOES_JOGO = { cima: [0, -1], baixo: [0, 1], esquerda: [-1, 0], direita: [1, 0] };
 const TECLAS_JOGO = {
@@ -2990,12 +2992,17 @@ document.addEventListener("visibilitychange", limparEntradaJogo);
 
 function escalarJogo() {                                 // a tela de 176 x 272 cabe inteira, sem borrar
   const palco = $("#jogo .jogo-palco"), tela = $("#jogo .jogo-tela"), faixa = $("#jogo .jogo-faixa");
+  const hd = $("#jogo .jogo-tela-hd");                   // o desenho ilustrado, por cima (escondido na arte em pixel)
   const dpr = window.devicePixelRatio || 1;
   const cabe = Math.min(palco.clientWidth / ARTE_LAB.W, (palco.clientHeight - faixa.offsetHeight) / ARTE_LAB.H);
   const inteiro = Math.floor(cabe * dpr) / dpr;          // pixels inteiros na tela, quando perde pouco espaço
-  const s = inteiro >= cabe * 0.88 ? inteiro : cabe;
+  const s = hd.hidden && inteiro >= cabe * 0.88 ? inteiro : cabe;   // o ilustrado não precisa: usa todo o espaço
   tela.style.width = `${ARTE_LAB.W * s}px`;
   tela.style.height = `${ARTE_LAB.H * s}px`;
+  if (!hd.hidden) {                                      // na resolução real da tela
+    const w = Math.round(ARTE_LAB.W * s * dpr), h = Math.round(ARTE_LAB.H * s * dpr);
+    if (hd.width !== w || hd.height !== h) { hd.width = w; hd.height = h; }
+  }
 }
 
 async function labirintoDaTiete() {
@@ -3019,7 +3026,13 @@ async function labirintoDaTiete() {
   ov.classList.remove("achou", "saindo");
   tela.width = W; tela.height = H;
   const g = tela.getContext("2d");
-  LAB.ANDARES.forEach((_, i) => ARTE_LAB.andar(i, estado.errados));   // os três andares já desenhados
+  // as imagens ilustradas já chegaram? desenha nelas, na resolução da tela; se não, a arte em pixel de sempre
+  const hd = typeof ILUSTRADO !== "undefined" && ILUSTRADO.pronto;
+  const telaHD = ov.querySelector(".jogo-tela-hd");
+  telaHD.hidden = !hd;
+  const gh = hd ? telaHD.getContext("2d") : null;
+  if (hd) gh.clearRect(0, 0, telaHD.width, telaHD.height);   // nada da vez anterior
+  else LAB.ANDARES.forEach((_, i) => ARTE_LAB.andar(i, estado.errados));   // os três andares já desenhados
   limparEntradaJogo();
 
   // controles de toque: setas na tela (padrão) ou deslizar o dedo no mapa
@@ -3117,9 +3130,9 @@ async function labirintoDaTiete() {
     } else if (ev.tipo === "escada") {
       const degrau = { x: de.x + dx, y: de.y + dy };
       if (MOVIMENTO_REDUZIDO) {                          // sem movimento: só esmaece de um andar para o outro
-        const foto = document.createElement("canvas");
-        foto.width = W; foto.height = H;
-        foto.getContext("2d").drawImage(tela, 0, 0);
+        const foto = document.createElement("canvas"), origem = hd ? telaHD : tela;
+        foto.width = origem.width; foto.height = origem.height;
+        if (foto.width && foto.height) foto.getContext("2d").drawImage(origem, 0, 0);
         trocarAndar();
         troca = { t: 0, foto };
       } else vai(degrau, () => { troca = { t: 0 }; });
@@ -3182,7 +3195,8 @@ async function labirintoDaTiete() {
   }
 
   // o final: o sedã preto vem pela rua, encosta, os dois entram, pisca o alerta e sai (≈ 2,5 s)
-  const PARADA = { x: 7 * CASA + 8 - 17, y: 14 * CASA - 3 }, PISTA = 15 * CASA - 4;
+  // (o U fica em (7, 14), na beira da calçada: o carro encosta na linha 15 e chega pela 16)
+  const PARADA = { x: 7 * CASA + 8 - 17, y: 15 * CASA - 3 }, PISTA = 16 * CASA - 4;
   function atualizarFinal(dt) {
     final.t += dt;
     const t = final.t;
@@ -3241,11 +3255,8 @@ async function labirintoDaTiete() {
     return casas;
   }
 
-  function desenhar(seg) {
-    const arte = ARTE_LAB.andar(andarVisto, estado.errados);
-    g.drawImage(arte.fundo, 0, 0);
-    ARTE_LAB.animar(g, andarVisto, seg);
-    if (dicaLigada && !final) ARTE_LAB.pegadas(g, casasDaDica(), seg, MOVIMENTO_REDUZIDO);
+  // onde os dois estão (px do mapa, canto de cima da casa), o quadro da caminhada e a opacidade deles
+  function ondeEstao() {
     let x = pos.x, y = pos.y, linha = pos.y, quadro = 0;
     if (mov) {
       const u = limitar(mov.t / PASSO, 0, 1);
@@ -3259,32 +3270,57 @@ async function labirintoDaTiete() {
       const e = Math.sin((tranco.t / 0.2) * Math.PI) * 2;
       px += tranco.dx * e; py += tranco.dy * e;
     }
-    if (troca && !troca.foto) {                          // descendo/subindo: some na escada
-      const u = limitar(troca.t / (TROCA / 2), 0, 1);
-      if (!troca.trocou) g.globalAlpha = 1 - u;
-    }
+    let alfa = 1;
+    if (troca && !troca.foto && !troca.trocou) alfa = 1 - limitar(troca.t / (TROCA / 2), 0, 1);   // descendo/subindo: some na escada
+    return { px, py, linha, quadro, alfa: alfa * (1 - some) };
+  }
+
+  function desenharPixel(seg, p) {                       // a arte em pixel (sem as imagens ilustradas)
+    const arte = ARTE_LAB.andar(andarVisto, estado.errados);
+    g.drawImage(arte.fundo, 0, 0);
+    ARTE_LAB.animar(g, andarVisto, seg);
+    if (dicaLigada && !final) ARTE_LAB.pegadas(g, casasDaDica(), seg, MOVIMENTO_REDUZIDO);
     if (some < 1) {
-      g.globalAlpha *= 1 - some;
-      desenharCasal(g, Math.round(px), Math.round(py + some * 5), direcao, quadro);
+      g.globalAlpha = p.alfa;
+      desenharCasal(g, Math.round(p.px), Math.round(p.py + some * 5), direcao, p.quadro);
       g.globalAlpha = 1;
     }
-    g.globalAlpha = 1;
-    for (let r = linha + 1; r <= linha + 2; r++) if (arte.frente[r]) g.drawImage(arte.frente[r].c, 0, arte.frente[r].y);
+    for (let r = p.linha + 1; r <= p.linha + 2; r++) if (arte.frente[r]) g.drawImage(arte.frente[r].c, 0, arte.frente[r].y);
     if (final && final.x !== undefined) {
       g.globalAlpha = final.alfa;
       ARTE_LAB.desenharSeda(g, final.x, final.y, final.alerta, final.roda);
       g.globalAlpha = 1;
     }
-    if (troca) {
+  }
+
+  function desenharHD(seg, p) {                          // as imagens ilustradas, na resolução da tela
+    ILUSTRADO.desenhar(gh, telaHD.width / W, {
+      andar: andarVisto,
+      errados: estado.errados,
+      pegadas: dicaLigada && !final ? casasDaDica().map((c) => ({ x: c.x * CASA, y: c.y * CASA, dx: c.dx, dy: c.dy })) : [],
+      casal: some < 1 ? { x: p.px, y: p.py + some * 5, direcao, quadro: p.quadro, alpha: p.alfa } : null,
+      bloqueios: true,
+      uber: final && final.x !== undefined ? { x: final.x, y: final.y, alerta: final.alerta, alfa: final.alfa } : null,
+      t: seg,
+      calmo: MOVIMENTO_REDUZIDO,
+    });
+  }
+
+  function desenhar(seg) {
+    const p = ondeEstao();
+    if (hd) desenharHD(seg, p);
+    else desenharPixel(seg, p);
+    if (troca) {                                         // a troca de andar, por cima de tudo
+      const cg = hd ? gh : g, cw = hd ? telaHD.width : W, ch = hd ? telaHD.height : H;
       if (troca.foto) {                                  // movimento reduzido: o andar antigo esmaece
-        g.globalAlpha = 1 - limitar(troca.t / TROCA, 0, 1);
-        g.drawImage(troca.foto, 0, 0);
+        cg.globalAlpha = 1 - limitar(troca.t / TROCA, 0, 1);
+        if (troca.foto.width) cg.drawImage(troca.foto, 0, 0, cw, ch);
       } else {                                           // escurece e clareia
-        g.globalAlpha = 1 - Math.abs(troca.t / (TROCA / 2) - 1);
-        g.fillStyle = "#07040f";
-        g.fillRect(0, 0, W, H);
+        cg.globalAlpha = 1 - Math.abs(troca.t / (TROCA / 2) - 1);
+        cg.fillStyle = "#07040f";
+        cg.fillRect(0, 0, cw, ch);
       }
-      g.globalAlpha = 1;
+      cg.globalAlpha = 1;
     }
   }
 

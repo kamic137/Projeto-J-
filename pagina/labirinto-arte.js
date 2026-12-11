@@ -380,7 +380,7 @@ const ARTE_LAB = (() => {
         ret(g, X + i * 8 + 1, Y + j * 8 + 2, 1, 1, T.pisoClaro);
       }
       for (let i = 0; i < 3; i++) ret(g, X + 1 + ((rnd() * 15) | 0), Y + 1 + ((rnd() * 15) | 0), 1, 1, T.pisoEscuro);
-    } else if (cx <= 5) {                                // Térreo, lá dentro: pedra polida em xadrez
+    } else if (cx <= 5 && cy < 14) {                     // Térreo, lá dentro: pedra polida em xadrez
       for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
         const cor = (cx * 2 + i + cy * 2 + j) % 2 ? T.piso[0] : T.piso[2];
         ret(g, X + i * 8, Y + j * 8, 8, 8, cor);
@@ -805,6 +805,7 @@ const ARTE_LAB = (() => {
 
   function estiloParede(andar, x, y) {
     if (andar !== 2) return "parede";
+    if (y === 13) return "parede";                       // a fachada para a rua
     if ((x === 7 || x === 8) && (y === 9 || y === 10)) return "canteiro";
     if (x >= 6 && y <= 13) return "sebe";
     if (x === 10 && y <= 13) return "sebe";
@@ -878,18 +879,23 @@ const ARTE_LAB = (() => {
   // ---------------- Piso 1 · Plataformas
   const pisoDoAndar = [
     (g, T, rnd) => {
-      asfalto(g, T, C, 11 * C, 3 * C, 3 * C, rnd);        // as baias dos ônibus
-      asfalto(g, T, 7 * C, 11 * C, 3 * C, 3 * C, rnd);
-      asfalto(g, T, C, 14 * C, 9 * C, 2 * C, rnd);         // a pista
-      for (let x = C + 4; x < 10 * C; x += 12) ret(g, x, 15 * C - 1, 6, 1, "#e8c547");   // a faixa do meio
-      for (let i = 0; i < 6; i++) ret(g, 4 * C + 2 + i * 8, 14 * C + 3, 4, 2 * C - 6, "#d8dcea");   // faixa de pedestre
-      pisoTatil(g, C, 11 * C - 3, 3 * C, 3);               // a beira da plataforma
-      pisoTatil(g, 7 * C, 11 * C - 3, 3 * C, 3);
-      pisoTatil(g, 4 * C, 11 * C, 2, 3 * C);               // a ilha onde ela desceu
-      pisoTatil(g, 7 * C - 2, 11 * C, 2, 3 * C);
-      pisoTatil(g, 4 * C, 14 * C - 2, 3 * C, 2);
-      // vagas pintadas
-      for (const bx of [C, 7 * C]) { ret(g, bx, 11 * C, 3 * C, 1, "#c9cddc"); ret(g, bx, 12 * C + 7, 3 * C, 1, "#c9cddc"); }
+      // as baias dos ônibus, abertas para baixo: colunas 1-3 e 7-9 das linhas 12-16, e a traseira na 11
+      asfalto(g, T, C, 12 * C, 3 * C, 5 * C, rnd);
+      asfalto(g, T, 7 * C, 12 * C, 3 * C, 5 * C, rnd);
+      asfalto(g, T, 2 * C, 11 * C, 2 * C, C, rnd);
+      asfalto(g, T, 7 * C, 11 * C, 2 * C, C, rnd);
+      for (const bx of [2 * C, 7 * C])                     // o zebrado amarelo atrás dos ônibus
+        for (let j = 1; j < C - 1; j++) for (let i = (j * 2) % 8; i < 2 * C; i += 8) ret(g, bx + i, 11 * C + j, Math.min(3, 2 * C - i), 1, "#c9a63a");
+      pisoTatil(g, 2 * C, 11 * C - 3, 2 * C, 3);           // a beira da plataforma
+      pisoTatil(g, 7 * C, 11 * C - 3, 2 * C, 3);
+      pisoTatil(g, C, 12 * C - 3, C, 3);
+      pisoTatil(g, 9 * C, 12 * C - 3, C, 3);
+      pisoTatil(g, 2 * C - 2, 11 * C, 2, C);
+      pisoTatil(g, 9 * C, 11 * C, 2, C);
+      pisoTatil(g, 4 * C, 11 * C, 2, 6 * C);               // a ilha onde ela desceu, até o fim da tela
+      pisoTatil(g, 7 * C - 2, 11 * C, 2, 6 * C);
+      // vagas pintadas, entre os ônibus
+      for (const bx of [C, 7 * C]) for (const y of [12 * C, 13 * C + 10, 15 * C + 4]) ret(g, bx, y, 3 * C, 1, "#c9cddc");
     },
     // ---------------- Piso 2 · Saguão
     (g, T) => {
@@ -906,20 +912,17 @@ const ARTE_LAB = (() => {
     },
     // ---------------- Térreo · Rua
     (g, T, rnd) => {
-      asfalto(g, T, 6 * C, C, 4 * C, 3 * C, rnd);         // o estacionamento
-      for (let x = 6 * C; x <= 10 * C; x += C) ret(g, x, C + 4, 1, 2 * C, "#c9c2dc");
-      ret(g, 6 * C, 3 * C + 4, 4 * C, 1, "#c9c2dc");
-      asfalto(g, T, 0, 14 * C, W, 2 * C, rnd);              // a rua
-      for (let x = 2; x < W; x += 14) ret(g, x, 15 * C, 7, 1, "#e8d27a");
-      ret(g, 0, 14 * C, W, 2, "#9d93bb"); ret(g, 0, 14 * C, W, 1, "#c7bde0");   // o meio-fio
-      ret(g, 0, 14 * C + 2, W, 1, "#1a1528");
-      ret(g, 0, 16 * C, W, C, "#3d3456");                  // a calçada do outro lado
-      ret(g, 0, 16 * C, W, 1, "#7d72a0");
-      for (let x = 0; x < W; x += 8) ret(g, x, 16 * C + 1, 1, C - 1, "#332b4a");
-      // o embarque por aplicativo: a faixa pintada e o ícone no chão
-      const ux = 6 * C, uy = 13 * C;
-      for (let i = 0; i < 3 * C; i += 4) { ret(g, ux + i, uy + 1, 2, 1, "#f472b6"); ret(g, ux + i, uy + C - 3, 2, 1, "#f472b6"); }
-      ret(g, ux, uy + 1, 1, C - 3, "#f472b6"); ret(g, ux + 3 * C - 1, uy + 1, 1, C - 3, "#f472b6");
+      asfalto(g, T, 6 * C, 2 * C, 4 * C, 2 * C, rnd);     // o estacionamento: as vagas na linha 2
+      for (let x = 6 * C; x <= 10 * C; x += C) ret(g, x, 2 * C, 1, C - 2, "#c9c2dc");
+      ret(g, 6 * C, 3 * C - 2, 4 * C, 1, "#c9c2dc");
+      asfalto(g, T, 0, 15 * C, W, 2 * C, rnd);              // a rua (a calçada é a linha 14)
+      for (let x = 2; x < W; x += 14) ret(g, x, 16 * C, 7, 1, "#e8d27a");
+      ret(g, 0, 15 * C, W, 2, "#9d93bb"); ret(g, 0, 15 * C, W, 1, "#c7bde0");   // o meio-fio
+      ret(g, 0, 15 * C + 2, W, 1, "#1a1528");
+      // o embarque por aplicativo, na beira da calçada: a faixa pintada e o ícone no chão
+      const ux = 7 * C, uy = 14 * C;
+      for (let i = 0; i < C; i += 4) { ret(g, ux + i, uy + 1, 2, 1, "#f472b6"); ret(g, ux + i, uy + C - 3, 2, 1, "#f472b6"); }
+      ret(g, ux, uy + 1, 1, C - 3, "#f472b6"); ret(g, ux + C - 1, uy + 1, 1, C - 3, "#f472b6");
       ret(g, 7 * C + 4, uy + 4, 8, 8, "#7c3aed");
       ret(g, 7 * C + 5, uy + 5, 3, 6, "#f5f0ff"); ret(g, 7 * C + 6, uy + 6, 1, 3, "#2b1d4a");
       ret(g, 7 * C + 9, uy + 5, 2, 2, "#fb7185"); ret(g, 7 * C + 9, uy + 7, 1, 2, "#fb7185");
@@ -938,8 +941,7 @@ const ARTE_LAB = (() => {
       item(1, cad(C + 2, C + 1, 6), 1);
       item(1, cad(3 * C + 2, C + 1, 5), 1);
       item(3, (g) => lixeira(g, C + 1, 3 * C + 4), 1);
-      item(1, (g) => planta(g, 6 * C + 1, C - 3), 1);
-      item(1, cad(7 * C + 1, C + 1, 4), 1);
+      item(2, (g) => planta(g, 6 * C + 1, 2 * C - 3), 1);
       item(6, cad(3 * C + 2, 6 * C + 1, 6), 1);
       item(6, (g) => planta(g, C + 1, 6 * C - 3), 1);
       item(6, (g) => lixeira(g, 8 * C + 5, 6 * C + 1), 1);
@@ -953,19 +955,21 @@ const ARTE_LAB = (() => {
       item(5, (g) => cartaz(g, 7 * C + 3, 5 * C + 8, "relogio"), 2);
       item(9, (g) => cartaz(g, 3 * C + 3, 9 * C + 8, "praia"), 2);
       // placas na parede: a setinha da escada e os números das plataformas
-      item(0, (g) => placa(g, 8 * C + 1, 3, "seta"), 2);
+      item(2, (g) => placa(g, 8 * C + 1, 2 * C + 7, "seta"), 2);
       for (const [x, n] of [[2, 1], [7, 2]]) item(9, (g) => {
         ret(g, x * C + 1, 9 * C + 6, 13, 8, "#0e1a33"); ret(g, x * C + 2, 9 * C + 7, 11, 6, "#173a7a");
         if (n === 1) { ret(g, x * C + 7, 9 * C + 8, 1, 4, "#ffffff"); ret(g, x * C + 6, 9 * C + 8, 1, 1, "#ffffff"); }
         else { pixels(g, x * C + 6, 9 * C + 8, ["##.", "..#", ".#.", "###"], { "#": "#ffffff" }); }
       }, 2);
-      // os ônibus nas baias (o dela é o de baixo, à esquerda, com a faixa rosa)
-      item(12, (g) => onibus(g, C + 1, 11 * C + 1, 3 * C - 2, "#eceaf2", "#3a78c8", true), 1);
-      item(13, (g) => onibus(g, C + 1, 12 * C + 3, 3 * C - 2, "#f5f2f7", "#ec4899", true), 1);
-      item(12, (g) => onibus(g, 7 * C + 1, 11 * C + 1, 3 * C - 2, "#e8e6ee", "#f97316", false), 1);
-      item(13, (g) => onibus(g, 7 * C + 1, 12 * C + 3, 3 * C - 2, "#eceaf2", "#22a06b", false), 1);
+      // os ônibus nas baias, três de cada lado (o dela é o de cima, à esquerda, com a faixa rosa, ao lado de onde ela desceu)
+      const cores = [["#f5f2f7", "#ec4899"], ["#e8e6ee", "#f97316"], ["#eceaf2", "#3a78c8"], ["#eceaf2", "#22a06b"], ["#f0eef4", "#7c3aed"], ["#e8e6ee", "#e5243b"]];
+      [12 * C + 1, 13 * C + 11, 15 * C + 5].forEach((y, i) => {
+        const linha = Math.floor((y + 21) / C);
+        item(linha, (g) => onibus(g, C + 1, y, 3 * C - 2, ...cores[2 * i], true), 1);
+        item(linha, (g) => onibus(g, 7 * C + 1, y, 3 * C - 2, ...cores[2 * i + 1], false), 1);
+      });
       // luminárias nas faces
-      for (const [x, y] of [[2, 0], [3, 0], [7, 0], [1, 5], [4, 5], [8, 5], [1, 9], [4, 9], [6, 9], [8, 9]])
+      for (const [x, y] of [[2, 0], [3, 0], [7, 2], [1, 5], [4, 5], [8, 5], [1, 9], [4, 9], [6, 9], [8, 9]])
         item(y, (g) => luminaria(g, x * C + 8, y * C + C - FACE + 1, "#9fcfff"), 2);
     },
     // ---------------- Piso 2 · Saguão
@@ -1036,25 +1040,25 @@ const ARTE_LAB = (() => {
       // o estacionamento: os carros parados e a placa "P"
       item(2, (g) => carroDeCima(g, 8 * C + 2, 2 * C - 1, "#b8344a", "#7d1f30"), 1);
       item(2, (g) => carroDeCima(g, 9 * C + 2, 2 * C - 1, "#9aa3b8", "#636b80"), 1);
-      item(0, (g) => { placa(g, 9 * C + 1, 5, "E"); if (errados.has("E")) xis(g, 9 * C + 9, 1); }, 2);
+      item(1, (g) => { placa(g, 7 * C + 1, C + 7, "E"); if (errados.has("E")) xis(g, 7 * C + 9, C + 3); }, 2);
       // a fachada para a rua: janelas acesas e a placa do táxi
-      for (const x of [1, 2, 4, 5])
+      for (const x of [1, 2, 4, 5, 6, 8, 9])
         item(13, (g) => {
           ret(g, x * C + 3, 13 * C + C - FACE + 2, 4, 5, "#ffd27a"); ret(g, x * C + 9, 13 * C + C - FACE + 2, 4, 5, "#ffd27a");
           ret(g, x * C + 3, 13 * C + C - FACE + 4, 4, 1, "#c98a3a"); ret(g, x * C + 9, 13 * C + C - FACE + 4, 4, 1, "#c98a3a");
         }, 2);
       item(13, (g) => { placa(g, 2 * C + 2, 13 * C + 1, "T"); if (errados.has("T")) xis(g, 2 * C + 12, 13 * C - 4); }, 3);
-      item(15, (g) => taxi(g, 2 * C - 2, 14 * C + 1), 1);
-      // o ponto do aplicativo: plaquinha no poste
-      item(13, (g) => {
-        sombra(g, 9 * C + 2, 13 * C + 13, 3, 1, 0.45);
-        ret(g, 9 * C + 1, 13 * C - 6, 2, 19, "#2a2340"); ret(g, 9 * C + 1, 13 * C - 6, 1, 19, "#6a5d8a");
-        placa(g, 9 * C - 5, 12 * C + 1, "U");
+      item(16, (g) => taxi(g, 2 * C - 2, 15 * C + 1), 1);
+      // o ponto do aplicativo: plaquinha no poste, na calçada ao lado do U
+      item(14, (g) => {
+        sombra(g, 8 * C + 8, 14 * C + 13, 3, 1, 0.45);
+        ret(g, 8 * C + 7, 14 * C - 6, 2, 19, "#2a2340"); ret(g, 8 * C + 7, 14 * C - 6, 1, 19, "#6a5d8a");
+        placa(g, 8 * C + 2, 13 * C + 1, "U");
       }, 2);
       // lá dentro: bancos e plantas
       item(6, (g) => cadeiras(g, C + 2, 6 * C + 1, 6, "#8a5ad0", "#5a3a96", "#c4a2f2"), 1);
-      item(0, (g) => cartaz(g, 2 * C + 3, 8, "show"), 2);
-      item(1, (g) => planta(g, 4 * C + 4, C - 3), 1);
+      item(1, (g) => cartaz(g, 2 * C + 3, C + 8, "show"), 2);
+      item(2, (g) => planta(g, 4 * C + 4, 2 * C - 3), 1);
       item(8, (g) => lixeira(g, 4 * C + 6, 8 * C + 4), 1);
       // o canteiro com a árvore e os postes da rua
       item(10, (g) => arvore(g, 8 * C - 2, 10 * C + 8), 2);
@@ -1063,7 +1067,7 @@ const ARTE_LAB = (() => {
       item(8, (g) => poste(g, 10 * C + 1, 8 * C + 12), 2);
       item(12, (g) => poste(g, 5 * C + 13, 12 * C + 12), 2);
       // luminárias nas paredes de dentro
-      for (const [x, y] of [[1, 0], [3, 0], [1, 5], [3, 9]])
+      for (const [x, y] of [[1, 1], [3, 1], [1, 5], [3, 9]])
         item(y, (g) => luminaria(g, x * C + 8, y * C + C - FACE + 1, "#ffb070"), 2);
     },
   ];
@@ -1088,9 +1092,9 @@ const ARTE_LAB = (() => {
   }
   const luzesDoAndar = [
     (g, T) => {
-      for (const [x, y] of [[2, 0], [3, 0], [7, 0], [1, 5], [4, 5], [8, 5], [1, 9], [4, 9], [6, 9], [8, 9]])
+      for (const [x, y] of [[2, 0], [3, 0], [7, 2], [1, 5], [4, 5], [8, 5], [1, 9], [4, 9], [6, 9], [8, 9]])
         halo(g, x * C + 8, y * C + C + 2, 16, T.luz, 0.22);
-      halo(g, 10 * C - 4, 1 * C + 6, 14, "#b8ffcf", 0.12);
+      halo(g, 10 * C - 4, 2 * C + 6, 14, "#b8ffcf", 0.12);
       halo(g, 2 * C + 8, 9 * C + 10, 10, "#7fb2ff", 0.15);
       for (const [x, y] of [[3, 2.2], [8, 2.2], [3, 7], [8, 7], [3, 10.6], [8, 10.6], [5.5, 12.5], [5.5, 15]]) poca(g, x * C, y * C, 30, "#8fc4ff", 0.1);
       vinheta(g, 0.45);
@@ -1113,13 +1117,13 @@ const ARTE_LAB = (() => {
       g.restore();
       for (const [x, y] of [[7 * C + 3, 10 * C - 12], [10 * C + 2, 4 * C - 14], [10 * C + 2, 8 * C - 14], [5 * C + 14, 12 * C - 14]])
         halo(g, x, y + 12, 24, "#ffb070", 0.3);
-      for (const [x, y] of [[1, 0], [3, 0], [1, 5], [3, 9]]) halo(g, x * C + 8, y * C + C + 2, 16, "#ffb070", 0.2);
-      for (const x of [1, 2, 4, 5]) halo(g, x * C + 8, 13 * C + 11, 10, "#ffd27a", 0.16);
-      halo(g, 9 * C + 2, 12 * C + 5, 10, "#c084fc", 0.3);
-      halo(g, 9 * C + 7, 9, 10, "#7fb2ff", 0.2);
+      for (const [x, y] of [[1, 1], [3, 1], [1, 5], [3, 9]]) halo(g, x * C + 8, y * C + C + 2, 16, "#ffb070", 0.2);
+      for (const x of [1, 2, 4, 5, 6, 8, 9]) halo(g, x * C + 8, 13 * C + 11, 10, "#ffd27a", 0.16);
+      halo(g, 8 * C + 8, 13 * C + 5, 10, "#c084fc", 0.3);
+      halo(g, 7 * C + 7, C + 11, 10, "#7fb2ff", 0.2);
       halo(g, 2 * C + 8, 13 * C + 5, 10, "#ffd34d", 0.25);
       for (const [x, y] of [[7 * C + 3, 11 * C], [10 * C, 5 * C], [10 * C, 9 * C], [6 * C, 13 * C + 4], [3 * C, 4 * C], [3 * C, 8 * C]]) poca(g, x, y, 30, "#ff9a6a", 0.12);
-      poca(g, 3 * C, 14 * C + 10, 24, "#fff0c0", 0.12);   // os faróis do táxi
+      poca(g, 3 * C, 15 * C + 10, 24, "#fff0c0", 0.12);   // os faróis do táxi
       vinheta(g, 0.55);
     },
   ];
