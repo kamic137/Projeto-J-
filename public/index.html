@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1E1B4B">
+  <title>Para você, my Darling ♥</title>
+  <meta name="description" content="Uma galáxia de amor. Toque para abrir.">
+
+  <!-- prévia do link (WhatsApp, Instagram, etc.) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Uma galáxia de amor">
+  <meta property="og:title" content="Para você, my Darling ♥">
+  <meta property="og:description" content="Uma galáxia de amor. Toque para abrir.">
+  <meta property="og:url" content="https://galaxia-darling.pages.dev/">
+  <meta property="og:image" content="https://galaxia-darling.pages.dev/img/previa.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Casal dançando de mãos dadas ao pôr do sol, em pixel art">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="img/icone.png">
+  <link rel="apple-touch-icon" href="img/icone-180.png">
+
+  <script>
+    // a cena muda com a hora: dia (6h às 14h), tarde (14h às 19h), noite e madrugada (19h às 6h)
+    (function () {
+      var p = new URLSearchParams(location.search).get("hora");    // só para testar: ?hora=22
+      var h = /^\d{1,2}$/.test(p || "") ? Number(p) : new Date().getHours();
+      var periodo = h >= 6 && h < 14 ? "dia" : h >= 14 && h < 19 ? "tarde" : "noite";
+      document.documentElement.setAttribute("data-periodo", periodo);
+      var l = document.createElement("link");
+      l.rel = "preload"; l.as = "image"; l.href = "img/cena-" + periodo + ".jpg";
+      document.head.appendChild(l);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Nunito:wght@500;600;700;800&display=swap">
+  <link rel="stylesheet" href="estilo.css?v=38">
+</head>
+<body>
+  <!-- cena de fundo em pixel art: o casal fica sempre no centro (ver app.js) -->
+  <img id="cena" alt="Casal dançando de mãos dadas num terminal de ônibus, com uma cerejeira e a cidade ao fundo" decoding="async">
+  <script>
+    (function () {
+      var p = document.documentElement.getAttribute("data-periodo") || "tarde";
+      var img = document.getElementById("cena");
+      img.alt = "Casal dançando de mãos dadas num terminal de ônibus " +
+        ({ dia: "num dia de sol", tarde: "ao pôr do sol", noite: "numa noite de lua" })[p] + ", com uma cerejeira e a cidade ao fundo";
+      img.src = "img/cena-" + p + ".jpg";
+    })();
+  </script>
+
+  <!-- pétalas, vento, giro da dança, reflexos, tulipas, fogos e coraçõezinhos -->
+  <canvas id="particulas" aria-hidden="true"></canvas>
+
+  <!-- céu: constelação (estrelas + fio vermelho) e frases flutuando -->
+  <div id="zona-ceu" class="zona">
+    <svg id="fio" aria-hidden="true"></svg>
+    <div id="estrelas"></div>
+    <div id="frases" aria-hidden="true"></div>
+  </div>
+
+  <!-- títulos grandes no céu -->
+  <div id="zona-titulo" class="zona">
+    <h1 id="boas-vindas" class="titulo-pixel onda" hidden></h1>
+    <div id="rotulo-constelacao" class="bloco-titulo" hidden>
+      <h2 class="titulo-pixel ouro">Constelação Darling</h2>
+      <p class="legenda-fio">unidas pelo akai ito, o fio vermelho do destino</p>
+    </div>
+    <h1 id="titulo-amor" class="titulo-pixel onda" hidden></h1>
+    <div id="area" class="area" hidden role="status">
+      <small>Área descoberta</small>
+      <strong class="titulo-pixel">Rodoviária Tietê</strong>
+      <span>São Paulo · 26/09/2026</span>
+      <em>onde a gente se perdeu… e se achou</em>
+    </div>
+    <p id="legenda-final" class="pilula legenda" hidden>Kirito e Asuna, Taki e Mitsuha, Meliodas e Elizabeth,<br>Hiro e Zero Two… e nós dois, em todas as vidas</p>
+    <div id="previsao" class="previsao" hidden role="status">
+      <canvas class="previsao-envelope" aria-hidden="true"></canvas>
+      <div class="previsao-texto">
+        <small>Previsão lacrada · aberta agora</small>
+        <div class="previsao-revelada">
+          <strong>“Ela vai dizer SIM.”</strong>
+          <span>Eu já sabia. Igual ao Patrick Jane, eu presto atenção em tudo... e em você, desde 2020.</span>
+        </div>
+      </div>
+    </div>
+    <div id="conquista" class="conquista" hidden role="status">
+      <canvas class="conquista-icone" aria-hidden="true"></canvas>
+      <div class="conquista-texto">
+        <small>Conquista desbloqueada</small>
+        <strong>Player 2 para sempre</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- painéis (convite, cartinhas, carta, pedido): sempre fora do casal -->
+  <div id="zona-painel" class="zona">
+    <section id="convite" class="painel convite" hidden>
+      <h1 class="titulo-pixel">Uma galáxia<br>de amor</h1>
+      <p class="subtitulo">Para você, my Darling</p>
+      <p class="convite-casa" hidden></p>
+      <p class="convite-festa" hidden></p>
+      <button id="comecar" class="botao">
+        <canvas class="espada kirito" aria-hidden="true"></canvas>
+        <span>Começar</span>
+        <canvas class="espada asuna" aria-hidden="true"></canvas>
+      </button>
+      <p class="previsao-lacrada"><canvas class="previsao-icone" aria-hidden="true"></canvas>uma previsão lacrada · só abre no final</p>
+    </section>
+
+    <section id="cartinha" class="painel cartinha" hidden role="dialog" aria-modal="true" aria-labelledby="cartinha-titulo">
+      <h2 id="cartinha-titulo" class="titulo-pixel rosa"></h2>
+      <p class="cartinha-texto"><span class="digitado"></span><span class="cursor" aria-hidden="true">_</span></p>
+      <p class="rodinha"><span class="numero"></span><span class="fechar">toque para fechar</span></p>
+    </section>
+
+    <div id="envelope" hidden>
+      <button class="envelope-botao" aria-label="Abrir a carta">
+        <canvas class="envelope-desenho"></canvas>
+      </button>
+    </div>
+
+    <section id="carta" class="painel carta" hidden aria-live="polite">
+      <p class="carta-texto"><span class="digitado"></span><span class="cursor" aria-hidden="true">_</span></p>
+      <p class="assinatura"><span class="digitado"></span><canvas class="coracao-assinatura" aria-hidden="true"></canvas></p>
+      <button id="aceitar" class="botao" hidden>Aceitar</button>
+    </section>
+
+    <!-- o pedido, como uma mensagem do sistema de Sword Art Online -->
+    <section id="sistema" class="painel sistema" hidden role="dialog" aria-modal="true" aria-labelledby="sistema-titulo">
+      <div class="sistema-barra">
+        <span class="sistema-sino" aria-hidden="true"></span>
+        <span id="sistema-titulo">Mensagem do sistema</span>
+      </div>
+      <p class="sistema-texto"><b>Kami</b> te enviou um convite de relacionamento.</p>
+      <h1 class="titulo-pixel onda sistema-pergunta"></h1>
+      <div class="sistema-botoes">
+        <button class="sao sao-sim"><span class="sao-icone" aria-hidden="true">○</span><span>SIM</span></button>
+        <button class="sao sao-nao"><span class="sao-icone" aria-hidden="true">✕</span><span class="rotulo">NÃO</span></button>
+      </div>
+    </section>
+
+    <!-- depois do SIM -->
+    <section id="status" class="painel status" hidden>
+      <div class="sistema-barra"><span class="sistema-sino" aria-hidden="true"></span><span>Status de relacionamento</span></div>
+      <div class="casalzinho" aria-hidden="true">
+        <img class="bichinho tsunade" src="img/tsunade.png" alt="">
+        <canvas class="coracaozinho"></canvas>
+        <img class="bichinho kami" src="img/kami.png" alt="">
+      </div>
+      <h2 class="titulo-pixel status-valor">Namorando ♥</h2>
+      <p class="status-data">desde <span class="data"></span><span class="ha"></span></p>
+      <p class="status-historia">desde 2020 · <button class="link-memoria" title="Rever a nossa lembrança">1º encontro: 26/09/2026 ♥</button><span class="dias"></span></p>
+      <div class="party" aria-label="Party">
+        <div class="membro"><img class="avatar" src="img/tsunade-rosto.png" alt=""><span class="nome">Tsunade</span><span class="hp"><i></i></span><span class="lv">Lv. ∞</span></div>
+        <div class="membro"><img class="avatar" src="img/kami-rosto.png" alt=""><span class="nome">Kami</span><span class="hp"><i></i></span><span class="lv">Lv. ∞</span></div>
+      </div>
+      <p class="sincronia">sincronia do par <b>∞%</b> · um jian só voa em par</p>
+    </section>
+
+    <!-- depois do SIM: o pote de motivos, as missões da party e a trilha -->
+    <section id="motivos" class="painel extra" hidden aria-labelledby="motivos-titulo">
+      <div class="sistema-barra"><span id="motivos-titulo">Motivos ∞</span><button class="extra-fechar" aria-label="Fechar">✕</button></div>
+      <p class="motivo-numero"></p>
+      <p class="motivo-texto" aria-live="polite"></p>
+      <button class="botao outro-motivo">Mais um motivo</button>
+    </section>
+    <section id="cartas" class="painel extra" hidden aria-labelledby="cartas-titulo">
+      <div class="sistema-barra"><span id="cartas-titulo">Abra quando…</span><button class="extra-fechar" aria-label="Fechar">✕</button></div>
+      <div class="cartas-lista"></div>
+      <div class="carta-aberta" hidden>
+        <p class="carta-quando"></p>
+        <p class="carta-corpo"></p>
+        <p class="carta-assina">— Kami ♥</p>
+        <button class="pilula carta-voltar">voltar às cartas</button>
+      </div>
+    </section>
+    <section id="missoes" class="painel extra" hidden aria-labelledby="missoes-titulo">
+      <div class="sistema-barra"><span id="missoes-titulo">Missões da party</span><button class="extra-fechar" aria-label="Fechar">✕</button></div>
+      <ul class="missoes"></ul>
+    </section>
+    <section id="passagem" class="painel extra" hidden aria-labelledby="passagem-titulo">
+      <div class="sistema-barra"><span id="passagem-titulo">Passagem</span><button class="extra-fechar" aria-label="Fechar">✕</button></div>
+      <div class="bilhete">
+        <div class="bilhete-topo"><span>Bilhete</span><span>Plataforma ∞ · Nº 002</span></div>
+        <div class="bilhete-rota"><b>TIETÊ</b><i aria-hidden="true">→</i><b>PARA SEMPRE</b></div>
+        <dl class="bilhete-dados">
+          <div><dt>Passageiros</dt><dd>Tsunade e Kami</dd></div>
+          <div><dt>Embarque</dt><dd><button class="bilhete-viagem" title="Rever a viagem">25/09/2026 · 20:15<br>Vitória → Tietê ↗</button></dd></div>
+          <div><dt>Assento</dt><dd>do seu lado</dd></div>
+          <div><dt>Obs.</dt><dd>perdidos, mas juntos</dd></div>
+          <div><dt>Validade</dt><dd>todas as vidas</dd></div>
+        </dl>
+        <div class="bilhete-codigo" aria-hidden="true"></div>
+        <span class="bilhete-carimbo">embarcados juntos<br><span class="data-carimbo"></span></span>
+      </div>
+    </section>
+    <section id="trilha" class="painel extra" hidden aria-labelledby="trilha-titulo">
+      <div class="sistema-barra"><span id="trilha-titulo">Nossa trilha</span><button class="extra-fechar" aria-label="Fechar">✕</button></div>
+      <p class="trilha-dica">as nossas músicas ♪ toque para ouvir</p>
+      <div class="trilha-lista"></div>
+    </section>
+  </div>
+
+  <!-- ações e dicas -->
+  <div id="zona-acoes" class="zona">
+    <div id="dica" class="pilula" hidden>
+      <span class="texto"></span><span class="contador"></span>
+    </div>
+    <button id="continuar" class="botao" hidden>Continuar</button>
+    <nav id="menu-final" class="pilula menu-final" hidden aria-label="Mais surpresas">
+      <button data-abrir="motivos" aria-pressed="false"><span class="ic" aria-hidden="true">∞ </span>Motivos</button>
+      <button data-abrir="cartas" aria-pressed="false"><span class="ic" aria-hidden="true">✉ </span>Cartas</button>
+      <button data-abrir="missoes" aria-pressed="false"><span class="ic" aria-hidden="true">★ </span>Missões</button>
+      <button data-abrir="passagem" aria-pressed="false"><span class="ic" aria-hidden="true">✦ </span>Passagem</button>
+      <button data-abrir="trilha" aria-pressed="false"><span class="ic" aria-hidden="true">♪ </span>Trilha</button>
+    </nav>
+  </div>
+
+  <!-- letreiro de LED da Rodoviária Tietê -->
+  <div id="letreiro" class="letreiro" hidden aria-hidden="true"><span class="letreiro-texto"></span></div>
+
+  <!-- abertura LINK START (Sword Art Online) -->
+  <div id="linkstart" hidden aria-live="polite">
+    <canvas id="tunel" aria-hidden="true"></canvas>
+    <div class="ls-texto"></div>
+    <div class="ls-sentidos" hidden>
+      <div class="ls-aneis" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <ul class="ls-lista">
+        <li>Tato</li><li>Visão</li><li>Audição</li><li>Paladar</li><li>Olfato</li>
+      </ul>
+    </div>
+    <div class="ls-login" hidden>
+      <div class="ls-login-titulo">Log in<span class="ls-pisca">_</span>::</div>
+      <div class="ls-campos">
+        <span class="ls-rotulo">:conta</span><span class="ls-campo conta"></span>
+        <span class="ls-rotulo">:senha</span><span class="ls-campo senha"></span>
+      </div>
+    </div>
+    <div class="ls-registro" hidden role="dialog" aria-labelledby="ls-reg-titulo">
+      <div id="ls-reg-titulo" class="ls-reg-titulo">Registro de personagem</div>
+      <div class="ls-reg-corpo">
+        <p>Encontramos dados de uma vida passada.<br>Deseja continuar de onde paramos?</p>
+        <div class="ls-reg-nome">TSUNADE ( 2020 )</div>
+        <div class="ls-reg-botoes"><button class="ls-sim">SIM</button><button class="ls-nao">NÃO</button></div>
+        <p class="ls-reg-aviso" hidden>Esses dados não podem ser apagados ♥</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- sons: desligar/ligar o som e o botão de Quero Paz (app.js, SONS) -->
+  <div id="radio" class="radio" hidden>
+    <button class="radio-trofeu" aria-label="Conquistas"><canvas class="trofeu-icone" aria-hidden="true"></canvas><span class="trofeu-conta">0</span></button>
+    <button class="radio-som" aria-label="Desligar o som" aria-pressed="false">
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path class="alto-falante" d="M2 6h3l4-3v10l-4-3H2z"/>
+        <path class="ondas" d="M11 5.6q1.5 2.4 0 4.8M12.9 3.8q2.8 4.2 0 8.4"/>
+        <path class="xis" d="M11 6l4 4M15 6l-4 4"/>
+      </svg>
+    </button>
+    <button class="radio-botao" aria-label="Tocar Quero Paz, de Filipe Ret">
+      <span class="radio-play" aria-hidden="true">▶</span>
+      <span class="radio-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span class="radio-texto">Quero Paz<span class="radio-artista"> · Filipe Ret</span></span>
+    </button>
+  </div>
+
+  <!-- conquistas secretas: aviso e painel -->
+  <div id="toast" class="toast" hidden role="status">
+    <canvas class="trofeu-icone" aria-hidden="true"></canvas>
+    <div><small>Conquista desbloqueada</small><strong></strong></div>
+  </div>
+  <div id="conquistas" class="modal" hidden>
+    <section class="painel modal-painel" role="dialog" aria-modal="true" aria-labelledby="conq-titulo">
+      <div class="sistema-barra"><span id="conq-titulo">Conquistas</span><button class="extra-fechar" aria-label="Fechar">✕</button></div>
+      <p class="conq-progresso"></p>
+      <ul class="conq-lista"></ul>
+    </section>
+  </div>
+
+  <!-- créditos de anime: fim da 1ª temporada -->
+  <div id="creditos" hidden aria-live="polite">
+    <div class="creditos-janela">
+      <div class="creditos-rolo">
+        <p class="creditos-titulo titulo-pixel">Uma galáxia de amor</p>
+        <p class="creditos-sub">fim da 1ª temporada</p>
+        <h3>Estrelando</h3>
+        <p>Tsunade <small>como ela mesma, a minha gatinha</small></p>
+        <p>Kami <small>como o Darling dela</small></p>
+        <h3>Direção e roteiro</h3>
+        <p>o akai ito</p>
+        <h3>Locações</h3>
+        <p>um grupo de anime (2020)</p>
+        <p>a estrada de Pancas, por Vitória, até São Paulo</p>
+        <p>Rodoviária Tietê, São Paulo</p>
+        <p>uma banheira com vista para a cidade</p>
+        <h3>Trilha sonora</h3>
+        <p>Infinity <small>Jaymes Young</small></p>
+        <p>Sweater Weather <small>The Neighbourhood</small></p>
+        <p>Church <small>Chase Atlantic</small></p>
+        <p>Quero Paz <small>Filipe Ret</small></p>
+        <p>Moon Bright e Come Closer <small>Andrew Jeremy</small></p>
+        <h3>Participações especiais</h3>
+        <p>Kirito e Asuna · Taki e Mitsuha</p>
+        <p>Meliodas e Elizabeth · Hiro e Zero Two</p>
+        <p>um par de jians · Patrick Jane</p>
+        <h3>Agradecimentos</h3>
+        <p>a todas as vidas em que a gente já se encontrou</p>
+      </div>
+    </div>
+    <div class="creditos-fim" hidden>
+      <p class="titulo-pixel">2ª temporada</p>
+      <p>em breve… e para sempre ♥</p>
+      <small>toque para voltar</small>
+    </div>
+  </div>
+
+  <!-- a viagem dela: de Pancas (ES), pela Rodoviária de Vitória, até a Rodoviária Tietê (SP) -->
+  <div id="viagem" hidden role="dialog" aria-modal="true" aria-labelledby="viagem-titulo">
+    <div class="viagem-palco">
+      <img class="viagem-mapa" src="img/mapa.png" alt="Mapa do Sudeste com Pancas e Vitória (ES) e Campo Limpo Paulista (SP), ligados por um fio vermelho" decoding="async">
+      <canvas class="viagem-fx" aria-hidden="true"></canvas>
+      <span class="viagem-cidade pancas" aria-hidden="true">Pancas · ES</span>
+      <span class="viagem-cidade campo" aria-hidden="true">Campo Limpo Paulista · SP</span>
+      <span class="viagem-cidade vitoria" aria-hidden="true">Rodoviária de Vitória</span>
+      <span class="viagem-tiete" aria-hidden="true">Rodoviária Tietê ♥</span>
+      <div class="viagem-pin ela" aria-hidden="true"><span>Tsunade</span><img src="img/tsunade-rosto.png" alt=""></div>
+      <div class="viagem-pin ele" aria-hidden="true"><span>Kami</span><img src="img/kami-rosto.png" alt=""></div>
+      <p class="viagem-km" aria-live="polite"></p>
+    </div>
+    <div class="viagem-lado">
+      <section class="painel viagem-card" hidden>
+        <p class="memoria-cap">25/09/2026, 20h15 · a viagem dela</p>
+        <h2 id="viagem-titulo" class="titulo-pixel rosa">Mais de 1.000 km</h2>
+        <p class="cartinha-texto"><span class="digitado"></span><span class="cursor" aria-hidden="true">_</span></p>
+        <p class="rodinha"><span class="fechar">toque para continuar</span></p>
+      </section>
+    </div>
+  </div>
+
+  <!-- minijogo: o labirinto da Rodoviária Tietê (os dois procurando o ponto do Uber) -->
+  <div id="jogo" hidden role="dialog" aria-modal="true" aria-labelledby="jogo-titulo">
+    <div class="jogo-topo">
+      <p class="jogo-rotulo">[ Missão ] Rodoviária Tietê · 26/09/2026</p>
+      <h2 id="jogo-titulo" class="titulo-pixel">Encontre o ponto do Uber</h2>
+      <p class="jogo-dica">primeira vez de vocês aqui… cuidado com as passagens bloqueadas</p>
+    </div>
+    <div class="jogo-palco">
+      <div class="jogo-quadro">
+        <div class="jogo-faixa">
+          <span class="jogo-selo" aria-live="polite">Piso 1 · Plataformas</span>
+          <span class="jogo-contador">lugares errados: 0</span>
+        </div>
+        <div class="jogo-telas">
+          <canvas class="jogo-tela" width="176" height="272" role="img" aria-label="Labirinto da Rodoviária Tietê: leve os dois até o ponto do Uber"></canvas>
+          <canvas class="jogo-tela-hd" width="0" height="0" aria-hidden="true" hidden></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="jogo-setas" role="group" aria-label="Controles do labirinto">
+      <button type="button" class="jogo-seta" data-dir="cima" aria-label="Andar para cima">▲</button>
+      <button type="button" class="jogo-seta" data-dir="esquerda" aria-label="Andar para a esquerda">◀</button>
+      <button type="button" class="jogo-seta" data-dir="baixo" aria-label="Andar para baixo">▼</button>
+      <button type="button" class="jogo-seta" data-dir="direita" aria-label="Andar para a direita">▶</button>
+    </div>
+    <p class="jogo-retorno" aria-live="polite"></p>
+    <small class="jogo-continuar">toque para continuar</small>
+    <button type="button" class="jogo-controle" aria-label="Trocar o controle: setas ou deslizar">setas</button>
+    <button class="pilula jogo-pular" hidden>pular</button>
+  </div>
+
+  <!-- o céu de verdade sobre São Paulo na noite de 26/09/2026 -->
+  <div id="ceu-real" hidden role="dialog" aria-modal="true" aria-labelledby="ceu-titulo">
+    <p class="ceu-data">26/09/2026 · 22h · São Paulo</p>
+    <h2 id="ceu-titulo" class="titulo-pixel">O céu daquela noite</h2>
+    <canvas class="ceu-mapa" aria-label="Mapa do céu de São Paulo na noite de 26/09/2026: lua cheia, Escorpião, Sagitário e o Cruzeiro do Sul"></canvas>
+    <p class="ceu-legenda">Era noite de lua cheia. Fomalhaut brilhava bem em cima da gente, o Escorpião se despedia no oeste e o Cruzeiro do Sul tocava o horizonte… e eu só conseguia olhar pra você.</p>
+    <small class="ceu-voltar">toque para voltar</small>
+  </div>
+
+  <!-- capítulo 6: a lembrança do dia 26/09/2026, conversando na banheira -->
+  <div id="memoria" hidden>
+    <div class="memoria-fundo" aria-hidden="true"></div>
+    <div class="memoria-palco">
+      <div class="memoria-quadro">
+        <img class="memoria-img" alt="Kami e Tsunade conversando na banheira, com a cidade acesa na janela, em pixel art" decoding="async">
+        <canvas class="memoria-fx" aria-hidden="true"></canvas>
+        <div class="memoria-luz" aria-hidden="true"></div>
+      </div>
+      <span class="memoria-carimbo" aria-hidden="true">26.09.2026</span>
+    </div>
+    <div class="memoria-lado">
+      <section class="painel memoria-card" hidden role="dialog" aria-modal="true" aria-labelledby="memoria-titulo">
+        <p class="memoria-cap">capítulo 6 de 6</p>
+        <h2 id="memoria-titulo" class="titulo-pixel rosa"></h2>
+        <p class="cartinha-texto"><span class="digitado"></span><span class="cursor" aria-hidden="true">_</span></p>
+        <button class="pilula ceu-abrir">✧ ver o céu daquela noite</button>
+        <p class="rodinha"><span class="fechar">toque para voltar</span></p>
+      </section>
+    </div>
+  </div>
+
+  <noscript><p class="pilula aviso">Ative o JavaScript para ver a surpresa.</p></noscript>
+  <script src="labirinto.js?v=2"></script>
+  <script src="labirinto-imagens.js?v=2"></script>
+  <script src="labirinto-arte.js?v=2"></script>
+  <script src="labirinto-ilustrado.js?v=2"></script>
+  <script src="app.js?v=40"></script>
+</body>
+</html>
