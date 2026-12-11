@@ -1,0 +1,150 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Preparar as imagens do Labirinto</title>
+<style>body{margin:0;background:#888;font:14px sans-serif}canvas{max-width:300px;margin:8px;border:1px solid #000;background:#c8c}pre{margin:8px;background:#fff;padding:8px;white-space:pre-wrap}</style>
+<p style="margin:8px">Recorta (pelo canal alfa), reduz (metades sucessivas, qualidade alta) e exporta as imagens do Gemini
+para <code>pagina/img/labirinto/</code>. Sirva a raiz do repositório (<code>python -m http.server 5504</code>), abra
+esta página, e com <code>?salvar=1</code> ela manda os arquivos ao servidor auxiliar (porta 5502, POST em <code>?nome=</code>).
+O manifesto (<code>pagina/labirinto-imagens.js</code>) sai impresso abaixo, para colar.</p>
+<div id="out"></div>
+<pre id="json"></pre>
+<script>
+const REF = "../../.superpowers/sdd/2026-12-10-labirinto-ilustrado/referencias/";
+const SALVAR = /salvar=1/.test(location.search);
+const ALFA = 20;            // limiar do canal alfa para "opaco"
+const LARG_ANDAR = 910;     // largura final dos andares (casa ~ 64 px)
+const ALT_CASAL = 140;      // altura do casal inteiro, em px
+const GRADE = { x0: 0.1133, y0: 0.0365, casa: 0.0703 }; // fracoes da largura/altura das plantas-guia
+// largura alvo de cada peca (o uber e medido pelo comprimento)
+const LARG_PECA = { z: 80, c: 80, l: 90, f: 90, p: 80, M: 64, T: 64, E: 64, U: 64, uber: 190 };
+const ORDEM = ["z", "c", "l", "f", "p", "M", "T", "E", "U", "uber"];
+
+const carregar = (u) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(u); i.src = u; });
+const tela = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+const mostrar = (c) => document.getElementById("out").appendChild(c);
+
+// Reduz um recorte da fonte para dw x dh por metades sucessivas.
+function reduzir(fonte, sx, sy, sw, sh, dw, dh) {
+  let c = tela(sw, sh), g = c.getContext("2d");
+  g.drawImage(fonte, sx, sy, sw, sh, 0, 0, sw, sh);
+  while (c.width / 2 >= dw && c.height / 2 >= dh) {
+    const n = tela(Math.floor(c.width / 2), Math.floor(c.height / 2)), h = n.getContext("2d");
+    h.imageSmoothingQuality = "high"; h.drawImage(c, 0, 0, n.width, n.height); c = n;
+  }
+  const f = tela(dw, dh), k = f.getContext("2d");
+  k.imageSmoothingQuality = "high"; k.drawImage(c, 0, 0, dw, dh);
+  return f;
+}
+
+// Caixa dos pixels opacos numa regiao (coordenadas da fonte).
+function caixa(dados, W, x0, y0, x1, y1) {
+  let a = 1e9, b = 1e9, c = -1, d = -1;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    if (dados[(y * W + x) * 4 + 3] > ALFA) { if (x < a) a = x; if (x > c) c = x; if (y < b) b = y; if (y > d) d = y; }
+  }
+  return c < 0 ? null : { x0: a, y0: b, x1: c + 1, y1: d + 1 };
+}
+const lerPixels = (img) => { const c = tela(img.width, img.height), g = c.getContext("2d"); g.drawImage(img, 0, 0); return g.getImageData(0, 0, img.width, img.height).data; };
+const salvar = (nome, c, tipo, q) => SALVAR ? fetch("http://127.0.0.1:5502/?nome=" + nome, { method: "POST", body: c.toDataURL(tipo, q) }) : null;
+
+(async () => {
+  const saida = { andares: [], casal: { arquivo: "img/labirinto/casal.png", poses: {} }, objetos: { arquivo: "img/labirinto/objetos.png", pecas: {} } };
+  const avisos = [];
+
+  // ---- andares ----
+  const nomes = ["gemini-andar-1-plataformas.jpg", "gemini-andar-2-saguao.jpg", "gemini-andar-3-terreo.jpg"];
+  const pisos = [];
+  for (let i = 0; i < 3; i++) {
+    const img = await carregar(REF + nomes[i]);
+    const w = LARG_ANDAR, h = Math.round(img.height * w / img.width);
+    const c = reduzir(img, 0, 0, img.width, img.height, w, h);
+    pisos.push(c); mostrar(c);
+    saida.andares.push({ arquivo: `img/labirinto/andar-${i + 1}.webp`, largura: w, altura: h,
+      grade: { x0: +(GRADE.x0 * w).toFixed(1), y0: +(GRADE.y0 * h).toFixed(1), casa: +(GRADE.casa * w).toFixed(1) } });
+    await salvar(`andar-${i + 1}.webp`, c, "image/webp", 0.82);
+  }
+
+  // ---- casal: 4 linhas (baixo, cima, direita, esquerda) x 3 colunas (passo, parado, passo) ----
+  const folha = await carregar(REF + "folha-personagens.png");
+  const FW = folha.width, FH = folha.height, px = lerPixels(folha);
+  const DIRS = ["baixo", "cima", "direita", "esquerda"];
+  const COLQ = [1, 0, 2];   // coluna esquerda = quadro 1, meio = 0, direita = 2
+  const cw = FW / 3, ch = FH / 4;
+  const poses = [];         // recorte de cada pose, ja com a base comum da linha
+  let maxH = 0;
+  for (let r = 0; r < 4; r++) {
+    const cx = [0, 1, 2].map((k) => caixa(px, FW, Math.round(k * cw), Math.round(r * ch), Math.round((k + 1) * cw), Math.round((r + 1) * ch)));
+    cx.forEach((b, k) => {
+      if (!b) { avisos.push(`casal ${DIRS[r]} coluna ${k}: vazio`); return; }
+      if (b.x0 <= Math.round(k * cw) || b.x1 >= Math.round((k + 1) * cw) || b.y0 <= Math.round(r * ch) || b.y1 >= Math.round((r + 1) * ch)) avisos.push(`casal ${DIRS[r]} coluna ${k}: toca a borda da celula`);
+    });
+    const base = Math.max(...cx.map((b) => b.y1));     // base comum da linha
+    cx.forEach((b, k) => { poses.push({ d: DIRS[r], q: COLQ[k], b, base }); maxH = Math.max(maxH, base - b.y0); });
+  }
+  const s = ALT_CASAL / maxH;                          // escala unica para todas as poses
+  const PAD = 2;                                       // px de folga, ja na escala final
+  const padF = Math.ceil(PAD / s);
+  const blocos = poses.map((p) => {
+    const x0 = Math.max(0, p.b.x0 - padF), x1 = Math.min(FW, p.b.x1 + padF);
+    const y0 = Math.max(0, p.b.y0 - padF), y1 = p.base + padF;
+    const w = Math.round((x1 - x0) * s), h = Math.round((y1 - y0) * s);
+    // pes: pixels opacos nos 6% de baixo da pose; o ponto entre eles e o meio do alcance horizontal
+    const alt = p.base - p.b.y0, pe = caixa(px, FW, p.b.x0, Math.floor(p.base - alt * 0.06), p.b.x1, p.base);
+    const peX = Math.round(((pe.x0 + pe.x1) / 2 - x0) * s);
+    return { ...p, c: reduzir(folha, x0, y0, x1 - x0, y1 - y0, w, h), w, h, peX, peY: h - Math.round(padF * s) };
+  });
+  // folha compacta: uma linha de prateleira por direcao
+  let LW = 0, LH = 0;
+  for (const d of DIRS) { const l = blocos.filter((p) => p.d === d); LW = Math.max(LW, l.reduce((a, p) => a + p.w + 2, 0)); LH += Math.max(...l.map((p) => p.h)) + 2; }
+  const sheet = tela(LW, LH), sg = sheet.getContext("2d");
+  let yy = 0;
+  for (const d of DIRS) {
+    let xx = 0; const l = blocos.filter((p) => p.d === d).sort((a, b) => a.q - b.q), hl = Math.max(...l.map((p) => p.h));
+    for (const p of l) { sg.drawImage(p.c, xx, yy + hl - p.h); saida.casal.poses[d + p.q] = { x: xx, y: yy + hl - p.h, w: p.w, h: p.h, peX: p.peX, peY: p.peY }; xx += p.w + 2; }
+    yy += hl + 2;
+  }
+  mostrar(sheet); await salvar("casal.png", sheet, "image/png");
+  saida.casal.escala = +s.toFixed(4);
+
+  // ---- objetos: grade 2 colunas x 5 linhas ----
+  const ob = await carregar(REF + "gemini-objetos.png");
+  const OW = ob.width, OH = ob.height, op = lerPixels(ob), ocw = OW / 2, och = OH / 5;
+  const pecas = ORDEM.map((k, i) => {
+    const col = i % 2, lin = Math.floor(i / 2);
+    const cx0 = Math.round(col * ocw), cx1 = Math.round((col + 1) * ocw), cy0 = Math.round(lin * och), cy1 = Math.round((lin + 1) * och);
+    const b = caixa(op, OW, cx0, cy0, cx1, cy1);
+    if (b.x0 <= cx0 || b.x1 >= cx1 || b.y0 <= cy0 || b.y1 >= cy1) avisos.push(`objeto ${k}: toca a borda da celula`);
+    const x0 = Math.max(0, b.x0 - 3), y0 = Math.max(0, b.y0 - 3), x1 = Math.min(OW, b.x1 + 3), y1 = b.y1 + 3;
+    const sc = LARG_PECA[k] / (b.x1 - b.x0), w = Math.round((x1 - x0) * sc), h = Math.round((y1 - y0) * sc);
+    return { k, c: reduzir(ob, x0, y0, x1 - x0, y1 - y0, w, h), w, h, baseX: Math.round(((b.x0 + b.x1) / 2 - x0) * sc), baseY: Math.round((b.y1 - y0) * sc) };
+  });
+  let sw = 0, sh = 0; const linhas = [];
+  for (let i = 0; i < pecas.length; i += 2) { const l = pecas.slice(i, i + 2); linhas.push(l); sw = Math.max(sw, l.reduce((a, p) => a + p.w + 2, 0)); sh += Math.max(...l.map((p) => p.h)) + 2; }
+  const osheet = tela(sw, sh), og = osheet.getContext("2d");
+  yy = 0;
+  for (const l of linhas) {
+    let xx = 0; const hl = Math.max(...l.map((p) => p.h));
+    for (const p of l) { og.drawImage(p.c, xx, yy); saida.objetos.pecas[p.k] = { x: xx, y: yy, w: p.w, h: p.h, baseX: p.baseX, baseY: p.baseY }; xx += p.w + 2; }
+    yy += hl + 2;
+  }
+  mostrar(osheet); await salvar("objetos.png", osheet, "image/png");
+
+  // ---- folha de controle: 12 poses sobre o piso, com a linha dos pes ----
+  const ctrl = tela(560, 4 * 190 + 10), cg = ctrl.getContext("2d");
+  cg.drawImage(pisos[0], 0, 400, 560, 800, 0, 0, 560, 800 * 0 + ctrl.height); // so um fundo de piso
+  cg.fillStyle = "rgba(255,255,255,.35)"; cg.fillRect(0, 0, ctrl.width, ctrl.height);
+  DIRS.forEach((d, r) => {
+    const linhaY = r * 190 + 160;
+    cg.fillStyle = "#e00"; cg.fillRect(0, linhaY, ctrl.width, 1);
+    [0, 1, 2].forEach((q) => {
+      const p = saida.casal.poses[d + q], cx = 100 + q * 170;
+      cg.drawImage(sheet, p.x, p.y, p.w, p.h, cx - p.peX, linhaY - p.peY, p.w, p.h);
+      cg.fillStyle = "#00f"; cg.fillRect(cx - 1, linhaY - 1, 3, 3);
+    });
+  });
+  mostrar(ctrl); await salvar("controle-casal.png", ctrl, "image/png");
+
+  document.getElementById("json").textContent = JSON.stringify({ avisos, saida }, null, 1);
+  document.title = "pronto";
+})().catch((e) => { document.getElementById("json").textContent = "ERRO " + e; });
+</script>
