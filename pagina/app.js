@@ -1591,7 +1591,7 @@ async function carta() {
 }
 
 async function roteiro() {
-  if (typeof ILUSTRADO !== "undefined") ILUSTRADO.carregar();   // o labirinto ilustrado já vai baixando durante a abertura
+  try { ILUSTRADO.carregar(); } catch (e) { /* um script não chegou: o labirinto fica na arte em pixel */ }   // as imagens já vão baixando durante a abertura
   await convite();
   await linkStart();
   await labirintoDaTiete();                              // a gente se perdeu na Tietê: os dois atrás do Uber
@@ -3002,6 +3002,7 @@ function escalarJogo() {                                 // a tela de 176 x 272 
   if (!hd.hidden) {                                      // na resolução real da tela
     const w = Math.round(ARTE_LAB.W * s * dpr), h = Math.round(ARTE_LAB.H * s * dpr);
     if (hd.width !== w || hd.height !== h) { hd.width = w; hd.height = h; }
+    try { ILUSTRADO.preparar(w, h); } catch (e) { /* o desenho cai na arte em pixel */ }   // os três andares já prontos
   }
 }
 
@@ -3027,7 +3028,8 @@ async function labirintoDaTiete() {
   tela.width = W; tela.height = H;
   const g = tela.getContext("2d");
   // as imagens ilustradas já chegaram? desenha nelas, na resolução da tela; se não, a arte em pixel de sempre
-  const hd = typeof ILUSTRADO !== "undefined" && ILUSTRADO.pronto;
+  let hd = false;
+  try { hd = !!ILUSTRADO.pronto; } catch (e) { /* sem o desenho ilustrado */ }
   const telaHD = ov.querySelector(".jogo-tela-hd");
   telaHD.hidden = !hd;
   const gh = hd ? telaHD.getContext("2d") : null;
@@ -3094,9 +3096,10 @@ async function labirintoDaTiete() {
   mostrar(ov);
   aplicarControle();
   const palco = ov.querySelector(".jogo-palco");          // a escala acompanha o espaço (fonte, giro, janela)
-  const observador = window.ResizeObserver ? new ResizeObserver(escalarJogo) : null;
+  const reajustar = () => { escalarJogo(); if (!encerrado) desenhar(performance.now() / 1000); };   // redimensionar limpa o canvas: redesenha já
+  const observador = window.ResizeObserver ? new ResizeObserver(reajustar) : null;
   if (observador) observador.observe(palco);
-  else window.addEventListener("resize", escalarJogo);
+  else window.addEventListener("resize", reajustar);
   telaCobertaJogo = true;
 
   let andarVisto = estado.andar;                         // o andar na tela (troca no meio da escada)
@@ -3308,8 +3311,15 @@ async function labirintoDaTiete() {
 
   function desenhar(seg) {
     const p = ondeEstao();
-    if (hd) desenharHD(seg, p);
-    else desenharPixel(seg, p);
+    if (hd) {
+      try { desenharHD(seg, p); } catch (e) {          // não deu para desenhar (pouca memória de canvas): o jogo segue na arte em pixel
+        hd = false;
+        telaHD.hidden = true;
+        LAB.ANDARES.forEach((_, i) => ARTE_LAB.andar(i, estado.errados));
+        escalarJogo();
+      }
+    }
+    if (!hd) desenharPixel(seg, p);
     if (troca) {                                         // a troca de andar, por cima de tudo
       const cg = hd ? gh : g, cw = hd ? telaHD.width : W, ch = hd ? telaHD.height : H;
       if (troca.foto) {                                  // movimento reduzido: o andar antigo esmaece
@@ -3341,7 +3351,9 @@ async function labirintoDaTiete() {
       await espera(650);
       encerrado = true;
       if (observador) observador.disconnect();
-      else window.removeEventListener("resize", escalarJogo);
+      else window.removeEventListener("resize", reajustar);
+      telaHD.width = telaHD.height = 0;                  // solta a memória do desenho ilustrado
+      try { ILUSTRADO.soltar(); } catch (e) { /* sem o desenho ilustrado */ }
       ov.hidden = true;
       ov.classList.remove("saindo");
       if (jogoAtual === jogo) jogoAtual = null;

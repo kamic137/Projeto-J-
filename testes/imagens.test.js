@@ -30,3 +30,10 @@ test("a grade de cada andar cabe na imagem", () => {
     assert.ok(a.grade.y0 >= 0 && a.grade.y0 + 17 * a.grade.casa <= a.altura + 1);
   }
 });
+
+test("chavePose: o quadro 0 é o parado (chave 0) e 1 e 2 são os passos", () => {
+  assert.equal(IMG.chavePose("baixo", 0), "baixo0");
+  assert.equal(IMG.chavePose("esquerda", 1), "esquerda1");
+  assert.equal(IMG.chavePose("cima", 2), "cima2");
+  for (const d of ["baixo", "cima", "direita", "esquerda"]) for (const q of [0, 1, 2]) assert.ok(IMG.casal.poses[IMG.chavePose(d, q)], d + q);
+});

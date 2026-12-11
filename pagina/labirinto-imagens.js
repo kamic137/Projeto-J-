@@ -41,4 +41,6 @@ const IMAGENS_LAB = {
     },
   },
 };
+// a chave da pose no manifesto: as chaves já são o número do quadro (0 = parado, 1 e 2 = os passos)
+IMAGENS_LAB.chavePose = (direcao, quadro) => direcao + quadro;
 if (typeof module !== "undefined") module.exports = IMAGENS_LAB;

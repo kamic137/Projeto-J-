@@ -6,7 +6,6 @@
 // Coordenadas da cena em px do mapa: 16 por casa, 176 x 272 por andar (as mesmas da arte em pixel).
 const ILUSTRADO = (() => {
   const C = 16;
-  const W = LAB.LARGURA * C, H = LAB.ALTURA * C;
   const ALTURA_CASAL = 30;                   // os dois com quase 2 casas de altura (a prévia aprovada)
   const ALTURA_POSE = 142;                   // altura das poses na folha (px), para a mesma escala nas 4 direções
   const PE = 15;                             // os pés na base da casa: px a partir do topo dela
@@ -20,7 +19,7 @@ const ILUSTRADO = (() => {
   const LANTERNAS = [[179, 48], [8, 44]];    // o farol e a lanterna do sedã na folha (px do recorte), para o pisca-alerta
 
   const img = { andares: [], casal: null, objetos: null };
-  const api = { pronto: false, carregar, desenhar };
+  const api = { pronto: false, carregar, desenhar, preparar, soltar };
   let carregando = null;
 
   // ------------------------------------------------------------------ carregar (uma vez só)
@@ -29,7 +28,7 @@ const ILUSTRADO = (() => {
       const i = new Image();
       i.onload = () => {
         if (!i.naturalWidth) return ok(null);
-        // já decodifica antes do jogo, sem esperar: decode() só termina quando a página desenha um quadro
+        // já decodifica antes do jogo, sem esperar (o resultado do decode() não importa: o jogo desenha de qualquer jeito)
         if (i.decode) i.decode().catch(() => {});
         ok(i);
       };
@@ -39,6 +38,7 @@ const ILUSTRADO = (() => {
   }
 
   function carregar() {
+    if (typeof IMAGENS_LAB === "undefined") return (carregando = Promise.resolve(false));   // o manifesto não chegou: fica a arte em pixel
     if (!carregando) {
       const n = IMAGENS_LAB.andares.length;
       const fontes = [...IMAGENS_LAB.andares.map((a) => a.arquivo), IMAGENS_LAB.casal.arquivo, IMAGENS_LAB.objetos.arquivo];
@@ -70,6 +70,13 @@ const ILUSTRADO = (() => {
     fundos[andar] = { w, h, c };
     return c;
   }
+
+  // monta os três andares de uma vez (na abertura e quando o tamanho muda), para nenhum quadro do jogo pagar por isso
+  function preparar(w, h) {
+    if (!api.pronto || !w || !h) return;
+    for (let i = 0; i < img.andares.length; i++) fundo(i, w, h);
+  }
+  function soltar() { fundos.length = 0; }   // depois do jogo: libera os andares já na escala da tela
 
   // as casas com bloqueio ou placa de cada andar
   const pecas = [];
@@ -140,10 +147,9 @@ const ILUSTRADO = (() => {
     }
   }
 
-  // os dois: pose da folha (passo, parado, passo) com os pés na base da casa
+  // os dois: a pose do quadro (0 = parado, 1 e 2 = os dois passos; as chaves do manifesto já são quadros) com os pés na base da casa
   function casal(g, c) {
-    const coluna = c.quadro === 1 ? 0 : c.quadro === 2 ? 2 : 1;
-    const p = IMAGENS_LAB.casal.poses[c.direcao + coluna];
+    const p = IMAGENS_LAB.casal.poses[IMAGENS_LAB.chavePose(c.direcao, c.quadro)];
     const k = ALTURA_CASAL / ALTURA_POSE;
     const px = c.x + C / 2, py = c.y + PE;
     const lado = c.direcao === "esquerda" || c.direcao === "direita";
